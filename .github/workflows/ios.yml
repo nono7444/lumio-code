@@ -14,7 +14,8 @@ concurrency:
 
 jobs:
   ios:
-    runs-on: macos-latest
+    # Mac Intel : les Mac à puce Apple de GitHub manquent souvent de place (fin 2026). L’IPA est identique.
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v4
 
