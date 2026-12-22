@@ -7,6 +7,7 @@ import '@fontsource/jetbrains-mono/latin-ext-400.css'
 import './styles.css'
 import { useStore, refill, hydrate } from './store.js'
 import { byId, courses, lessonsOf } from './content/index.js'
+import { Luci } from './ui/kit.jsx'
 import Learn from './screens/Learn.jsx'
 import Lesson from './screens/Lesson.jsx'
 import Studio from './screens/Studio.jsx'
@@ -19,9 +20,9 @@ function App() {
   useEffect(() => { refill(); const t = setInterval(refill, 30e3); return () => clearInterval(t) }, [])
   const color = byId(s.course).color
   return <div className="app" style={{ '--c': color }}>
-    {open === 'project' ? <Project close={() => setOpen(null)} /> : open ? <Lesson key={open} id={open} close={() => setOpen(null)} /> : <>
-      <main key={tab}>{tab === 'learn' ? <Learn open={setOpen} /> : tab === 'studio' ? <Studio /> : tab === 'projects' ? <Projects open={() => setOpen('project')} /> : <Profile />}</main>
-      <nav aria-label="Sections">{TABS.map(([k, n, I]) => <button type="button" key={k} aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}><I size={23} />{n}</button>)}</nav></>}
+    {open === 'project' ? <Project close={() => setOpen(null)} /> : open ? <Lesson key={open} id={open} close={() => setOpen(null)} again={(l) => { setOpen(null); setTimeout(() => setOpen('drill:' + l)) }} /> : <>
+      <main key={tab} className={tab}>{tab === 'learn' ? <Learn open={setOpen} /> : tab === 'studio' ? <Studio /> : tab === 'projects' ? <Projects open={() => setOpen('project')} /> : <Profile />}</main>
+      <nav aria-label="Sections"><strong className="brand"><Luci size={40} />Lumio Code</strong>{TABS.map(([k, n, I]) => <button type="button" key={k} aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}><I size={23} />{n}</button>)}</nav></>}
   </div>
 }
 const boot = () => createRoot(document.getElementById('root')).render(<App />)

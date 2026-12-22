@@ -4,10 +4,10 @@ import { useStore, set } from '../store.js'
 import { courses, upcoming, byId, lessonsOf } from '../content/index.js'
 import { Cap, Luci, Stats, Sheet } from '../ui/kit.jsx'
 
-const GHOST = [['Q', 'W'], ['A', 'S', 'D'], ['Z', 'X', 'C'], ['Ctrl', 'Alt']]
+const GHOST = [['A', 'Z', 'E'], ['Q', 'S', 'D'], ['W', 'X', 'C'], ['Ctrl', 'Alt']]
 export default function Learn({ open }) {
   const s = useStore(), c = byId(s.course), all = lessonsOf(c)
-  const [pick, setPick] = useState(false), [seen, setSeen] = useState(null)
+  const [pick, setPick] = useState(false), [seen, setSeen] = useState(null), [ask, setAsk] = useState(null)
   const now = c.chapters.findIndex((x) => x.lessons.some((l) => !s.done[l.id])), here = seen ?? (now < 0 ? c.chapters.length - 1 : now)
   const ch = c.chapters[here], ls = ch.lessons, top = useRef(null)
   const isOpen = (l) => { const i = all.indexOf(l); return i === 0 || !!s.done[all[i - 1].id] }
@@ -29,13 +29,13 @@ export default function Learn({ open }) {
           <i className="ghost" aria-hidden="true">{GHOST[i][0]}</i>
           <div className="spot">
             {cur && <span className="perch"><Luci size={72} /></span>}
-            <Cap tone={done ? 'lit' : cur ? 'bone' : 'dark'} className={`big ${cur ? 'now' : ''}`} disabled={lock} onClick={() => open(l.id)}
+            <Cap tone={done ? 'lit' : cur ? 'bone' : 'dark'} className={`big ${cur ? 'now' : ''}`} disabled={lock} onClick={() => (done ? setAsk(l) : open(l.id))}
               aria-label={`${l.title}, ${done ? 'terminée' : cur ? 'à faire' : 'verrouillée'}`}>
               <span className="legend">{l.key}</span>
               <span className="sub">{done ? <Check size={16} /> : lock ? <Lock size={14} /> : null}{l.title}</span>
             </Cap>
           </div>
-          <i className="ghost" aria-hidden="true">{GHOST[i][1]}</i><i className="ghost" aria-hidden="true">{GHOST[i][2] || '?'}</i>
+          <i className="ghost" aria-hidden="true">{GHOST[i][1]}</i><i className="ghost" aria-hidden="true">{GHOST[i][2] || '?'}</i>{[...['RTYUIO', 'FGHJKL', 'VBN,;:'][i % 3]].map((x) => <i key={x} className="ghost" aria-hidden="true">{x}</i>)}
         </div>
       })}
       <div className="krow r3"><i className="ghost" aria-hidden="true">Ctrl</i><i className="space" aria-hidden="true" /><i className="ghost" aria-hidden="true">Fn</i></div>
@@ -48,6 +48,8 @@ export default function Learn({ open }) {
           <span><strong>{x.title}</strong><small>{x.level}</small></span>{lock ? <Lock size={18} /> : d === x.lessons.length ? <Check size={20} /> : <em>{d}/{x.lessons.length}</em>}</button></li>
       })}<li className="dip"><Award size={20} />{s.diplomas[c.id] ? `Diplôme ${c.name} obtenu` : `Diplôme ${c.name}`}</li></ol>
     </section>
+    {ask && <Sheet title={ask.title} onClose={() => setAsk(null)}><p>{s.series[ask.id] ? `Tu as déjà fait ${s.series[ask.id]} série${s.series[ask.id] > 1 ? 's' : ''} d’entraînement sur cette leçon.` : 'Une série mélange des exercices que tu as peu vus et ceux que tu as ratés.'}</p>
+      <Cap tone="course" className="wide" onClick={() => open(ask.key === 'projet' ? ask.id : 'drill:' + ask.id)}>{ask.key === 'projet' ? 'Refaire le projet' : 'S’entraîner, 10 exercices'}</Cap>{ask.key !== 'projet' && <Cap className="wide" onClick={() => open(ask.id)}>Refaire la leçon</Cap>}</Sheet>}
     {pick && <Sheet title="Que veux-tu apprendre ?" onClose={() => setPick(false)}>
       {[['Les langages', courses.filter((x) => !x.cap)], ['Cap sur Lumio, à suivre dans l’ordre', courses.filter((x) => x.cap)]].map(([t, l]) => <section key={t} className="group"><h3>{t}</h3><ul className="picks">{l.map((x) => {
         const d = lessonsOf(x).filter((l) => s.done[l.id]).length

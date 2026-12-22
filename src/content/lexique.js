@@ -128,7 +128,15 @@ function link(n, k) {
   if (n === 'sh' && /^git \w+$/.test(k)) return `https://git-scm.com/docs/${k.replace(' ', '-')}/fr`
 }
 const own = (o, k) => (o && Object.hasOwn(o, k) ? o[k] : undefined)
-export const entry = (set, k) => { const n = domOf.get(set), ex = own(EX[n], k); return { k: k.replace(/\($/, ''), d: set[k], ex: ex && [...ex.split(/ [⇒→] (?=[^⇒→]*$)/), ex.includes(' ⇒ ')], steps: own(STEPS[n], k), url: link(n, k), code: true } }
+export const entry = (set, k) => { const n = domOf.get(set), ex = own(EX[n], k); return { k: k.replace(/\($/, ''), d: set[k], ex: ex && [...ex.split(/ [⇒→] (?=[^⇒→]*$)/), ex.includes(' ⇒ ')], steps: own(STEPS[n], k), url: link(n, k), dom: n, code: true } }
+// Tous les mots d'un domaine, ou de tous.
+const DW = new Map()
+export const domWords = (n) => { if (!DW.has(n)) DW.set(n, Object.entries(NAMES).filter(([m]) => !n || m === n).flatMap(([, s]) => Object.keys(s).map((k) => entry(s, k)))); return DW.get(n) }
+// Position des mots dans un code, hors textes entre guillemets.
+export function spans(code, lang) {
+  const hid = ['js', 'ts', 'react', 'py', 'sql'].includes(lang) ? code.replace(/(["'])(?:\\.|(?!\1)[^\\\n])*\1/g, (m) => m[0] + ' '.repeat(m.length - 2) + m[0]) : code
+  return SETS[lang].flatMap((set) => [...hid.matchAll(find(set))].map((m) => ({ i: m.index, w: m[0], dom: domOf.get(set) })))
+}
 const tags = Object.fromEntries(Object.entries(web).filter(([k]) => k[0] === '<')); domOf.set(tags, 'web')
 const SETS = { html: [web, js], css: [web], js: [js], ts: [ts, js], react: [react, js, tags], py: [py], sql: [sql], sh: [sh], yaml: [conf], docker: [conf] }
 const SECTION = [['HTML et CSS', web], ['JavaScript et serveur', js], ['TypeScript', ts], ['Python', py], ['SQL', sql], ['Terminal et git', sh], ['Docker et réglages', conf], ['React et mobile', react]]

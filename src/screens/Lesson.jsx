@@ -2,17 +2,19 @@ import { useMemo, useState, useRef, useEffect } from 'react'
 import { X, Play, Lightbulb, Check, Zap } from 'lucide-react'
 import { useStore, set, get, loseCell, win, refill, sound, MAX } from '../store.js'
 import { lessonsOf, findLesson } from '../content/index.js'
+import { findStep, lessonPlan, series } from '../content/drills.js'
 import { Diploma } from './Profile.jsx'
-import { Cap, Luci, Battery, Editor, Output, Preview, ReactPreview, TermBox, Sheet, paint } from '../ui/kit.jsx'
+import { Cap, Luci, Battery, Editor, Output, Preview, ReactPreview, TermBox, Sheet, paint, DESK, MOD } from '../ui/kit.jsx'
 import { Say, SayRich, Helpers, Asker, LineCode } from '../ui/words.jsx'
 import { run } from '../run/index.js'
-import { openTerm, gradeTerm } from '../run/term.js'
+import { openTerm, typeTerm, gradeTerm } from '../run/term.js'
 
 const mix = (a, seed) => { const o = a.map((v, i) => [v, i]); let h = seed * 9301 + 49297; for (let i = o.length - 1; i > 0; i--) { h = (h * 9301 + 49297) % 233280; const j = Math.floor(h / 233280 * (i + 1));[o[i], o[j]] = [o[j], o[i]] } return o }
 const notSame = (a, seed) => { let r = mix(a, seed), k = 1; while (r.every(([, i], n) => i === n) && k < 9) r = mix(a, seed + k++); return r }
 
 const HOW = {
   choice: 'Touche la bonne réponse, puis Vérifier.',
+  type: 'Lis le code dans ta tête, écris exactement ce qu’il donne, puis Vérifier.',
   bug: 'Lis le code ligne par ligne et touche celle à corriger.',
   fill: 'Touche les réponses en bas pour remplir les trous, de haut en bas. Touche un trou pour le vider.',
   order: 'Touche les lignes du bas dans le bon ordre. Touche une ligne placée pour l’enlever.',
@@ -38,6 +40,9 @@ function Order({ s, val, setVal, shown, seed }) {
     <ol className="stack" aria-label="Ton ordre">{s.lines.map((_, i) => <li key={i}>{v[i] != null ? <button type="button" disabled={shown} className={shown ? (s.lines[v[i]] === s.lines[i] ? 'good' : 'wrong') : ''} onClick={() => setVal(v.filter((x) => x !== v[i]))}><code dangerouslySetInnerHTML={{ __html: paint(s.lines[v[i]], s.lang) }} /></button> : <span />}</li>)}</ol>
     <div className="bag">{bag.map(([l, i]) => <button type="button" key={i} disabled={shown || v.includes(i)} onClick={() => setVal([...v, i])}><code>{l}</code></button>)}</div></>
 }
+const same = (a, b) => { const n = (x) => x.replace(/[“”«»]/g, '"').replace(/[‘’`]/g, "'").replace(/["']/g, '').replace(/\s+/g, '').toLowerCase(); return n(a) === n(b) }
+const Type = ({ s, val, setVal, shown, ok, enter }) => <><LineCode code={s.code} lang={s.lang} />
+  <form onSubmit={(e) => { e.preventDefault(); enter() }}><input aria-label="Ton résultat" className={`typed ${shown ? (ok ? 'good' : 'wrong') : ''}`} value={val ?? ''} readOnly={shown} autoFocus={DESK} onChange={(e) => setVal(e.target.value)} placeholder="Ton résultat" autoCapitalize="off" autoCorrect="off" autoComplete="off" spellCheck="false" enterKeyHint="done" /></form></>
 const Bug = ({ s, val, setVal, shown, ok, out }) => <div className="bugs" role="group" aria-label="Lignes de code">{s.code.split('\n').map((l, i) => <button type="button" key={i} disabled={shown || out.includes(i + 1)} aria-pressed={val === i + 1} className={shown && val === i + 1 ? (ok ? 'good' : 'wrong') : out.includes(i + 1) ? 'out' : ''} onClick={() => setVal(i + 1)}><i>{i + 1}</i><code dangerouslySetInnerHTML={{ __html: paint(l, s.lang) || ' ' }} /></button>)}</div>
 
 function Match({ s, val, setVal, seed, miss }) {
@@ -52,8 +57,7 @@ const Goals = ({ s, res }) => <section className="goals"><h2>Ce qu’il faut obt
 function Write({ s, val, setVal, res, busy, onHint, hint, sol }) {
   const code = val ?? s.start
   return <>
-    <Goals s={s} res={res} />
-    <Editor value={code} onChange={setVal} lang={s.lang} rows={6} errLine={res?.error?.line} />
+    <Editor focus value={code} onChange={setVal} lang={s.lang} rows={6} errLine={res?.error?.line} />
     <div className="tools"><button type="button" className="quiet" onClick={onHint}><Lightbulb size={18} />{hint ? 'Voir la solution' : 'Un indice'}</button></div>
     {hint && <p className="hint"><Say text={s.hint} /></p>}{sol && <LineCode code={s.sol} lang={s.lang} />}
     {s.lang === 'react' && <ReactPreview code={code} tv={s.tv} />}{s.lang === 'html' ? <Preview html={code} /> : (s.lang !== 'react' || busy || res?.error || res?.lines.length > 0) && <Output res={res} busy={busy} />}
@@ -62,35 +66,37 @@ function Write({ s, val, setVal, res, busy, onHint, hint, sol }) {
 
 function Shell({ s, val, setVal, res, onHint, hint, sol }) {
   useEffect(() => { if (!val) openTerm(s.start).then(setVal) }, [])
-  return <><Goals s={s} res={res} /><TermBox v={val} onChange={setVal} />
+  return <><TermBox v={val} onChange={setVal} />
     <div className="tools"><button type="button" className="quiet" onClick={onHint}><Lightbulb size={18} />{hint ? 'Voir la solution' : 'Un indice'}</button><button type="button" className="quiet" onClick={() => openTerm(s.start).then(setVal)}>Recommencer</button></div>
     {hint && <p className="hint"><Say text={s.hint} /></p>}{sol && <LineCode code={s.sol.join('\n')} lang="sh" />}</>
 }
 
-const Answer = ({ s }) => s.t === 'choice' ? <p className="answer">{s.opts[s.a]}</p>
+const Answer = ({ s }) => s.t === 'type' ? <p className="answer"><code>{s.ans}</code></p> : s.t === 'choice' ? <p className="answer">{s.opts[s.a]}</p>
   : s.t === 'bug' ? <><p>La ligne à corriger est la ligne {s.line} :</p><LineCode code={s.code.split('\n')[s.line - 1].trim()} lang={s.lang} /></>
     : <LineCode code={s.t === 'fill' ? s.a.reduce((c, x) => c.replace('___', () => x), s.code) : s.lines.join('\n')} lang={s.lang} />
 
-export default function Lesson({ id, close }) {
-  const st = useStore(), review = id === 'review'
+export default function Lesson({ id, close, again }) {
+  const st = useStore(), review = id === 'review', drill = id.startsWith('drill:') ? id.slice(6) : null
   const [{ lesson, course, base }] = useState(() => {
-    if (!review) { const f = findLesson(id); return { ...f, base: f.lesson.steps.map((s, i) => ({ lang: f.course.lang, ...s, n: i, ref: `${id}#${i}` })) } }
-    const steps = get().weak.flatMap((ref) => { const [l, i] = ref.split('#'), f = findLesson(l), s = f?.lesson.steps[i]; return s ? [{ lang: f.course.lang, ...s, n: +i, ref }] : [] }).slice(0, 10)
-    return { lesson: { title: 'Révision' }, course: null, base: steps }
+    const num = (l) => l.map((s, n) => ({ ...s, n }))
+    if (drill) { const f = findLesson(drill); return { ...f, base: num(series(drill, get())) } }
+    if (!review) { const f = findLesson(id); return { ...f, base: num(lessonPlan(id)) } }
+    return { lesson: { title: 'Révision' }, course: null, base: num(get().weak.map(findStep).filter(Boolean).slice(0, 10)) }
   })
   const queue = base, [at, setAt] = useState(0), [val, setVal] = useState(null), [fb, setFb] = useState(null)
   const [res, setRes] = useState(null), [busy, setBusy] = useState(false), [hint, setHint] = useState(0), [miss, setMiss] = useState(0), [leave, setLeave] = useState(false), [end, setEnd] = useState(null)
-  const [free, setFree] = useState(id === "review"), body = useRef(null), alive = useRef(true), tried = useRef(-1), [fails, setFails] = useState(0), [out, setOut] = useState([]), [peek, setPeek] = useState(false)
+  const [free, setFree] = useState(review || !!drill), body = useRef(null), alive = useRef(true), tried = useRef(-1), [fails, setFails] = useState(0), [out, setOut] = useState([]), [peek, setPeek] = useState(false)
   useEffect(() => { refill(); alive.current = true; return () => { alive.current = false } }, [])
   useEffect(() => { body.current?.scrollTo(0, 0) }, [at, end])
   const s = queue[at]
   // Le cours à revoir : la dernière explication avant cet exercice.
-  const recall = useMemo(() => { if (!s || s.t === 'info') return null; const f = findLesson(s.ref.split('#')[0]), i = f.lesson.steps.slice(0, s.n).findLast((x) => x.t === 'info'); return i ? { lang: f.course.lang, ...i } : null }, [s])
+  const recall = s && s.t !== 'info' ? s.course : null
+  if (import.meta.env.MODE === 'test') window.__step = s
   const shown = !!fb, empty = st.cells === 0 && !free
   const list = Array.isArray(val) ? val.filter((x) => x != null) : []
-  const ready = { info: () => true, choice: () => val != null, bug: () => val != null, fill: () => list.length === s.a.length, order: () => list.length === s.lines.length, match: () => list.length === s.pairs.length, term: () => val?.hist?.length > 0, code: () => (val ?? s.start).trim() !== '' }[s.t]()
+  const ready = { info: () => true, choice: () => val != null, type: () => !!val?.trim(), bug: () => val != null, fill: () => list.length === s.a.length, order: () => list.length === s.lines.length, match: () => list.length === s.pairs.length, term: () => val?.hist?.length > 0, code: () => (val ?? s.start).trim() !== '' }[s.t]()
   const remember = (keep) => set((x) => ({ weak: keep ? [...new Set([...x.weak, s.ref])] : x.weak.filter((r) => r !== s.ref) }))
-  const good = (why) => { sound('ok'); if ((s.t === 'code' || s.t === 'term') && hint > 1) remember(true); else if (review && !fails) remember(false); setFb({ ok: true, why }) }
+  const good = (why) => { sound('ok'); set((x) => ({ seen: { ...x.seen, [s.ref]: (x.seen[s.ref] || 0) + 1 } })); if ((s.t === 'code' || s.t === 'term') && hint > 1) remember(true); else if ((review || drill) && !fails) remember(false); setFb({ ok: true, why }) }
   // Une erreur ne fait jamais avancer : on corrige ici. Seul le premier raté coûte une barre de batterie.
   const bad = (why) => { sound('no'); if (!fails) { setMiss((m) => m + 1); if (s.t !== 'code' && s.t !== 'term') remember(true); if (!free) loseCell() } tried.current = at; setFails(fails + 1); setFb({ ok: false, why }) }
   // 1er raté : une piste. Ensuite : l'explication complète.
@@ -101,12 +107,40 @@ export default function Lesson({ id, close }) {
     if (s.t === 'fill') setVal(s.a.map((a, i) => (s.bank[val[i]] === a ? val[i] : null)))
     if (s.t === 'order') { const k = val.findIndex((x, i) => s.lines[x] !== s.lines[i]); setVal(val.slice(0, k)) }
   }
+  // Au clavier : Entrée valide, 1 à 9 choisit, Retour arrière enlève, Échap quitte.
+  const keys = useRef(null)
+  useEffect(() => { const k = (e) => keys.current?.(e); addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [])
+  keys.current = (e) => {
+    if (e.repeat || e.isComposing || end || document.querySelector('.sheet')) return
+    const t = e.target, typing = t.matches?.('input,textarea'), mod = e.metaKey || e.ctrlKey, all = (q) => body.current?.querySelectorAll(q) || []
+    if (e.key === 'Escape') return at ? setLeave(true) : close()
+    if (e.key === 'Enter') {
+      if (!ready || busy || t.closest?.('.foot') || (typing && !mod && !fb?.ok && !(fb && s.t === 'type'))) return
+      if (!typing && t.closest?.('button,a') && !t.closest('.opts,.bugs,.bank,.bag,.stack,.match,.holes')) return
+      e.preventDefault(); return go()
+    }
+    if (typing || mod || e.altKey) return
+    const n = +(/^(?:Digit|Numpad)([1-9])$/.exec(e.code)?.[1] || 0)
+    if (n) all('.opts button,.bugs button,.bank button,.bag button')[n - 1]?.click()
+    if (e.key === 'Backspace') [...all('.hole.set:not(:disabled),.stack button:not(:disabled)')].at(-1)?.click()
+  }
   async function go() {
     if (s.t === 'info') return next()
     if (fb) return fb.ok ? next() : retry()
     if (s.t === 'choice') return val === s.a ? good(s.why) : clue('Ce n’est pas cette réponse. Relis la question et le code, puis choisis-en une autre.')
+    if (s.t === 'type') return same(val, s.ans) ? good(s.why) : clue('Pas tout à fait. Suis le code étape par étape, et touche une ligne si un mot te bloque.')
     if (s.t === 'bug') return val === s.line ? good(s.why) : clue(`La ligne ${val} est correcte. Compare les autres avec l’exemple du cours.`)
     if (s.t === 'fill') { const k = val.filter((x, i) => s.bank[x] === s.a[i]).length; return k === s.a.length ? good(s.why) : clue(k ? `${k} trou sur ${s.a.length} est juste. Change celui en rouge.` : 'Aucun trou n’est juste pour l’instant. Touche un mot utile pour voir à quoi il sert.') }
+    // Un autre ordre peut être juste : on le lance pour de vrai avant de dire non.
+    if (s.t === 'order' && s.src && val.some((x, i) => s.lines[x] !== s.lines[i])) {
+      setBusy(true)
+      const text = val.map((x) => s.lines[x])
+      let ok = false
+      try { if (s.src.t === 'term') { let v = await openTerm(s.src.start); for (const c of text) v = await typeTerm(v, c.trim()); ok = gradeTerm(s.src.tests, v).ok } else ok = (await run(s.lang, text.join('\n'), { tests: s.src.tests, tv: s.src.tv })).ok } catch { /* ordre faux */ }
+      if (!alive.current) return
+      setBusy(false)
+      if (ok) return good('Cet ordre marche aussi.')
+    }
     if (s.t === 'order') { const k = val.findIndex((x, i) => s.lines[x] !== s.lines[i]); return k < 0 ? good(s.why) : clue(k ? `${k > 1 ? `Les ${k} premières lignes sont bonnes` : 'La première ligne est bonne'}. Cherche ce qui vient juste après.` : 'La première ligne n’est pas la bonne. Que faut-il avant tout le reste ?') }
     if (s.t === 'match') return good('Toutes les paires sont trouvées.')
     setBusy(true); const code = val ?? s.start
@@ -119,7 +153,7 @@ export default function Lesson({ id, close }) {
   function next() {
     setVal(null); setFb(null); setRes(null); setHint(0); setFails(0); setOut([])
     if (at + 1 < queue.length) return setAt(at + 1)
-    if (review) { win(() => ({}), 10); sound('win'); return setEnd({ sparks: 10, miss }) }
+    if (review || drill) { win((x) => (drill ? { series: { ...x.series, [drill]: (x.series[drill] || 0) + 1 } } : {}), 10); sound('win'); return setEnd({ sparks: 10, miss }) }
     const first = !get().done[id], sparks = first ? (free ? 5 : Math.max(10, 25 - miss * 3)) : 5
     win((x) => ({ done: { ...x.done, [id]: Math.max(x.done[id] || 0, miss === 0 ? 3 : miss < 3 ? 2 : 1) } }), sparks)
     const diploma = !get().diplomas[course.id] && lessonsOf(course).every((l) => get().done[l.id])
@@ -127,25 +161,25 @@ export default function Lesson({ id, close }) {
     sound('win'); setEnd({ sparks, miss, diploma })
   }
   if (end?.diploma) return <div className="lesson end"><div className="lbody"><Luci mood="win" size={120} /><h1>Cursus {course.name} terminé</h1><Diploma c={course} name={st.name} date={st.diplomas[course.id]} /><p>Ton diplôme est rangé dans ton profil.</p></div><div className="foot"><Cap tone="course" className="wide" onClick={close}>Revenir au parcours</Cap></div></div>
-  if (end) return <div className="lesson end"><div className="lbody"><Luci mood="win" size={150} /><h1>{review ? 'Révision finie' : 'Leçon réussie'}</h1><p>{review ? '' : `${lesson.title}. `}{end.miss === 0 ? 'Aucune erreur.' : `${end.miss} erreur${end.miss > 1 ? 's' : ''}, toutes corrigées.`}</p><p className="gain"><Zap size={22} />{end.sparks} étincelles</p></div><div className="foot"><Cap tone="course" className="wide" onClick={close}>Revenir au parcours</Cap></div></div>
+  if (end) return <div className="lesson end"><div className="lbody"><Luci mood="win" size={150} /><h1>{review ? 'Révision finie' : drill ? 'Série terminée' : 'Leçon réussie'}</h1><p>{review ? '' : `${lesson.title}. `}{end.miss === 0 ? 'Aucune erreur.' : `${end.miss} erreur${end.miss > 1 ? 's' : ''}, toutes corrigées.`}</p><p className="gain"><Zap size={22} />{end.sparks} étincelles</p></div><div className="foot">{!review && lesson.key !== 'projet' && <Cap className="wide" onClick={() => again(drill || id)}>Encore 10 exercices</Cap>}<Cap tone="course" className="wide" onClick={close}>Revenir au parcours</Cap></div></div>
   const label = busy ? 'Vérification…' : s.t === 'info' ? 'Continuer' : fb ? (fb.ok ? 'Continuer' : s.t === 'code' ? 'Corriger mon code' : 'Corriger') : s.t === 'code' && s.lang !== 'yaml' && s.lang !== 'docker' ? 'Lancer et vérifier' : 'Vérifier'
   return <Asker><div className="lesson">
     <header className="ltop"><button type="button" className="icon" aria-label="Quitter la leçon" onClick={() => (at ? setLeave(true) : close())}><X /></button>
       <div className="prog" role="progressbar" aria-label="Avancement" aria-valuemin={0} aria-valuemax={queue.length} aria-valuenow={at}>{queue.map((_, i) => <i key={i} className={i < at ? 'on' : i === at ? 'cur' : ''} />)}</div><Battery n={st.cells} /></header>
-    <div className="lbody" ref={body} key={at}>
+    <div className={`lbody ${s.t === 'code' || s.t === 'term' ? 'split' : ''}`} ref={body} key={at}>
       {s.t === 'info' ? <><h1>{s.title}</h1><div className="rich"><SayRich text={s.text} /></div><LineCode code={s.code} lang={s.lang} /><Helpers key={at} s={s} />{s.view ? (s.lang === 'react' ? <ReactPreview code={s.code} tv={s.tv} /> : <Preview html={s.code} />) : s.out && <div className="console">{s.out.split('\n').map((l, i) => <pre key={i}>{l}</pre>)}</div>}</>
-        : <><h1 className={`q ${s.q.length > 95 ? 'long' : ''}`}><Say text={s.q} /></h1><p className="how">{HOW[s.t]}</p>
-          <Helpers key={at} s={s} course={recall} />
+        : <><div className="side">{s.warm && <p className="tag">Rappel de la leçon d’avant</p>}<h1 className={`q ${s.q.length > 95 ? 'long' : ''}`}><Say text={s.q} /></h1><p className="how">{DESK ? HOW[s.t].replace(/Touche/g, 'Clique sur').replace(/touche/g, 'clique sur') : HOW[s.t]}</p>
+          <Helpers key={at} s={s} course={recall} />{(s.t === 'code' || s.t === 'term') && <Goals s={s} res={res} />}</div><div className="work">
           {s.t === 'choice' && <Choice {...{ s, val, setVal, shown, out }} ok={fb?.ok} />}{s.t === 'fill' && <Fill {...{ s, val, setVal, shown }} />}
-          {s.t === 'order' && <Order {...{ s, val, setVal, shown }} seed={s.n + 3} />}{s.t === 'bug' && <Bug {...{ s, val, setVal, shown, out }} ok={fb?.ok} />}
+          {s.t === 'order' && <Order {...{ s, val, setVal, shown }} seed={s.n + 3} />}{s.t === 'type' && <Type {...{ s, val, setVal, shown }} ok={fb?.ok} enter={() => ready && !fb && go()} />}{s.t === 'bug' && <Bug {...{ s, val, setVal, shown, out }} ok={fb?.ok} />}
           {s.t === 'match' && <Match {...{ s, val, setVal }} seed={s.n + 5} miss={() => { sound('no'); setMiss((m) => m + 1) }} />}
           {s.t === 'term' && <Shell {...{ s, val, res }} setVal={(v) => { setVal(v); setRes(null); if (fb && !fb.ok) setFb(null) }} hint={hint > 0} sol={hint > 1} onHint={() => setHint((h) => Math.min(2, h + 1))} />}
-          {s.t === 'code' && <Write {...{ s, val, res, busy }} setVal={(v) => { setVal(v); if (fb && !fb.ok) setFb(null) }} hint={hint > 0} sol={hint > 1} onHint={() => setHint((h) => Math.min(2, h + 1))} />}</>}
+          {s.t === 'code' && <Write {...{ s, val, res, busy }} setVal={(v) => { setVal(v); if (fb && !fb.ok) setFb(null) }} hint={hint > 0} sol={hint > 1} onHint={() => setHint((h) => Math.min(2, h + 1))} />}</div></>}
     </div>
     <div className={`foot ${fb ? (fb.ok ? 'fok' : 'fno') : ''}`}>
       {fb && <div className="fb" role="status"><Luci mood={fb.ok ? 'win' : 'sad'} size={64} /><div><strong>{fb.ok ? (fails ? 'Corrigé' : 'Bien vu') : fails > 1 ? 'Pas encore' : 'Presque'}</strong><p><Say text={fb.why} /></p></div></div>}
       {fb && !fb.ok && fails > 1 && !['code', 'term'].includes(s.t) && <button type="button" className="quiet" onClick={() => setPeek(true)}><Lightbulb size={18} />Voir la réponse</button>}
-      <Cap tone={fb && !fb.ok ? 'bone' : 'course'} className="wide" disabled={!ready || busy} onClick={go}>{s.t === 'code' && !fb && !busy && <Play size={18} fill="currentColor" />}{label}</Cap>
+      <Cap tone={fb && !fb.ok ? 'bone' : 'course'} className="wide" disabled={!ready || busy} onClick={go}>{s.t === 'code' && !fb && !busy && <Play size={18} fill="currentColor" />}{label}{DESK && !busy && <kbd>{['code', 'term'].includes(s.t) && !fb?.ok ? `${MOD} ` : ''}Entrée</kbd>}</Cap>
     </div>
     {empty && !fb && tried.current !== at && <Sheet title="Batterie vide" onClose={close}><div className="center"><Luci mood="sad" /><p>Une barre revient toutes les 20 minutes. Tu peux aussi recharger tout de suite, ou finir la leçon sans batterie : elle ne rapportera que 5 étincelles.</p>
       <Cap tone="course" className="wide" disabled={st.sparks < 20} onClick={() => set((x) => ({ sparks: x.sparks - 20, cells: MAX, cellAt: 0 }))}>Recharger pour 20 étincelles</Cap><Cap className="wide" onClick={() => setFree(true)}>Continuer sans batterie</Cap></div></Sheet>}

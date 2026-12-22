@@ -21,14 +21,14 @@ function CodeTab() {
   const go = async () => { const j = ++job.current; setBusy(true); const r = await run(lang, code); if (j === job.current) { setBusy(false); setRes(r) } }
   const swap = (l) => { job.current++; setBusy(false); setRes(null); setPkg(null); setLang(l); set((x) => ({ studio: { ...x.studio, lang: l } })) }
   const add = (e) => { e.preventDefault(); const n = pkg.trim(); if (!/^(@[\w.-]+\/)?[\w.-]+$/.test(n)) return; const v = n.split('/').pop().replace(/[^a-zA-Z0-9]+(.)?/g, (_, c) => (c ? c.toUpperCase() : '')).replace(/^\d+/, '') || 'paquet'; save(`import ${v} from '${n}'\n${code}`); setPkg(null) }
-  return <div style={{ '--c': courses.find((c) => c.id === TABS.find((t) => t[0] === lang)[2]).color }}>
+  return <div className="duo" style={{ '--c': courses.find((c) => c.id === TABS.find((t) => t[0] === lang)[2]).color }}>
     <div className="seg" role="group" aria-label="Langage">{TABS.map(([k, n]) => <button type="button" key={k} aria-pressed={lang === k} onClick={() => swap(k)}>{n}</button>)}</div>
-    <Editor key={lang} value={code} onChange={save} lang={lang} rows={9} errLine={res?.error?.line} />
-    {lang === 'react' ? <ReactPreview code={code} tall /> : lang === 'html' ? <Preview html={code} tall /> : <>
+    <Editor key={lang} value={code} onChange={save} lang={lang} rows={9} onRun={go} errLine={res?.error?.line} />
+    <div className="res">{lang === 'react' ? <ReactPreview code={code} tall /> : lang === 'html' ? <Preview html={code} tall /> : <>
       {lang === 'sql' && <p className="dim">Tables d’essai : films, utilisateurs, demandes.</p>}
       <div className="runrow"><Cap tone="course" className="grow" disabled={busy} onClick={go}><Play size={18} fill="currentColor" />Lancer</Cap>{(lang === 'js' || lang === 'ts') && <Cap tone="dark" onClick={() => setPkg(pkg == null ? '' : null)}><Package size={18} />npm</Cap>}</div>
       {pkg != null && <form className="pkg" onSubmit={add}><label htmlFor="pkg">Nom du paquet npm</label><div><input id="pkg" value={pkg} onChange={(e) => setPkg(e.target.value)} placeholder="dayjs" autoCapitalize="off" autoCorrect="off" spellCheck="false" /><Cap type="submit">Ajouter</Cap></div></form>}
-      <Output res={res} busy={busy} /></>}
+      <Output res={res} busy={busy} /></>}</div>
   </div>
 }
 let log = [{ kind: 'dim', text: 'Terminal Lumio. Tape  help  pour voir les commandes.' }]
@@ -52,5 +52,5 @@ function Term() {
 }
 export default function Studio() {
   const [tab, setTab] = useState('code')
-  return <div className="page"><h1>Atelier</h1><div className="tabs" role="group" aria-label="Vue"><button type="button" aria-pressed={tab === 'code'} onClick={() => setTab('code')}>Code</button><button type="button" aria-pressed={tab === 'term'} onClick={() => setTab('term')}>Terminal</button></div>{tab === 'code' ? <CodeTab /> : <Term />}</div>
+  return <div className="page large"><h1>Atelier</h1><div className="tabs" role="group" aria-label="Vue"><button type="button" aria-pressed={tab === 'code'} onClick={() => setTab('code')}>Code</button><button type="button" aria-pressed={tab === 'term'} onClick={() => setTab('term')}>Terminal</button></div>{tab === 'code' ? <CodeTab /> : <Term />}</div>
 }

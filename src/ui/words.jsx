@@ -1,7 +1,7 @@
 import { createContext, useContext, useMemo, useState } from 'react'
 import { BookOpen, BookText, Search, ExternalLink } from 'lucide-react'
 import { codeWords, splitWords, allWords, names, explainLine } from '../content/lexique.js'
-import { Sheet, paint } from './kit.jsx'
+import { Sheet, paint, DESK } from './kit.jsx'
 
 export const Ask = createContext(() => {})
 const nb = (t) => t.replace(/« /g, '«\u00a0').replace(/ ([»?:;!])/g, '\u00a0$1')
@@ -19,7 +19,7 @@ export function LineCode({ code, lang }) {
   const ask = useContext(Ask), N = useMemo(() => names(code, lang), [code, lang]), lines = code.split('\n')
   return <div className="linecode"><div className="lines">{lines.map((l, i) => (l.trim()
     ? <button type="button" key={i} aria-label={`Expliquer la ligne ${i + 1} : ${l.trim()}`} onClick={() => ask(Object.assign(explainLine(code, i, lang, N), { line: l.trim(), at: lines.length > 1 ? i + 1 : 0, lang }))}><code dangerouslySetInnerHTML={{ __html: paint(l, lang) }} /></button>
-    : <div key={i}>&nbsp;</div>))}</div><p>Touche une ligne pour la comprendre.</p></div>
+    : <div key={i}>&nbsp;</div>))}</div><p>{DESK ? 'Clique sur une ligne' : 'Touche une ligne'} pour la comprendre.</p></div>
 }
 const BASIC = new Set(['const', 'let', '=', 'true', 'false', 'True', 'False', 'return', 'print', 'function', 'def', ':', 'string', 'number', '<style>', '<script>', '<p>', '<div>', 'class', 'console.log', 'color', 'px', 'import', 'from', 'export', 'default', 'if', 'for', 'in', '<View>', '<Text>'])
 const wordsOf = (s) => {
@@ -31,7 +31,7 @@ const wordsOf = (s) => {
 export function Helpers({ s, course }) {
   const ask = useContext(Ask), [open, setOpen] = useState(false), words = useMemo(() => wordsOf(s), [s])
   // Dans une association, définir les mots donnerait les réponses.
-  const show = s.t === 'match' ? [] : words
+  const show = s.t === 'match' || s.ref?.match(/#[wr]:/) ? [] : words
   return <>
     {show.length > 0 && <div className="wordbar"><span>{s.t === 'info' ? 'Mots de ce code' : 'Mots utiles'}</span>{show.slice(0, 5).map((w) => <button type="button" key={w.k} onClick={() => ask([w])}><code>{w.k}</code></button>)}{show.length > 5 && <button type="button" onClick={() => ask(show)}>Tous ({show.length})</button>}</div>}
     {course && <button type="button" className="quiet recall" onClick={() => setOpen(true)}><BookOpen size={18} />Revoir le cours</button>}

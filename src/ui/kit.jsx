@@ -64,7 +64,10 @@ PAD.sql = ["'", '(', ')', ',', ';', '=', '*', '>', '<', '.', '_']
 PAD.yaml = [':', '-', '"', '/', '.', '$', '{', '}']
 PAD.docker = ['"', '[', ']', '.', '/', ',', '*', ':', '-', '=']
 const PAIR = { '(': ')', '{': '}', '[': ']', '"': '"', '`': '`', '${': '}', 'f"': '"' }
-export function Editor({ value, onChange, lang, label = 'Ton code', rows = 6, errLine }) {
+// Ordinateur : souris et vrai clavier.
+export const DESK = matchMedia('(hover:hover) and (pointer:fine)').matches
+export const MOD = /Mac/.test(navigator.platform) ? '⌘' : 'Ctrl'
+export function Editor({ value, onChange, lang, label = 'Ton code', rows = 6, errLine, onRun, focus }) {
   const ta = useRef(null), past = useRef([])
   const html = useMemo(() => paint(value, lang), [value, lang])
   const lines = value.split('\n').length
@@ -77,7 +80,19 @@ export function Editor({ value, onChange, lang, label = 'Ton code', rows = 6, er
   const move = (d) => { const t = ta.current; t.focus(); t.selectionStart = t.selectionEnd = Math.max(0, t.selectionStart + d) }
   const indent = lang === 'py' ? '    ' : '  '
   const key = (e) => {
-    if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); insert(indent) }
+    const mod = e.metaKey || e.ctrlKey, t = e.target
+    if (mod && e.key === 'Enter') { if (onRun) { e.preventDefault(); onRun() } return }
+    if (mod && !e.shiftKey && e.key.toLowerCase() === 'z') { e.preventDefault(); const v = past.current.pop(); if (v !== undefined) onChange(v); return }
+    if (e.key === 'Tab') {
+      const a = t.selectionStart, b = t.selectionEnd
+      if (!e.shiftKey && a === b) { e.preventDefault(); return insert(indent) }
+      // Plusieurs lignes choisies : on les décale ensemble.
+      const from = value.lastIndexOf('\n', a - 1) + 1, old = value.slice(from, b), re = lang === 'py' ? /^ {1,4}/ : /^ {1,2}/
+      const now = old.split('\n').map((l) => (e.shiftKey ? l.replace(re, '') : indent + l)).join('\n')
+      if (now === old) return
+      e.preventDefault(); push(value.slice(0, from) + now + value.slice(b))
+      requestAnimationFrame(() => { t.selectionStart = a === b ? Math.max(from, a + now.length - old.length) : from; t.selectionEnd = from + now.length; if (a === b) t.selectionEnd = t.selectionStart })
+    }
     if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
       e.preventDefault()
       const at = e.target.selectionStart, line = value.slice(0, at).split('\n').pop(), pad = line.match(/^ */)[0]
@@ -89,7 +104,7 @@ export function Editor({ value, onChange, lang, label = 'Ton code', rows = 6, er
       <div className="gut" aria-hidden="true">{Array.from({ length: lines }, (_, i) => <span key={i} className={errLine === i + 1 ? 'bad' : ''}>{i + 1}</span>)}</div>
       <div className="edwrap">
         <pre aria-hidden="true" dangerouslySetInnerHTML={{ __html: html + '\n' }} />
-        <textarea ref={ta} aria-label={label} value={value} onKeyDown={key} wrap="off"
+        <textarea ref={ta} autoFocus={DESK && focus} aria-label={label} value={value} onKeyDown={key} wrap="off"
           onChange={(e) => { const p = e.target.selectionStart; const v = e.target.value.replace(/[“”«»]/g, '"').replace(/[‘’](?=[^a-zà-ÿ]|$)|(?<![a-zà-ÿ])[‘’]/gi, "'").replace(/\u00a0/g, ' '); push(v); const t = e.target; requestAnimationFrame(() => { if (t.value === v && t.selectionStart !== p) t.selectionStart = t.selectionEnd = p }) }}
           autoCapitalize="off" autoCorrect="off" autoComplete="off" spellCheck="false" />
       </div>
@@ -147,7 +162,7 @@ export function TermBox({ v, onChange }) {
   const put = (x) => { const t = inp.current; t.focus(); const a = t.selectionStart ?? cmd.length; setCmd(cmd.slice(0, a) + x + cmd.slice(t.selectionEnd ?? a)); requestAnimationFrame(() => { t.selectionStart = t.selectionEnd = a + x.length }) }
   const key = (e) => { const d = { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (d) { e.preventDefault(); h.current = Math.max(0, Math.min(v.hist.length, h.current + d)); setCmd(v.hist[h.current] || '') } }
   return <div className="term"><div className="tlog short" ref={box} role="log" aria-label="Terminal">{v.lines.map((l, i) => <pre key={i} className={l.kind}>{l.text || ' '}</pre>)}
-    <form onSubmit={go}><label htmlFor="xcmd">{v.cwd.replace(HOME, '~')} $</label><input id="xcmd" ref={inp} value={cmd} onKeyDown={key} onChange={(e) => setCmd(e.target.value.replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/—/g, '--'))} autoCapitalize="off" autoCorrect="off" autoComplete="off" spellCheck="false" enterKeyHint="go" /></form></div>
+    <form onSubmit={go}><label htmlFor="xcmd">{v.cwd.replace(HOME, '~')} $</label><input id="xcmd" autoFocus={DESK} ref={inp} value={cmd} onKeyDown={key} onChange={(e) => setCmd(e.target.value.replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/—/g, '--'))} autoCapitalize="off" autoCorrect="off" autoComplete="off" spellCheck="false" enterKeyHint="go" /></form></div>
     <div className="pad" onPointerDown={(e) => { if (e.target.closest('button')) e.preventDefault() }}>{['-', '.', '/', '"', '>', '|', '~', '*', '_', '+', '&'].map((k) => <button type="button" key={k} onClick={() => put(k)}>{k}</button>)}</div></div>
 }
 export function Sheet({ title, onClose, children }) {
