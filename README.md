@@ -1,0 +1,28 @@
+# Lumio Code
+
+Appli iPhone (React + Capacitor) pour apprendre à coder en français, de débutant à expert.
+
+- **10 cursus, 92 leçons** : HTML et CSS, JavaScript, TypeScript, Python, puis Terminal et Git, Node et Express, SQL et Docker, API Jellyfin et AllDebrid, React, appli mobile et TV.
+- **Atelier** : HTML, JavaScript, TypeScript, Python, SQL et React Native, plus un terminal d'exercice.
+- Projets finaux, révision des erreurs, un diplôme par cursus.
+
+## Installer
+FlareStore, ajouter la source :
+`https://github.com/nono7444/lumio-code/releases/latest/download/altstore.json`
+
+Chaque envoi sur `main` recompile l'appli (onglet Actions, environ 10 minutes).
+
+## Essayer sur ordinateur
+```bash
+npm install
+npm run runtime   # une fois : prépare l'aperçu React Native
+npm run dev
+```
+
+## Où modifier
+- `src/content/` : les leçons, un fichier par cursus
+- `src/screens/` : les écrans
+- `src/styles.css` : le design
+- `src/run/` : ce qui fait tourner le code (JS, TypeScript, Python, SQL, React, terminal)
+
+Les serveurs des exercices (Jellyfin, Radarr, AllDebrid…) sont imités dans `src/run/net.js`. Les clés qu'on y voit sont fausses.

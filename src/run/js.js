@@ -1,0 +1,85 @@
+// Exécute du JavaScript dans un Worker : isolé de l'appli, et arrêté tout seul en cas de boucle infinie.
+const PRELUDE = `const __f=v=>typeof v==='string'?v:v===undefined?'undefined':typeof v==='function'?'[Function: '+(v.name||'anonyme')+']':v instanceof Error?v.name+': '+v.message:(()=>{try{return JSON.stringify(v,null,Array.isArray(v)&&v.every(x=>typeof x!=='object')?0:1)?.replace(/\\n\\s*/g,' ')??String(v)}catch{return String(v)}})();const __s=t=>(...a)=>postMessage({t,x:a.map(__f).join(' ')});console.log=console.info=__s('out');console.warn=__s('out');console.error=__s('err');self.__tests=[];self.addEventListener('unhandledrejection',e=>{e.preventDefault();postMessage({t:'fatal',x:String(e.reason?.message||e.reason)})});`
+
+import { makeNet } from './net.js'
+import { makeExpress } from './express.js'
+// Ajouté seulement quand le code parle à un serveur ou utilise Express.
+const NODE = () => `const __net=(${makeNet.toString()})();self.fetch=__net.fetch;const __calls=__net.calls,__down=__net.setDown;const __ex=(${makeExpress.toString()})();const __req=__ex.request;self.process={env:{JELLYFIN_URL:'http://jellyfin:8096',JELLYFIN_KEY:'cle-jellyfin',RADARR_KEY:'cle-radarr',SONARR_KEY:'cle-sonarr',PROWLARR_KEY:'cle-prowlarr',ALLDEBRID_KEY:'cle-alldebrid',PORT:'3456'}};`
+const LOCAL = { express: '{default:__ex.express,Router:__ex.express.Router}' }
+const NEEDS = /['"]express['"]|jellyfin|radarr|sonarr|prowlarr|alldebrid|lumio:3456|process\.env|__req|__calls/i
+const CDN = 'https://cdn.jsdelivr.net/npm/'
+
+export const FR_ERRORS = [
+  // Safari / iPhone
+  [/Can't find variable: (\S+)/, (m) => `« ${m[1]} » n'existe pas. Vérifie l'orthographe, ou déclare-le avec let ou const.`],
+  [/Attempted to assign to readonly property/, () => `Une const ne peut pas changer de valeur. Utilise let si elle doit changer.`],
+  [/Cannot declare a \w+ variable twice: '(.+)'/, (m) => `« ${m[1]} » est déjà déclaré plus haut. Garde un seul let ou const.`],
+  [/Cannot access uninitialized variable/, () => `Une variable est utilisée avant la ligne qui la crée.`],
+  [/(undefined|null) is not an object/, (m) => `Tu lis une info sur quelque chose de vide (${m[1]}).`],
+  [/Unexpected EOF/, () => `Il manque un guillemet, une accolade } ou une parenthèse ) .`],
+  // Chrome / Android
+  [/(\S+) is not defined/, (m) => `« ${m[1]} » n'existe pas. Vérifie l'orthographe, ou déclare-le avec let ou const.`],
+  [/Assignment to constant variable/, () => `Une const ne peut pas changer de valeur. Utilise let si elle doit changer.`],
+  [/Identifier '(.+)' has already been declared/, (m) => `« ${m[1]} » est déjà déclaré plus haut. Garde un seul let ou const.`],
+  [/Cannot access '(.+)' before initialization/, (m) => `« ${m[1]} » est utilisé avant la ligne qui le crée.`],
+  [/(.+) is not a function/, (m) => `« ${m[1]} » n'est pas une fonction.`],
+  [/Cannot read propert(?:y|ies) of (undefined|null).*reading '(.+)'/, (m) => `Tu lis « .${m[2]} » sur quelque chose de vide (${m[1]}).`],
+  [/missing \) after argument list/, () => `Il manque une parenthèse ) ou un guillemet.`],
+  [/Unexpected end of input/, () => `Il manque une accolade } ou une parenthèse ) à la fin.`],
+  [/Invalid or unexpected token/, () => `Un caractère n'a rien à faire là. Souvent, un guillemet n'est pas refermé.`],
+  [/Unexpected (?:token|identifier|string|number)\s*'?([^']*)'?/, (m) => `Le code n'est pas compris${m[1] ? ` autour de « ${m[1]} »` : ''}. Regarde juste avant : il manque peut-être un signe.`],
+]
+export function explain(msg) {
+  for (const [re, f] of FR_ERRORS) { const m = msg.match(re); if (m) return f(m) }
+  return null
+}
+
+// Remplace  import x from 'paquet'  par un chargement du paquet npm depuis jsDelivr, sur la même ligne.
+export function rewriteImports(code) {
+  const pkgs = []
+  let n = 0
+  const out = code.replace(/^([ \t]*)import\s+(?:([^'"\n]+?)\s+from\s+)?(['"])([^'"\n]+)\3;?/gm, (all, sp, what, _q, name) => {
+    if (/^\./.test(name)) return all
+    const url = /^https?:/.test(name) ? name : `${CDN}${name}/+esm`, id = `__m${n++}`
+    if (!LOCAL[name]) pkgs.push(name)
+    let js = `${sp}const ${id}=${LOCAL[name] || `await import(${JSON.stringify(url)})`};`
+    const named = what?.match(/\{([^}]*)\}/)?.[1], star = what?.match(/\*\s+as\s+(\w+)/)?.[1], def = what?.replace(/\{[^}]*\}|\*\s+as\s+\w+/g, '').replace(/,/g, '').trim()
+    if (def) js += `const ${def}=${id}.default;`
+    if (star) js += `const ${star}=${id};`
+    if (named) js += `const {${named.replace(/\bas\b/g, ':')}}=${id};`
+    return js
+  })
+  return { code: out, pkgs }
+}
+
+export function runJS(source, { tests = [], timeout = 4000 } = {}) {
+  return new Promise((resolve) => {
+    const { code, pkgs } = rewriteImports(source)
+    const isModule = pkgs.length > 0 || /(^|\n)\s*(import|export)\s/.test(code) || /(^|\n)\s*(?:(?:const|let|var)\s+[^=\n]+=\s*)?\(*await\s/.test(code)
+    const wait = /__req|express|setTimeout|fetch|Promise|async|await/.test(source + tests.map((t) => t.js).join())
+    const checks = tests.map((t, i) => `try{postMessage({t:'test',i:${i},ok:!!(${wait ? 'await ' : ''}(${t.js}))})}catch(e){postMessage({t:'test',i:${i},ok:false})}`).join('\n')
+    // Tout sur la 1re ligne avant le code : les numéros de ligne des erreurs restent justes.
+    const node = NEEDS.test(source + tests.map((t) => t.js).join()) ? NODE() : ''
+    const shift = node.split('\n').length - 1
+    const src = `${PRELUDE}${node}${code}\n;${wait ? `setTimeout(async()=>{${checks}\npostMessage({t:'end'})},${tests.length ? 400 : 1500});` : `${checks}\n;postMessage({t:'end'});`}`
+    const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))
+    const lines = [], results = tests.map(() => false)
+    let worker, error = null, done = false
+    const finish = () => {
+      if (done) return
+      done = true; clearTimeout(timer); worker?.terminate(); URL.revokeObjectURL(url)
+      resolve({ lines, error, tests: results, ok: !error && results.every(Boolean) })
+    }
+    const fail = (msg, line) => { error = { msg, line, help: explain(msg) }; finish() }
+    const timer = setTimeout(() => fail(pkgs.length ? `Le paquet ${pkgs.join(', ')} ne répond pas. Vérifie son nom et ta connexion.` : `Arrêté après ${timeout / 1000} s : ton code tourne sans fin.`), pkgs.length ? 15000 : timeout)
+    try { worker = new Worker(url, isModule ? { type: 'module' } : undefined) } catch (e) { return fail(String(e.message || e)) }
+    worker.onmessage = ({ data }) => {
+      if (data.t === 'test') results[data.i] = data.ok
+      else if (data.t === 'end') finish()
+      else if (data.t === 'fatal') fail(data.x)
+      else if (lines.length < 300) lines.push({ kind: data.t, text: data.x })
+      else if (lines.length === 300) { lines.push({ kind: 'err', text: '… affichage coupé après 300 lignes' }); finish() }
+    }
+    worker.onerror = (e) => { e.preventDefault?.(); fail(e.message ? e.message.replace(/^Uncaught /, '') : pkgs.length ? `Impossible de charger ${pkgs.join(', ')}.` : 'Erreur dans le code.', e.lineno > shift ? e.lineno - shift : undefined) }
+  })
+}

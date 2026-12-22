@@ -1,0 +1,60 @@
+import { useState, useRef } from 'react'
+import { ChevronDown, Check, Lock, Award, RotateCcw } from 'lucide-react'
+import { useStore, set } from '../store.js'
+import { courses, upcoming, byId, lessonsOf } from '../content/index.js'
+import { Cap, Luci, Stats, Sheet } from '../ui/kit.jsx'
+
+const GHOST = [['Q', 'W'], ['A', 'S', 'D'], ['Z', 'X', 'C'], ['Ctrl', 'Alt']]
+export default function Learn({ open }) {
+  const s = useStore(), c = byId(s.course), all = lessonsOf(c)
+  const [pick, setPick] = useState(false), [seen, setSeen] = useState(null)
+  const now = c.chapters.findIndex((x) => x.lessons.some((l) => !s.done[l.id])), here = seen ?? (now < 0 ? c.chapters.length - 1 : now)
+  const ch = c.chapters[here], ls = ch.lessons, top = useRef(null)
+  const isOpen = (l) => { const i = all.indexOf(l); return i === 0 || !!s.done[all[i - 1].id] }
+  const n = ls.filter((l) => s.done[l.id]).length
+  return <>
+    <header className="bar">
+      <button type="button" className="langbtn" onClick={() => setPick(true)}><b className="chip">{c.short}</b><ChevronDown size={20} /><span className="sr">Changer de langage</span></button>
+      <Stats />
+    </header>
+    <div className="intro" ref={top}>
+      <h1>{ch.title}</h1>
+      <p>{`Chapitre ${here + 1} sur ${c.chapters.length}, ${ch.level.toLowerCase()}. ${n} leçon${n > 1 ? 's' : ''} sur ${ls.length}.`}</p>
+      {s.weak.length > 0 && <Cap tone="dark" className="redo" onClick={() => open('review')}><RotateCcw size={18} />Revoir mes erreurs ({Math.min(10, s.weak.length)})</Cap>}
+    </div>
+    <div className="board">
+      {ls.map((l, i) => {
+        const done = !!s.done[l.id], cur = !done && isOpen(l), lock = !done && !cur
+        return <div className={`krow r${i}`} key={l.id}>
+          <i className="ghost" aria-hidden="true">{GHOST[i][0]}</i>
+          <div className="spot">
+            {cur && <span className="perch"><Luci size={72} /></span>}
+            <Cap tone={done ? 'lit' : cur ? 'bone' : 'dark'} className={`big ${cur ? 'now' : ''}`} disabled={lock} onClick={() => open(l.id)}
+              aria-label={`${l.title}, ${done ? 'terminée' : cur ? 'à faire' : 'verrouillée'}`}>
+              <span className="legend">{l.key}</span>
+              <span className="sub">{done ? <Check size={16} /> : lock ? <Lock size={14} /> : null}{l.title}</span>
+            </Cap>
+          </div>
+          <i className="ghost" aria-hidden="true">{GHOST[i][1]}</i><i className="ghost" aria-hidden="true">{GHOST[i][2] || '?'}</i>
+        </div>
+      })}
+      <div className="krow r3"><i className="ghost" aria-hidden="true">Ctrl</i><i className="space" aria-hidden="true" /><i className="ghost" aria-hidden="true">Fn</i></div>
+    </div>
+    <section className="rest">
+      <h2>De débutant à expert</h2>
+      <ol>{c.chapters.map((x, i) => {
+        const d = x.lessons.filter((l) => s.done[l.id]).length, lock = !isOpen(x.lessons[0]) && !d
+        return <li key={x.title}><button type="button" disabled={lock} aria-current={i === here} onClick={() => { setSeen(i); top.current?.closest('main').scrollTo(0, 0) }}>
+          <span><strong>{x.title}</strong><small>{x.level}</small></span>{lock ? <Lock size={18} /> : d === x.lessons.length ? <Check size={20} /> : <em>{d}/{x.lessons.length}</em>}</button></li>
+      })}<li className="dip"><Award size={20} />{s.diplomas[c.id] ? `Diplôme ${c.name} obtenu` : `Diplôme ${c.name}`}</li></ol>
+    </section>
+    {pick && <Sheet title="Que veux-tu apprendre ?" onClose={() => setPick(false)}>
+      {[['Les langages', courses.filter((x) => !x.cap)], ['Cap sur Lumio, à suivre dans l’ordre', courses.filter((x) => x.cap)]].map(([t, l]) => <section key={t} className="group"><h3>{t}</h3><ul className="picks">{l.map((x) => {
+        const d = lessonsOf(x).filter((l) => s.done[l.id]).length
+        return <li key={x.id} style={{ '--c': x.color }}><button type="button" aria-current={x.id === c.id} onClick={() => { set({ course: x.id }); setSeen(null); setPick(false) }}><b className="chip">{x.short}</b><span><strong>{x.name}</strong><small>{x.use}</small></span><em>{d}/{lessonsOf(x).length}</em></button></li>
+      })}</ul></section>)}
+      <h3>Prévus ensuite</h3>
+      <ul className="soon">{upcoming.map(([a, b]) => <li key={a}><strong>{a}</strong><span>{b}</span></li>)}</ul>
+    </Sheet>}
+  </>
+}

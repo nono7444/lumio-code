@@ -1,0 +1,26 @@
+// Projet guidé n° 1 : trois fichiers, six étapes vérifiées.
+export default {
+  id: 'fiche-film', title: 'Fiche film', langs: ['HTML', 'CSS', 'JavaScript'],
+  pitch: 'Une fiche plein écran avec affiche dessinée en CSS, verre dépoli et bouton « Demander » qui réagit. La base d’un écran de Lumio.',
+  start: { html: '', css: 'body {\n  margin: 0;\n  font-family: system-ui;\n}\n', js: '' },
+  steps: [
+    { title: 'Le contenu', file: 'html', text: 'On commence toujours par le HTML : ce qu’il y a dans la fiche.\n\n`<main>` est la zone principale de la page. `class="fiche"` lui donne un nom que le CSS pourra viser.\n\nÉcris un `main` avec la classe `fiche`. Dedans : un `h1` avec le titre du film et un `p` avec l’année et la durée.',
+      add: '<main class="fiche">\n  <h1>Dune</h1>\n  <p>2021, 2 h 35</p>\n</main>\n',
+      tests: [{ say: 'Un main avec la classe fiche', dom: (c) => c.q('main.fiche') }, { say: 'Un h1 rempli dans la fiche', dom: (c) => c.text('.fiche h1') }, { say: 'Un p rempli dans la fiche', dom: (c) => c.text('.fiche p') }] },
+    { title: 'Le décor', file: 'css', text: 'On habille la fiche. `min-height: 100vh` veut dire « au moins toute la hauteur de l’écran ».\n\n`linear-gradient` passe d’une couleur à une autre : ici, un ciel de désert. `color` met le texte en clair.',
+      add: '.fiche {\n  min-height: 100vh;\n  color: #fff3e2;\n  background: linear-gradient(#2b1a3a, #c4562f 55%, #f0a35c);\n}\n',
+      tests: [{ say: 'La fiche occupe toute la hauteur', dom: (c) => /100[sd]?vh/.test(c.prop('.fiche', 'min-height')) }, { say: 'Un dégradé en fond', dom: (c) => /linear-gradient/.test(c.prop('.fiche', 'background-image') + c.prop('.fiche', 'background')) }, { say: 'Une couleur de texte', dom: (c) => c.prop('.fiche', 'color') }] },
+    { title: 'Tout en bas', file: 'css', text: 'Sur un écran de film, le titre se pose en bas.\n\n`display: flex` permet de placer les éléments. `flex-direction: column` les empile. `justify-content: end` les pousse en bas.\n\nAjoute une deuxième règle `.fiche`, et une règle `h1` avec une grande taille.',
+      add: '.fiche {\n  display: flex;\n  flex-direction: column;\n  justify-content: end;\n  padding: 28px;\n  box-sizing: border-box;\n}\nh1 {\n  font-size: 72px;\n  margin: 0;\n}\n',
+      tests: [{ say: 'display: flex sur la fiche', dom: (c) => c.prop('.fiche', 'display') === 'flex' }, { say: 'Contenu poussé en bas', dom: (c) => /end$/.test(c.prop('.fiche', 'justify-content')) }, { say: 'Un titre d’au moins 48px', dom: (c) => parseFloat(c.prop('h1', 'font-size') || c.prop('.fiche h1', 'font-size')) >= 48 }] },
+    { title: 'Le bouton', file: 'html', text: 'Il faut un bouton pour demander le film.\n\n`id="demander"` est un nom unique : il servira au JavaScript pour le retrouver.\n\nAjoute le bouton dans la fiche, juste avant `</main>`.',
+      into: ['</main>', '  <button id="demander">Demander</button>\n</main>'],
+      tests: [{ say: 'Un button avec id="demander" dans la fiche', dom: (c) => c.q('.fiche button#demander') }, { say: 'Le bouton dit Demander', dom: (c) => /demander/i.test(c.text('#demander')) }] },
+    { title: 'Le verre dépoli', file: 'css', text: '`backdrop-filter: blur(20px)` floute ce qui se trouve derrière le bouton. C’est l’effet verre des interfaces d’aujourd’hui.\n\nPour que ça se voie, le fond du bouton doit être à moitié transparent : dans `rgb(255 255 255 / 0.2)`, 0.2 veut dire 20 % visible.',
+      add: 'button {\n  margin-top: 20px;\n  padding: 18px;\n  border: 0;\n  border-radius: 999px;\n  font-size: 18px;\n  font-weight: 700;\n  color: white;\n  background: rgb(255 255 255 / 0.2);\n  -webkit-backdrop-filter: blur(20px);\n  backdrop-filter: blur(20px);\n  transition: background 0.3s;\n}\nbutton.ok {\n  background: #1f8a5b;\n}\n',
+      tests: [{ say: 'Un fond transparent sur le bouton', dom: (c) => /rgba?\([^)]*(\/|,)\s*(0?\.\d+|\d+%)/.test(c.prop('button', 'background-color') + c.prop('button', 'background')) }, { say: 'L’effet blur est là', dom: (c) => /button\s*\{[^}]*backdrop-filter\s*:\s*blur/.test(c.css) }, { say: 'Une règle button.ok pour l’état demandé', dom: (c) => /button\.ok\s*\{[^}]*background/.test(c.css) }] },
+    { title: 'Donner vie', file: 'js', text: '`document.querySelector("#demander")` retrouve le bouton dans la page.\n\n`addEventListener("click", …)` dit quoi faire quand on le touche. Ici : changer son texte et lui ajouter la classe `ok`, celle que tu viens d’écrire en CSS.\n\nEnsuite, touche le bouton dans l’aperçu.',
+      add: 'const bouton = document.querySelector("#demander")\n\nbouton.addEventListener("click", () => {\n  bouton.textContent = "Demandé"\n  bouton.classList.add("ok")\n})\n',
+      tests: [{ say: 'Tu retrouves le bouton', dom: (c) => /querySelector\(\s*["'`]#demander|getElementById\(\s*["'`]demander/.test(c.js) }, { say: 'Tu écoutes le toucher', dom: (c) => /addEventListener\(\s*["'`]click|\.onclick\s*=/.test(c.js) }, { say: 'Tu ajoutes la classe ok', dom: (c) => /classList\.(add|toggle)\(\s*["'`]ok|className\s*[+]?=/.test(c.js) }] },
+  ],
+}

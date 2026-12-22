@@ -1,0 +1,15 @@
+{
+  "appId": "lol.wawanono.lumiocode",
+  "appName": "Lumio Code",
+  "webDir": "dist",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#1b1c1f"
+  },
+  "plugins": {
+    "Keyboard": {
+      "resize": "native",
+      "style": "DARK"
+    }
+  }
+}
