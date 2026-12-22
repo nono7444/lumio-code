@@ -3,7 +3,7 @@ import { startFs, HOME } from './run/shell.js'
 const KEY = 'lumio-code-1'
 export const MAX = 5, REFILL = 20 * 60e3
 const day = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`
-const fresh = () => ({ name: 'Norman', course: 'html', done: {}, weak: [], seen: {}, series: {}, diplomas: {}, sparks: 0, streak: 0, last: '', cells: MAX, cellAt: 0, sound: true, project: { step: 0, files: null, finished: false }, studio: {}, fs: startFs(), cwd: HOME })
+const fresh = () => ({ name: 'Norman', course: 'html', done: {}, weak: [], seen: {}, series: {}, pauses: {}, diplomas: {}, sparks: 0, streak: 0, last: '', cells: MAX, cellAt: 0, sound: true, project: { step: 0, files: null, finished: false }, studio: {}, fs: startFs(), cwd: HOME })
 let s = fresh()
 try { const v = JSON.parse(localStorage.getItem(KEY)); if (v) s = { ...s, ...v } } catch { /* stockage indisponible */ }
 const IOS = import.meta.env.MODE === 'ios'
@@ -32,6 +32,9 @@ export function refill() {
   const n = Math.floor((Date.now() - s.cellAt) / REFILL)
   if (n > 0) { const cells = Math.min(MAX, s.cells + n); set({ cells, cellAt: cells === MAX ? 0 : s.cellAt + n * REFILL }) }
 }
+// Leçons en pause : la place exacte et la réponse commencée. On garde les 12 plus récentes.
+export const keepPause = (id, p) => set((x) => ({ pauses: Object.fromEntries(Object.entries({ ...x.pauses, [id]: p }).sort((a, b) => b[1].when - a[1].when).slice(0, 12)) }))
+export const dropPause = (id) => { if (s.pauses[id]) set((x) => { const { [id]: _, ...pauses } = x.pauses; return { pauses } }) }
 export const loseCell = () => set((x) => ({ cells: Math.max(0, x.cells - 1), cellAt: x.cellAt || Date.now() }))
 export const streakNow = (x) => { const y = new Date(); y.setDate(y.getDate() - 1); return x.last === day() || x.last === day(y) ? x.streak : 0 }
 export function win(patch, sparks) {

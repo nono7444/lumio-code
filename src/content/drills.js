@@ -1,6 +1,7 @@
 // Entraînement : fabrique plein d'exercices autour d'une même leçon.
 import { courses, lessonsOf, findLesson } from './index.js'
 import extra, { extraTerm } from './extra.js'
+import extraQuiz from './quiz.js'
 import made from './drills.json' with { type: 'json' }
 import { codeWords, domWords } from './lexique.js'
 
@@ -26,7 +27,7 @@ export function sources(id) {
 }
 const goal = (s) => (s.goal ? `ce code doit afficher : ${s.goal.split('\n').join(', puis ')}` : s.q[0].toLowerCase() + s.q.slice(1))
 const solOf = (s) => (Array.isArray(s.sol) ? s.sol.join('\n') : s.sol)
-const infoFor = (id, has, before = 99) => { const { course, lesson } = findLesson(id), l = lesson.steps.map((s, i) => ({ lang: course.lang, ...s, i })).filter((s) => s.t === 'info'); return (has && l.find((s) => s.code.includes(has))) || l.filter((s) => s.i <= before).pop() || l[0] }
+const infoFor = (id, has, before = 99) => { const { course, lesson } = findLesson(id), l = lesson.steps.map((s, i) => ({ lang: course.lang, ...s, i })).filter((s) => s.t === 'info'); return (has && l.find((s) => s.code?.includes(has))) || l.filter((s) => s.i <= before).pop() || l[0] }
 
 const TRIVIAL = new Set(['=', ':', 'true', 'false', 'True', 'False', '<style>', '<script>', 'px', '|', 'e.target.value'])
 export function lessonWords(id) {
@@ -49,6 +50,7 @@ export function findStep(ref) {
   const cut = ref.indexOf('#'), id = ref.slice(0, cut), key = ref.slice(cut + 1), f = findLesson(id)
   if (!f) return null
   if (/^\d+$/.test(key)) { const s = f.lesson.steps[key]; return s ? { lang: f.course.lang, ...s, ref, course: s.t === 'info' ? null : infoFor(id, null, +key) } : null }
+  if (key[0] === 'q') { const s = extraQuiz[id]?.[key.slice(1)]; return s ? { lang: f.course.lang, ...s, ref, course: infoFor(id) } : null }
   if (key[0] === 'x') { const s = extras(id).find((x) => x.key === key); return s ? { ...s, ref, course: infoFor(id) } : null }
   if (/^[wre]:/.test(key)) { const w = lessonWords(id).find((x) => x.k === key.slice(2)); return w ? wordStep(id, key[0], w) : null }
   if (key[0] === 'a') { const s = f.lesson.steps[key.slice(1)]; return s?.out ? { t: 'type', lang: s.lang || f.course.lang, q: 'Qu’affiche ce code ? Écris le résultat.', code: s.code, ans: s.out, why: `Il affiche ${s.out}.`, ref, course: { lang: f.course.lang, ...s } } : null }
@@ -71,7 +73,7 @@ export function pool(id) {
     read: lesson.steps.flatMap((s, i) => (s.t === 'info' && s.out && !s.out.includes('\n') && s.out.length < 30 && ['js', 'ts', 'py'].includes(s.lang || course.lang) ? [`${id}#a${i}`] : [])),
     made: (made[id] || []).map((m) => `${id}#${m.k}`),
     code: [...lesson.steps.flatMap((s, i) => (s.t === 'code' || s.t === 'term' ? [`${id}#${i}`] : [])), ...extras(id).map((x) => `${id}#${x.key}`)],
-    quiz: lesson.steps.flatMap((s, i) => (['choice', 'fill', 'order', 'bug', 'match'].includes(s.t) ? [`${id}#${i}`] : [])),
+    quiz: [...lesson.steps.flatMap((s, i) => (['choice', 'fill', 'order', 'bug', 'match', 'type'].includes(s.t) ? [`${id}#${i}`] : [])), ...(extraQuiz[id] || []).map((_, i) => `${id}#q${i}`)],
   }
 }
 const isProject = (id) => findLesson(id).lesson.key === 'projet'

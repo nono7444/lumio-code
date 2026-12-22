@@ -1,4 +1,6 @@
 import tracker from './tracker.js'
+import base from './apibase.js'
+import clair from './clair.js'
 import html from './html.js'
 import js from './js.js'
 import ts from './ts.js'
@@ -24,7 +26,7 @@ export const courses = [
   { id: 'term', cap: 1, name: 'Terminal et Git', short: 'SHELL', color: '#b9c7d6', use: 'Piloter ton serveur et publier ton code', lang: 'sh', chapters: build(term, [['Fichiers et dossiers', D], ['Chercher et automatiser', N], ['Git', A], ['Mise à jour sûre', P]]) },
   { id: 'node', cap: 1, name: 'Node et Express', short: 'NODE', color: '#a5d86a', use: 'Écrire le serveur Lumio', lang: 'js', chapters: build(node, [['Répondre à une appli', D], ['Vérifier et protéger', N], ['Relier et sécuriser', A], ['API des demandes', P]]) },
   { id: 'data', cap: 1, name: 'SQL et Docker', short: 'DATA', color: '#e3a6f0', use: 'Garder tes données et faire tourner ta stack', lang: 'sql', chapters: build(data, [['Les bases de SQL', D], ['Relier et protéger', N], ['Docker', A], ['Ta stack complète', P]]) },
-  { id: 'api', cap: 1, name: 'API Jellyfin et AllDebrid', short: 'API', color: '#ff9fb3', use: 'Lire ta bibliothèque, lancer un film, faire une demande', lang: 'js', chapters: build([...api.slice(0, 3), tracker, ...api.slice(3)], [['Parler à une API', D], ['Jellyfin', N], ['Radarr, Sonarr, Prowlarr', A], ['Les trackers', A], ['AllDebrid', X], ['Le serveur Lumio', P]]) },
+  { id: 'api', cap: 1, name: 'API Jellyfin et AllDebrid', short: 'API', color: '#ff9fb3', use: 'Lire ta bibliothèque, lancer un film, faire une demande', lang: 'js', chapters: build([...base, ...api.slice(0, 3), tracker, ...api.slice(3)], [['Comprendre une API', D], ['Ton premier appel', D], ['Se connecter à Jellyfin', N], ['Jellyfin', N], ['Radarr, Sonarr, Prowlarr', A], ['Les trackers', A], ['AllDebrid', X], ['Le serveur Lumio', P]]) },
   { id: 'react', cap: 1, name: 'React', short: 'REACT', color: '#7fe0ef', use: 'Construire des écrans en morceaux', lang: 'react', chapters: build(react, [['Composants et état', D], ['Listes et données', N], ['Organiser une appli', A], ['Vidéothèque', P]]) },
   { id: 'app', cap: 1, name: 'Appli mobile et TV', short: 'APPLI', color: '#ffb45e', use: 'Ton Lumio sur iPhone, Android et télé', lang: 'react', chapters: build(app, [['React Native', D], ['Parler à ton serveur', N], ['Lecteur et télé', A], ['Ton Lumio', P]]) },
 ]
@@ -32,3 +34,5 @@ export const upcoming = [['Kotlin', 'Modifier Lumio TV'], ['Swift', 'Une version
 export const lessonsOf = (c) => c.chapters.flatMap((x) => x.lessons)
 export const byId = (id) => courses.find((c) => c.id === id) || courses[0]
 export const findLesson = (id) => { for (const c of courses) { const l = lessonsOf(c).find((x) => x.id === id); if (l) return { course: c, lesson: l } } }
+// Explications simples posées sur les leçons : une phrase « En clair » et le rôle du code, ou les étapes d'un gros exercice.
+for (const [ref, v] of Object.entries(clair)) { const [id, n] = ref.split('#'), step = findLesson(id).lesson.steps[n]; if (step.t === 'info') [step.simple, step.pas] = v; else step.plan = v }

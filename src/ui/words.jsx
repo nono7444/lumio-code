@@ -21,6 +21,16 @@ export function LineCode({ code, lang }) {
     ? <button type="button" key={i} aria-label={`Expliquer la ligne ${i + 1} : ${l.trim()}`} onClick={() => ask(Object.assign(explainLine(code, i, lang, N), { line: l.trim(), at: lines.length > 1 ? i + 1 : 0, lang }))}><code dangerouslySetInnerHTML={{ __html: paint(l, lang) }} /></button>
     : <div key={i}>&nbsp;</div>))}</div><p>{DESK ? 'Clique sur une ligne' : 'Touche une ligne'} pour la comprendre.</p></div>
 }
+// Une explication : la phrase simple, l'image, le détail, le code, puis ce que fait le code.
+export const Course = ({ s }) => <>
+  {s.simple && <p className="simple"><strong>En clair</strong><Say text={s.simple} /></p>}
+  <div className="rich"><SayRich text={s.text} /></div>
+  {s.talk && <ol className="talk">{s.talk.map(([a, b], i) => <li key={i} className={a === s.talk[0][0] && !/^\d/.test(a) ? 'moi' : ''}><strong>{a}</strong>{b}</li>)}</ol>}
+  {s.parts && <><p className="url" aria-hidden="true">{s.parts.map(([a], i) => <span key={i}>{a}</span>)}</p><ul className="parts">{s.parts.map(([a, b], i) => <li key={i}><code>{a}</code>{b}</li>)}</ul></>}
+  {s.code && <LineCode code={s.code} lang={s.lang} />}
+  {s.out && <div className="console">{s.out.split('\n').map((l, i) => <pre key={i}>{l}</pre>)}</div>}
+  {s.pas && <section className="plan"><h2>Ce que fait ce code</h2><ol>{s.pas.map((x) => <li key={x}><span><Say text={x} /></span></li>)}</ol></section>}
+</>
 const BASIC = new Set(['const', 'let', '=', 'true', 'false', 'True', 'False', 'return', 'print', 'function', 'def', ':', 'string', 'number', '<style>', '<script>', '<p>', '<div>', 'class', 'console.log', 'color', 'px', 'import', 'from', 'export', 'default', 'if', 'for', 'in', '<View>', '<Text>'])
 const wordsOf = (s) => {
   const code = [s.code, s.lines?.join('\n'), s.t === 'code' ? s.sol : '', s.t === 'term' ? s.sol.join('\n') : '', s.bank?.join('\n'), s.t === 'match' ? s.pairs.map((p) => p[0]).join('\n') : ''].filter(Boolean).join('\n')
@@ -35,7 +45,7 @@ export function Helpers({ s, course }) {
   return <>
     {show.length > 0 && <div className="wordbar"><span>{s.t === 'info' ? 'Mots de ce code' : 'Mots utiles'}</span>{show.slice(0, 5).map((w) => <button type="button" key={w.k} onClick={() => ask([w])}><code>{w.k}</code></button>)}{show.length > 5 && <button type="button" onClick={() => ask(show)}>Tous ({show.length})</button>}</div>}
     {course && <button type="button" className="quiet recall" onClick={() => setOpen(true)}><BookOpen size={18} />Revoir le cours</button>}
-    {open && <Sheet title={course.title} onClose={() => setOpen(false)}><div className="rich"><SayRich text={course.text} /></div><LineCode code={course.code} lang={course.lang} />{course.out && <div className="console">{course.out.split('\n').map((l, i) => <pre key={i}>{l}</pre>)}</div>}</Sheet>}
+    {open && <Sheet title={course.title} onClose={() => setOpen(false)}><Course s={course} /></Sheet>}
   </>
 }
 export const Defs = ({ list }) => <dl className="defs">{list.map((w) => <div key={w.k}><dt className={w.code ? 'mono' : ''}>{w.k}</dt><dd>{w.d}{w.ex && <div className="ex"><code>{w.ex[0]}</code><span className={w.ex[2] ? 'res' : ''}>{w.ex[1]}</span></div>}{w.steps && <ol>{w.steps.map((x) => <li key={x}>{x}</li>)}</ol>}{w.url && <a href={w.url} target="_blank" rel="noreferrer">Page officielle<ExternalLink size={15} /></a>}</dd></div>)}</dl>

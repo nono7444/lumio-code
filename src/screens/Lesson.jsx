@@ -1,11 +1,11 @@
 import { useMemo, useState, useRef, useEffect } from 'react'
-import { X, Play, Lightbulb, Check, Zap } from 'lucide-react'
-import { useStore, set, get, loseCell, win, refill, sound, MAX } from '../store.js'
+import { Play, Lightbulb, Check, Zap, Pause, RotateCcw } from 'lucide-react'
+import { useStore, set, get, loseCell, win, refill, sound, MAX, keepPause, dropPause } from '../store.js'
 import { lessonsOf, findLesson } from '../content/index.js'
 import { findStep, lessonPlan, series } from '../content/drills.js'
 import { Diploma } from './Profile.jsx'
 import { Cap, Luci, Battery, Editor, Output, Preview, ReactPreview, TermBox, Sheet, paint, DESK, MOD } from '../ui/kit.jsx'
-import { Say, SayRich, Helpers, Asker, LineCode } from '../ui/words.jsx'
+import { Say, SayRich, Helpers, Asker, LineCode, Course } from '../ui/words.jsx'
 import { run } from '../run/index.js'
 import { openTerm, typeTerm, gradeTerm } from '../run/term.js'
 
@@ -75,20 +75,41 @@ const Answer = ({ s }) => s.t === 'type' ? <p className="answer"><code>{s.ans}</
   : s.t === 'bug' ? <><p>La ligne à corriger est la ligne {s.line} :</p><LineCode code={s.code.split('\n')[s.line - 1].trim()} lang={s.lang} /></>
     : <LineCode code={s.t === 'fill' ? s.a.reduce((c, x) => c.replace('___', () => x), s.code) : s.lines.join('\n')} lang={s.lang} />
 
+// Si une mise à jour a changé l'exercice, la réponse gardée ne va plus avec : on ne reprend que la place.
+const sign = (s) => JSON.stringify([s.t, s.q, s.title, s.opts, s.bank, s.lines, s.code, s.start, s.pairs]).length
+function readPause(id) {
+  const p = get().pauses?.[id], base = p?.refs?.map((r, i) => { const s = findStep(r); return s && { ...s, n: i, warm: i < p.warm } })
+  return base?.length && base.every(Boolean) && p.at < base.length ? { ...p, base, same: sign(base[p.at]) === p.sign } : null
+}
 export default function Lesson({ id, close, again }) {
   const st = useStore(), review = id === 'review', drill = id.startsWith('drill:') ? id.slice(6) : null
+  const [was] = useState(() => readPause(id)), keep = was?.same ? was : null
   const [{ lesson, course, base }] = useState(() => {
     const num = (l) => l.map((s, n) => ({ ...s, n }))
+    if (was) { const f = review ? { lesson: { title: 'Révision' }, course: null } : findLesson(drill || id); return { ...f, base: was.base } }
     if (drill) { const f = findLesson(drill); return { ...f, base: num(series(drill, get())) } }
     if (!review) { const f = findLesson(id); return { ...f, base: num(lessonPlan(id)) } }
     return { lesson: { title: 'Révision' }, course: null, base: num(get().weak.map(findStep).filter(Boolean).slice(0, 10)) }
   })
-  const queue = base, [at, setAt] = useState(0), [val, setVal] = useState(null), [fb, setFb] = useState(null)
-  const [res, setRes] = useState(null), [busy, setBusy] = useState(false), [hint, setHint] = useState(0), [miss, setMiss] = useState(0), [leave, setLeave] = useState(false), [end, setEnd] = useState(null)
-  const [free, setFree] = useState(review || !!drill), body = useRef(null), alive = useRef(true), tried = useRef(-1), [fails, setFails] = useState(0), [out, setOut] = useState([]), [peek, setPeek] = useState(false)
+  const queue = base, [at, setAt] = useState(was?.at || 0), [val, setVal] = useState(keep?.val ?? null), [fb, setFb] = useState(null)
+  const [res, setRes] = useState(null), [busy, setBusy] = useState(false), [hint, setHint] = useState(keep?.hint || 0), [miss, setMiss] = useState(was?.miss || 0), [leave, setLeave] = useState(false), [end, setEnd] = useState(null)
+  const [free, setFree] = useState(review || !!drill || !!was?.free), body = useRef(null), alive = useRef(true), tried = useRef(keep?.fails ? keep.at : -1), [fails, setFails] = useState(keep?.fails || 0), [out, setOut] = useState(keep?.out || []), [peek, setPeek] = useState(false)
   useEffect(() => { refill(); alive.current = true; return () => { alive.current = false } }, [])
   useEffect(() => { body.current?.scrollTo(0, 0) }, [at, end])
   const s = queue[at]
+  // La place est gardée toute seule : bouton pause, appli fermée ou téléphone éteint.
+  const snap = useRef(null), save = useRef(() => { if (snap.current) keepPause(id, { ...snap.current, when: Date.now() }) })
+  const passed = fb?.ok && at + 1 < queue.length
+  snap.current = end || !(at || val != null || miss) ? null : { refs: queue.map((x) => x.ref), warm: queue.filter((x) => x.warm).length, miss, free, ...(passed ? { at: at + 1, val: null, sign: sign(queue[at + 1]) } : { at, val, fails, hint, out: fb && !fb.ok && (s.t === 'choice' || s.t === 'bug') ? [...out, val] : out, sign: sign(s) }) }
+  if (snap.current && fb && !fb.ok && (s.t === 'choice' || s.t === 'bug')) snap.current.val = null
+  useEffect(() => { const t = setTimeout(() => save.current(), 500); return () => clearTimeout(t) }, [at, val, fb, hint, miss, free])
+  useEffect(() => {
+    const now = () => save.current(), hide = () => document.hidden && now()
+    addEventListener('pagehide', now); document.addEventListener('visibilitychange', hide)
+    return () => { now(); removeEventListener('pagehide', now); document.removeEventListener('visibilitychange', hide) }
+  }, [])
+  const finish = (e) => { snap.current = null; dropPause(id); setEnd(e) }
+  const restart = () => { snap.current = null; save.current = () => {}; dropPause(id); again(id, true) }
   // Le cours à revoir : la dernière explication avant cet exercice.
   const recall = s && s.t !== 'info' ? s.course : null
   if (import.meta.env.MODE === 'test') window.__step = s
@@ -113,7 +134,7 @@ export default function Lesson({ id, close, again }) {
   keys.current = (e) => {
     if (e.repeat || e.isComposing || end || document.querySelector('.sheet')) return
     const t = e.target, typing = t.matches?.('input,textarea'), mod = e.metaKey || e.ctrlKey, all = (q) => body.current?.querySelectorAll(q) || []
-    if (e.key === 'Escape') return at ? setLeave(true) : close()
+    if (e.key === 'Escape') return setLeave(true)
     if (e.key === 'Enter') {
       if (!ready || busy || t.closest?.('.foot') || (typing && !mod && !fb?.ok && !(fb && s.t === 'type'))) return
       if (!typing && t.closest?.('button,a') && !t.closest('.opts,.bugs,.bank,.bag,.stack,.match,.holes')) return
@@ -153,23 +174,23 @@ export default function Lesson({ id, close, again }) {
   function next() {
     setVal(null); setFb(null); setRes(null); setHint(0); setFails(0); setOut([])
     if (at + 1 < queue.length) return setAt(at + 1)
-    if (review || drill) { win((x) => (drill ? { series: { ...x.series, [drill]: (x.series[drill] || 0) + 1 } } : {}), 10); sound('win'); return setEnd({ sparks: 10, miss }) }
+    if (review || drill) { win((x) => (drill ? { series: { ...x.series, [drill]: (x.series[drill] || 0) + 1 } } : {}), 10); sound('win'); return finish({ sparks: 10, miss }) }
     const first = !get().done[id], sparks = first ? (free ? 5 : Math.max(10, 25 - miss * 3)) : 5
     win((x) => ({ done: { ...x.done, [id]: Math.max(x.done[id] || 0, miss === 0 ? 3 : miss < 3 ? 2 : 1) } }), sparks)
     const diploma = !get().diplomas[course.id] && lessonsOf(course).every((l) => get().done[l.id])
     if (diploma) set((x) => ({ diplomas: { ...x.diplomas, [course.id]: new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) } }))
-    sound('win'); setEnd({ sparks, miss, diploma })
+    sound('win'); finish({ sparks, miss, diploma })
   }
   if (end?.diploma) return <div className="lesson end"><div className="lbody"><Luci mood="win" size={120} /><h1>Cursus {course.name} terminé</h1><Diploma c={course} name={st.name} date={st.diplomas[course.id]} /><p>Ton diplôme est rangé dans ton profil.</p></div><div className="foot"><Cap tone="course" className="wide" onClick={close}>Revenir au parcours</Cap></div></div>
   if (end) return <div className="lesson end"><div className="lbody"><Luci mood="win" size={150} /><h1>{review ? 'Révision finie' : drill ? 'Série terminée' : 'Leçon réussie'}</h1><p>{review ? '' : `${lesson.title}. `}{end.miss === 0 ? 'Aucune erreur.' : `${end.miss} erreur${end.miss > 1 ? 's' : ''}, toutes corrigées.`}</p><p className="gain"><Zap size={22} />{end.sparks} étincelles</p></div><div className="foot">{!review && lesson.key !== 'projet' && <Cap className="wide" onClick={() => again(drill || id)}>Encore 10 exercices</Cap>}<Cap tone="course" className="wide" onClick={close}>Revenir au parcours</Cap></div></div>
   const label = busy ? 'Vérification…' : s.t === 'info' ? 'Continuer' : fb ? (fb.ok ? 'Continuer' : s.t === 'code' ? 'Corriger mon code' : 'Corriger') : s.t === 'code' && s.lang !== 'yaml' && s.lang !== 'docker' ? 'Lancer et vérifier' : 'Vérifier'
   return <Asker><div className="lesson">
-    <header className="ltop"><button type="button" className="icon" aria-label="Quitter la leçon" onClick={() => (at ? setLeave(true) : close())}><X /></button>
+    <header className="ltop"><button type="button" className="icon" aria-label="Mettre en pause" onClick={() => setLeave(true)}><Pause fill="currentColor" /></button>
       <div className="prog" role="progressbar" aria-label="Avancement" aria-valuemin={0} aria-valuemax={queue.length} aria-valuenow={at}>{queue.map((_, i) => <i key={i} className={i < at ? 'on' : i === at ? 'cur' : ''} />)}</div><Battery n={st.cells} /></header>
     <div className={`lbody ${s.t === 'code' || s.t === 'term' ? 'split' : ''}`} ref={body} key={at}>
-      {s.t === 'info' ? <><h1>{s.title}</h1><div className="rich"><SayRich text={s.text} /></div><LineCode code={s.code} lang={s.lang} /><Helpers key={at} s={s} />{s.view ? (s.lang === 'react' ? <ReactPreview code={s.code} tv={s.tv} /> : <Preview html={s.code} />) : s.out && <div className="console">{s.out.split('\n').map((l, i) => <pre key={i}>{l}</pre>)}</div>}</>
+      {s.t === 'info' ? <><h1>{s.title}</h1><Course s={s} /><Helpers key={at} s={s} />{s.view ? (s.lang === 'react' ? <ReactPreview code={s.code} tv={s.tv} /> : <Preview html={s.code} />) : null}</>
         : <><div className="side">{s.warm && <p className="tag">Rappel de la leçon d’avant</p>}<h1 className={`q ${s.q.length > 95 ? 'long' : ''}`}><Say text={s.q} /></h1><p className="how">{DESK ? HOW[s.t].replace(/Touche/g, 'Clique sur').replace(/touche/g, 'clique sur') : HOW[s.t]}</p>
-          <Helpers key={at} s={s} course={recall} />{(s.t === 'code' || s.t === 'term') && <Goals s={s} res={res} />}</div><div className="work">
+          {s.plan && <section className="plan"><h2>Les étapes</h2><ol>{s.plan.map((x) => <li key={x}><span><Say text={x} /></span></li>)}</ol></section>}<Helpers key={at} s={s} course={recall} />{(s.t === 'code' || s.t === 'term') && <Goals s={s} res={res} />}</div><div className="work">
           {s.t === 'choice' && <Choice {...{ s, val, setVal, shown, out }} ok={fb?.ok} />}{s.t === 'fill' && <Fill {...{ s, val, setVal, shown }} />}
           {s.t === 'order' && <Order {...{ s, val, setVal, shown }} seed={s.n + 3} />}{s.t === 'type' && <Type {...{ s, val, setVal, shown }} ok={fb?.ok} enter={() => ready && !fb && go()} />}{s.t === 'bug' && <Bug {...{ s, val, setVal, shown, out }} ok={fb?.ok} />}
           {s.t === 'match' && <Match {...{ s, val, setVal }} seed={s.n + 5} miss={() => { sound('no'); setMiss((m) => m + 1) }} />}
@@ -184,6 +205,6 @@ export default function Lesson({ id, close, again }) {
     {empty && !fb && tried.current !== at && <Sheet title="Batterie vide" onClose={close}><div className="center"><Luci mood="sad" /><p>Une barre revient toutes les 20 minutes. Tu peux aussi recharger tout de suite, ou finir la leçon sans batterie : elle ne rapportera que 5 étincelles.</p>
       <Cap tone="course" className="wide" disabled={st.sparks < 20} onClick={() => set((x) => ({ sparks: x.sparks - 20, cells: MAX, cellAt: 0 }))}>Recharger pour 20 étincelles</Cap><Cap className="wide" onClick={() => setFree(true)}>Continuer sans batterie</Cap></div></Sheet>}
     {peek && <Sheet title="La réponse" onClose={() => setPeek(false)}><Answer s={s} /><div className="rich"><SayRich text={s.why} /></div><Cap tone="course" className="wide" onClick={() => { setPeek(false); retry() }}>À moi de le refaire</Cap></Sheet>}
-    {leave && <Sheet title="Quitter la leçon ?" onClose={() => setLeave(false)}><p>Tu reprendras cette leçon au début.</p><Cap className="wide" onClick={() => setLeave(false)}>Rester</Cap><button type="button" className="quiet wide" onClick={close}>Quitter</button></Sheet>}
+    {leave && <Sheet title="Leçon en pause" onClose={() => setLeave(false)}><p>Ta place est gardée : étape {at + 1} sur {queue.length}, avec ta réponse en cours. Reviens quand tu veux, même après avoir fermé l’appli.</p><Cap tone="course" className="wide" onClick={() => setLeave(false)}><Play size={18} fill="currentColor" />Continuer</Cap><Cap className="wide" onClick={close}>Quitter et reprendre plus tard</Cap>{at > 0 && <button type="button" className="quiet wide" onClick={restart}><RotateCcw size={18} />Recommencer au début</button>}</Sheet>}
   </div></Asker>
 }
