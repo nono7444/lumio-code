@@ -109,6 +109,7 @@ nav button{flex:1;min-height:52px;display:flex;flex-direction:column;align-items
 .talk{list-style:none;padding:0;margin:0;display:grid;gap:10px}.talk li{justify-self:start;max-width:86%;background:var(--panel);border-radius:16px 16px 16px 4px;padding:10px 14px;line-height:1.4}.talk li.moi{justify-self:end;background:var(--key);border-radius:16px 16px 4px 16px}.talk strong{display:block;color:var(--c);font-size:14px}
 .url{font:17px/1.9 var(--mono);background:var(--well);border-radius:14px;padding:12px 16px;overflow-wrap:anywhere}.url span:nth-child(odd){color:var(--c)}.parts{list-style:none;padding:0;margin:0;display:grid;gap:12px}.parts li{display:grid;gap:3px;line-height:1.4}.parts code{color:var(--c);font-size:17px}
 .avap{display:grid;gap:8px}.avap .preview{height:150px;min-height:0}.avap h2{font-size:17px}.avap h2:nth-of-type(2){margin-top:8px}
+.inst{display:none!important}
 
 /* Ordinateur */
 @media (hover:hover) and (pointer:fine){
@@ -120,6 +121,7 @@ kbd{display:inline-block;font:600 14px var(--ui);padding:1px 9px;margin-left:6px
 @media (min-width:900px){
 .app{max-width:none;flex-direction:row}.app>.lesson{flex:1}
 nav{order:-1;width:228px;flex-direction:column;gap:6px;padding:22px 14px}nav button{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;font-size:17px;font-weight:600;padding:0 14px}nav button:hover{color:var(--ink)}nav [aria-current]{background:var(--key);color:var(--c)}
+.inst{display:flex!important;margin-top:auto;color:var(--c)!important}
 .brand{display:flex;align-items:center;gap:12px;font-size:21px;font-weight:800;padding:0 8px 20px}
 main.learn{display:grid;grid-template:auto auto 1fr/minmax(0,1fr) 380px}.learn .bar{grid-column:1/-1;padding:18px 32px 0}.learn .intro{padding:14px 32px 24px}.learn .board{align-content:start}.learn .rest{grid-column:2;grid-row:2/4;padding:18px 32px 32px 28px}
 .page{max-width:980px;margin:0 auto;padding:32px 32px 48px}.page.large{max-width:1360px}.dips{grid-template-columns:1fr 1fr}.feat{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:center}
