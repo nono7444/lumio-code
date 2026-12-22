@@ -1,3 +1,5 @@
+import { EX, STEPS, MORE } from './exemples.js'
+import mdn from './mdn.json' with { type: 'json' }
 // Lexique : une définition simple par mot. Les clés sont écrites comme dans le code.
 const web = {
   '<h1>': 'Le grand titre de la page. Un seul par page.', '<h2>': 'Un sous-titre, plus petit que h1.', '<p>': 'Un paragraphe de texte.', '<ul>': 'Une liste à puces. Elle contient des <li>.', '<li>': 'Un élément d’une liste.',
@@ -54,7 +56,13 @@ export const WORDS = [
   ['chaîne', 'chaînes?(?: de caractères)?|« chaîne »', 'Le mot des développeurs pour un texte.'],
   ['console', 'console', 'La zone où le code affiche ses messages.'],
   ['fonction', 'mini-fonctions?|fonctions?', 'Un bout de code qui porte un nom. On lui donne des infos, elle fait un travail et rend un résultat.'],
-  ['ingrédient (paramètre)', 'ingrédients?|paramètres?|arguments?', 'Ce qu’on donne à une fonction, entre parenthèses. Le vrai mot est « paramètre » ou « argument ».'],
+  ['paramètre', 'paramètres?', 'Un nom écrit entre les parenthèses d’une fonction. Il reçoit la valeur donnée quand on l’appelle.'],
+  ['argument', 'arguments?', 'La valeur donnée à une fonction quand on l’appelle : dans double(4), l’argument est 4.'],
+  ['élément', 'éléments?', 'Dans une page : une balise avec son contenu. Dans un tableau : une des valeurs.'],
+  ['navigateur', 'navigateurs?', 'Le programme qui affiche les pages web, comme Safari ou Chrome.'],
+  ['serveur', 'serveurs?', 'Un ordinateur, ou un programme, qui attend des demandes et y répond.'],
+  ['paquet', 'paquets?', 'Du code écrit par d’autres, prêt à être ajouté à ton projet.'],
+  ['documentation', 'documentations?|docs?', 'Le mode d’emploi officiel d’un langage ou d’une API.'],
   ['tableau', 'tableaux?', 'Une liste de valeurs entre crochets. Les positions commencent à 0.'],
   ['objet', 'objets?', 'Un groupe d’infos entre accolades, chacune avec un nom : { titre: "Dune" }.'],
   ['dictionnaire', 'dictionnaires?', 'En Python, des paires clé : valeur entre accolades.'],
@@ -104,7 +112,25 @@ export const WORDS = [
   ['injection SQL', 'injections? SQL', 'Une attaque où quelqu’un écrit du SQL dans un champ pour lire ou détruire ta base.'],
   ['arrondir', 'arrondi[ers]*|arrondit', 'Donner un nombre sans virgule, le plus proche ou celui du dessous.'],
 ]
-const SETS = { html: [web, js], css: [web], js: [js], ts: [ts, js], react: [react, js], py: [py], sql: [sql], sh: [sh], yaml: [conf], docker: [conf] }
+const NAMES = { web, js, ts, py, sql, sh, conf, react }
+for (const [n, more] of Object.entries(MORE)) Object.assign(NAMES[n], more)
+const domOf = new Map(Object.entries(NAMES).map(([n, s]) => [s, n]))
+// Page officielle du mot, quand elle existe.
+const PYF = new Set(['print', 'len', 'range', 'int', 'sorted', 'open'])
+const TSP = { Record: 'utility-types.html', Partial: 'utility-types.html', Omit: 'utility-types.html', Pick: 'utility-types.html', '<T>': '2/generics.html', extends: '2/generics.html', keyof: '2/keyof-types.html', infer: '2/conditional-types.html', is: '2/narrowing.html', '|': '2/everyday-types.html', type: '2/everyday-types.html' }
+const RNP = { '<View>': 'view', '<Text>': 'text', '<Pressable>': 'pressable', '<FlatList>': 'flatlist', '<TextInput>': 'textinput', '<Image>': 'image', '<ActivityIndicator>': 'activityindicator', 'Platform.isTV': 'platform' }
+function link(n, k) {
+  const m = own(mdn[n], k); if (m) return `https://developer.mozilla.org/fr/docs/${m}`
+  if (n === 'react' && /^(use(State|Effect|Ref|Context)|createContext)$/.test(k)) return `https://fr.react.dev/reference/react/${k}`
+  if (n === 'react' && own(RNP, k)) return `https://reactnative.dev/docs/${RNP[k]}`
+  if (n === 'ts' && own(TSP, k)) return `https://www.typescriptlang.org/docs/handbook/${TSP[k]}`
+  if (n === 'py' && PYF.has(k)) return `https://docs.python.org/fr/3/library/functions.html#${k}`
+  if (n === 'sh' && /^git \w+$/.test(k)) return `https://git-scm.com/docs/${k.replace(' ', '-')}/fr`
+}
+const own = (o, k) => (o && Object.hasOwn(o, k) ? o[k] : undefined)
+export const entry = (set, k) => { const n = domOf.get(set), ex = own(EX[n], k); return { k: k.replace(/\($/, ''), d: set[k], ex: ex && [...ex.split(/ [⇒→] (?=[^⇒→]*$)/), ex.includes(' ⇒ ')], steps: own(STEPS[n], k), url: link(n, k), code: true } }
+const tags = Object.fromEntries(Object.entries(web).filter(([k]) => k[0] === '<')); domOf.set(tags, 'web')
+const SETS = { html: [web, js], css: [web], js: [js], ts: [ts, js], react: [react, js, tags], py: [py], sql: [sql], sh: [sh], yaml: [conf], docker: [conf] }
 const SECTION = [['HTML et CSS', web], ['JavaScript et serveur', js], ['TypeScript', ts], ['Python', py], ['SQL', sql], ['Terminal et git', sh], ['Docker et réglages', conf], ['React et mobile', react]]
 const esc = (x) => x.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')
 const finder = (set) => {
@@ -118,7 +144,7 @@ export function codeWords(code, lang) {
   if (!code) return []
   const clean = ['js', 'ts', 'react', 'py', 'sql'].includes(lang) ? code.replace(/(["'])(?:\\.|(?!\1)[^\\\n])*\1/g, (m, q, i) => (lang === 'py' && code[i - 1] === 'f' ? m : `${q}${q}`)) : code
   const out = []
-  const scan = (text, sets) => { for (const m of sets.flatMap((set) => [...text.matchAll(find(set))].map((x) => [x.index, x[0], set])).sort((a, b) => a[0] - b[0] || b[1].length - a[1].length)) { const k = m[1] in m[2] ? m[1] : m[1] + '>'; if (!out.some((o) => o.k === k)) out.push({ k, d: m[2][k] }) } }
+  const scan = (text, sets) => { for (const m of sets.flatMap((set) => [...text.matchAll(find(set))].map((x) => [x.index, x[0], set])).sort((a, b) => a[0] - b[0] || b[1].length - a[1].length)) { const k = m[1] in m[2] ? m[1] : m[1] + '>'; if (!out.some((o) => o.k === k.replace(/\($/, ''))) out.push(entry(m[2], k)) } }
   if (lang === 'html') { const js_ = [...clean.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).join('\n'); scan(clean.replace(/<script>[\s\S]*?<\/script>/g, '<script></script>'), [web]); if (js_) scan(js_, [js]) } else scan(clean, SETS[lang] || [])
   return out.filter((o) => o.d)
 }
@@ -129,8 +155,68 @@ export function splitWords(text, seen = new Set()) {
   for (const m of text.matchAll(ALL)) {
     const i = m.slice(1).findIndex((x) => x !== undefined), w = WORDS[i]
     if (seen.has(w[0])) continue
-    seen.add(w[0]); out.push(text.slice(last, m.index), { k: w[0], d: w[2], shown: m[0] }); last = m.index + m[0].length
+    seen.add(w[0]); out.push(text.slice(last, m.index), { k: w[0], d: w[2], url: link('words', w[0]), shown: m[0] }); last = m.index + m[0].length
   }
   out.push(text.slice(last)); return out.filter((x) => x !== '')
 }
-export const allWords = () => [['Mots des cours', WORDS.map((w) => ({ k: w[0], d: w[2] }))], ...SECTION.map(([t, s]) => [t, Object.entries(s).map(([k, d]) => ({ k: k.replace(/\($/, ''), d, code: true }))])]
+export const allWords = () => [['Mots des cours', WORDS.map((w) => ({ k: w[0], d: w[2], url: link('words', w[0]) }))], ...SECTION.map(([t, s]) => [t, Object.keys(s).map((k) => entry(s, k))])]
+
+// Noms choisis dans le code (variables, fonctions, paramètres), avec la ligne où ils naissent.
+export function names(code, lang) {
+  const N = new Map(), put = (k, o) => { if (k && /^[\p{L}_$][\p{L}\w$]*$/u.test(k) && !N.has(k)) N.set(k, o) }
+  const split = (x) => x.split(',').map((p) => p.trim().replace(/^\.\.\./, '').replace(/^\*+/, '').split(/[:=]/)[0].replace('?', '').trim())
+  code.split('\n').forEach((l, i) => {
+    const n = i + 1, all = (re, f) => { for (const m of l.matchAll(re)) f(m) }
+    if (['js', 'ts', 'react', 'html'].includes(lang)) {
+      all(/\bfor\s*\((?:const|let)\s+(\w+)\s+of/g, (m) => put(m[1], { n, t: 'loop' }))
+      all(/(?:const|let)\s+\[\s*(\w+)\s*,\s*(\w+)\s*\]\s*=\s*(useState|\w+)/g, (m) => { put(m[1], { n, t: 'state' }); put(m[2], { n, t: 'setter', of: m[1] }) })
+      all(/(?:const|let|var)\s+\{([^}]*)\}\s*=/g, (m) => m[1].split(',').forEach((p) => put(p.split(':').pop().trim(), { n, t: 'pick' })))
+      all(/(?:const|let|var)\s+([\p{L}\w$]+)\s*(?::[^=]+)?=\s*(?:async\s*)?(?:\([^)]*\)|\w+)\s*=>/gu, (m) => put(m[1], { n, t: 'fn' }))
+      all(/(?:const|let|var)\s+([\p{L}\w$]+)\s*(?::[^=]+)?(?:=\s*("[^"]*"|'[^']*'|\d[\d._]*|true|false|null)?)?/gu, (m) => put(m[1], { n, t: 'var', v: m[2] }))
+      all(/function\s+(\w+)[^(]*\(([^)]*)\)/g, (m) => { put(m[1], { n, t: 'fn' }); split(m[2].replace(/[{}]/g, '')).forEach((p) => put(p, { n, t: 'param' })) })
+      all(/\(([^()]*)\)\s*(?::[^=]+)?=>/g, (m) => split(m[1].replace(/[{}]/g, '')).forEach((p) => put(p, { n, t: 'param' })))
+      all(/([\p{L}\w$]+)\s*=>/gu, (m) => put(m[1], { n, t: 'param' }))
+      all(/\b(?:type|interface)\s+(\w+)/g, (m) => put(m[1], { n, t: 'type' })); all(/\bclass\s+(\w+)/g, (m) => put(m[1], { n, t: 'class' }))
+    }
+    if (lang === 'py') {
+      all(/^\s*def\s+(\w+)\s*\(([^)]*)\)/g, (m) => { put(m[1], { n, t: 'fn' }); split(m[2]).filter((p) => p !== 'self').forEach((p) => put(p, { n, t: 'param' })) })
+      all(/\bfor\s+([\w, ]+?)\s+in\b/g, (m) => split(m[1]).forEach((p) => put(p, { n, t: 'loop' }))); all(/\bas\s+(\w+)/g, (m) => put(m[1], { n, t: 'var' }))
+      all(/^\s*([\p{L}\w]+)\s*=\s*("[^"]*"|\d[\d._]*|True|False|None)?/gu, (m) => put(m[1], { n, t: 'var', v: m[2] })); all(/^\s*class\s+(\w+)/g, (m) => put(m[1], { n, t: 'class' }))
+    }
+  })
+  return N
+}
+const say = (o) => ({ loop: 'À chaque tour de boucle, ce nom contient l’élément suivant.', state: 'La valeur gardée par l’écran.', setter: `La fonction qui change ${o.of} et redessine l’écran.`, pick: 'Une info sortie d’un objet, rangée sous ce nom.', fn: 'Une fonction écrite dans ce code.', param: 'Un paramètre : il reçoit la valeur donnée à la fonction.', type: 'Un type décrit dans ce code.', class: 'Une classe écrite dans ce code.', var: o.v ? `Une variable. Au départ, elle vaut ${o.v}.` : 'Une variable : un nom choisi dans ce code pour garder une valeur.' }[o.t])
+// Tout ce qu'il faut savoir pour lire une ligne.
+export function explainLine(code, i, lang, N = names(code, lang)) {
+  const line = code.split('\n')[i] ?? '', t = line.trim()
+  if (!t) return []
+  if (t === '/>' || /^\)\}? ?\/>$/.test(t)) return [{ k: t, d: 'Ferme la balise ouverte plus haut.', code: true }]
+  const deps = t.match(/^\}, \[(.*)\]\);?$/); if (deps && lang === 'react') return [{ k: t, d: deps[1] ? `Ferme l’effet. Il recommencera quand ${deps[1]} change.` : 'Ferme l’effet. La liste vide [] veut dire : une seule fois, à l’ouverture.', code: true }]
+  const last = t.match(/^\}, (.+)\)[;)]*$/); if (last) return [{ k: t, d: `Ferme la fonction. ${last[1]} est l’argument suivant${/^(\{\}|\[\]|0)$/.test(last[1]) ? ' : la valeur de départ' : /^\d+$/.test(last[1]) ? ' : un délai en millisecondes' : ''}.`, code: true }]
+  if (/^[})\];,>\/<]+$/.test(t)) return [{ k: t, d: 'Ferme le bloc ouvert plus haut.', code: true }]
+  const close = t.match(/^<\/(\w*)>;?$/); if (close) return [{ k: t, d: close[1] ? `Ferme la balise ${close[1]} ouverte plus haut.` : 'Ferme le groupe ouvert plus haut.', code: true }]
+  if (/^(\/\/|#(?!!)|--|\/\*|<!--)/.test(t)) return [{ k: 'commentaire', d: 'Une note pour les humains. La machine l’ignore.' }]
+  const inStyle = lang === 'html' && code.split('\n').slice(0, i).join('\n').match(/<(\/?)(style|script)>(?![\s\S]*<\/?(?:style|script)>)/), sub_ = inStyle && !inStyle[1] ? { style: 'css', script: 'js' }[inStyle[2]] : lang
+  const words = codeWords(line, sub_), known = new Set(words.map((w) => w.k)), bare = line.replace(/(["'])(?:\\.|(?!\1)[^\\\n])*\1/g, (m) => (lang === 'py' ? m : '""')).replace(/`[^`]*`/g, (m) => [...m.matchAll(/\$\{([^}]*)\}/g)].map((x) => x[1]).join(' '))
+  const extra = []
+  if (sub_ === 'css' || sub_ === 'html') { const s = t.match(/^([.#])([\w-]+)/); if (s && !/^[.#]\d/.test(t)) extra.push({ k: s[0], d: s[1] === '.' ? `Vise tous les éléments qui ont la classe ${s[2]}.` : `Vise l’élément dont l’id est ${s[2]}.`, code: true }); const tag = t.match(/^([a-z][\w]*)\s*(?::[\w-]+)?\s*\{/); if (tag) extra.push({ k: tag[1], d: `Vise toutes les balises ${tag[1]} de la page.`, code: true }) }
+  if (['js', 'ts', 'react', 'py'].includes(sub_)) {
+    const seen = new Set()
+    for (const m of bare.matchAll(/(\.)?([\p{L}_$][\p{L}\w$]*)(\s*\()?/gu)) {
+      const w = m[2]; if (seen.has(m[1] ? '.' + w : w) || [...known].some((k) => k === w || k === '.' + w || k.endsWith('.' + w) || k.startsWith(w + '.') || k === `<${w}>` || k === w + '=')) continue
+      if (!m[1] && N.has(w)) { const o = N.get(w); extra.push({ k: w, d: say(o) + (o.n !== i + 1 ? ` Voir la ligne ${o.n}.` : ''), code: true }); seen.add(w) }
+      else if (!m[1] && m[3] && /^[a-zà-ÿ]/.test(w) && !['if', 'for', 'while', 'switch', 'return', 'function', 'of', 'in'].includes(w)) { extra.push({ k: w, d: `Appelle la fonction ${w}, écrite ailleurs dans le projet.`, code: true }); seen.add(w) }
+      else if (m[1]) { extra.push({ k: '.' + w, d: m[3] ? `Une action de l’objet placé avant le point, nommée ${w}.` : `L’info « ${w} » de l’objet placé avant le point.`, code: true }); seen.add('.' + w) }
+      else if (new RegExp(`(^|[{,]\\s*)${w.replace(/\$/g, '\\$')}\\s*:`).test(bare)) { extra.push({ k: w + ' :', d: `Le nom d’une info de l’objet. Sa valeur vient après les deux-points.`, code: true }); seen.add(w) }
+    }
+  }
+  if (lang === 'yaml') {
+    const p = t.match(/^- "?(\d+):(\d+)"?$/), v = t.match(/^- (\.?\/[^:]*):([^:]+)(:ro)?$/), k = t.match(/^([\w-]+):\s*(.*)$/), item = t.match(/^- ([\w./-]+)$/)
+    if (p) extra.push({ k: t, d: `Le port ${p[1]} de ta machine mène au port ${p[2]} du conteneur.`, code: true })
+    else if (v) extra.push({ k: t, d: `Le dossier ${v[1]} de ta machine apparaît sous ${v[2]} dans le conteneur.${v[3] ? ' « ro » veut dire lecture seule.' : ''}`, code: true })
+    else if (item) extra.push({ k: item[1], d: 'Un élément de la liste ouverte au-dessus.', code: true })
+    else if (k && !words.length) extra.push({ k: k[1] + ':', d: k[2] ? `Le réglage « ${k[1]} ». Sa valeur est ${k[2]}.` : `Un nom choisi par toi. Les lignes décalées en dessous le décrivent.`, code: true })
+  }
+  return [...words, ...extra]
+}

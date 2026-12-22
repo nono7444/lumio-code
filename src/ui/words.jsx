@@ -1,7 +1,7 @@
 import { createContext, useContext, useMemo, useState } from 'react'
-import { BookOpen, BookText, Search } from 'lucide-react'
-import { codeWords, splitWords, allWords } from '../content/lexique.js'
-import { Sheet, Rich, Code } from './kit.jsx'
+import { BookOpen, BookText, Search, ExternalLink } from 'lucide-react'
+import { codeWords, splitWords, allWords, names, explainLine } from '../content/lexique.js'
+import { Sheet, paint } from './kit.jsx'
 
 export const Ask = createContext(() => {})
 const nb = (t) => t.replace(/« /g, '«\u00a0').replace(/ ([»?:;!])/g, '\u00a0$1')
@@ -14,6 +14,13 @@ export function Say({ text, seen }) {
   return parts.map((p, i) => (typeof p === 'string' ? nb(p) : p.code !== undefined ? <code key={i}>{p.code}</code> : <button type="button" className="word" key={i} onClick={() => ask([p])}>{p.shown}</button>))
 }
 export const SayRich = ({ text }) => text.split('\n\n').map((p, i) => <p key={i}><Say text={p} /></p>)
+// Code dont chaque ligne s'explique au toucher.
+export function LineCode({ code, lang }) {
+  const ask = useContext(Ask), N = useMemo(() => names(code, lang), [code, lang]), lines = code.split('\n')
+  return <div className="linecode"><div className="lines">{lines.map((l, i) => (l.trim()
+    ? <button type="button" key={i} aria-label={`Expliquer la ligne ${i + 1} : ${l.trim()}`} onClick={() => ask(Object.assign(explainLine(code, i, lang, N), { line: l.trim(), at: lines.length > 1 ? i + 1 : 0, lang }))}><code dangerouslySetInnerHTML={{ __html: paint(l, lang) }} /></button>
+    : <div key={i}>&nbsp;</div>))}</div><p>Touche une ligne pour la comprendre.</p></div>
+}
 const BASIC = new Set(['const', 'let', '=', 'true', 'false', 'True', 'False', 'return', 'print', 'function', 'def', ':', 'string', 'number', '<style>', '<script>', '<p>', '<div>', 'class', 'console.log', 'color', 'px', 'import', 'from', 'export', 'default', 'if', 'for', 'in', '<View>', '<Text>'])
 const wordsOf = (s) => {
   const code = [s.code, s.lines?.join('\n'), s.t === 'code' ? s.sol : '', s.t === 'term' ? s.sol.join('\n') : '', s.bank?.join('\n'), s.t === 'match' ? s.pairs.map((p) => p[0]).join('\n') : ''].filter(Boolean).join('\n')
@@ -26,15 +33,15 @@ export function Helpers({ s, course }) {
   // Dans une association, définir les mots donnerait les réponses.
   const show = s.t === 'match' ? [] : words
   return <>
-    {show.length > 0 && <div className="wordbar"><span>Mots utiles</span>{show.slice(0, 5).map((w) => <button type="button" key={w.k} onClick={() => ask([{ ...w, code: true }])}><code>{w.k}</code></button>)}{show.length > 5 && <button type="button" onClick={() => ask(show.map((w) => ({ ...w, code: true })))}>Tous ({show.length})</button>}</div>}
+    {show.length > 0 && <div className="wordbar"><span>{s.t === 'info' ? 'Mots de ce code' : 'Mots utiles'}</span>{show.slice(0, 5).map((w) => <button type="button" key={w.k} onClick={() => ask([w])}><code>{w.k}</code></button>)}{show.length > 5 && <button type="button" onClick={() => ask(show)}>Tous ({show.length})</button>}</div>}
     {course && <button type="button" className="quiet recall" onClick={() => setOpen(true)}><BookOpen size={18} />Revoir le cours</button>}
-    {open && <Sheet title={course.title} onClose={() => setOpen(false)}><div className="rich"><Rich text={course.text} /></div><Code code={course.code} lang={course.lang} />{course.out && <div className="console">{course.out.split('\n').map((l, i) => <pre key={i}>{l}</pre>)}</div>}</Sheet>}
+    {open && <Sheet title={course.title} onClose={() => setOpen(false)}><div className="rich"><SayRich text={course.text} /></div><LineCode code={course.code} lang={course.lang} />{course.out && <div className="console">{course.out.split('\n').map((l, i) => <pre key={i}>{l}</pre>)}</div>}</Sheet>}
   </>
 }
-export const Defs = ({ list }) => <dl className="defs">{list.map((w) => <div key={w.k}><dt className={w.code ? 'mono' : ''}>{w.k}</dt><dd>{w.d}</dd></div>)}</dl>
+export const Defs = ({ list }) => <dl className="defs">{list.map((w) => <div key={w.k}><dt className={w.code ? 'mono' : ''}>{w.k}</dt><dd>{w.d}{w.ex && <div className="ex"><code>{w.ex[0]}</code><span className={w.ex[2] ? 'res' : ''}>{w.ex[1]}</span></div>}{w.steps && <ol>{w.steps.map((x) => <li key={x}>{x}</li>)}</ol>}{w.url && <a href={w.url} target="_blank" rel="noreferrer">Page officielle<ExternalLink size={15} /></a>}</dd></div>)}</dl>
 export function Asker({ children }) {
   const [list, setList] = useState(null)
-  return <Ask.Provider value={setList}>{children}{list && <Sheet title={list.length > 1 ? 'Les mots de cet exercice' : 'Définition'} onClose={() => setList(null)}><Defs list={list} /></Sheet>}</Ask.Provider>
+  return <Ask.Provider value={setList}>{children}{list && <Sheet title={list.line ? (list.at ? `Ligne ${list.at}` : 'Cette ligne') : list.length > 1 ? 'Les mots de ce code' : 'Définition'} onClose={() => setList(null)}>{list.line && <pre className="code"><code dangerouslySetInnerHTML={{ __html: paint(list.line, list.lang) }} /></pre>}{list.length ? <Defs list={list} /> : <p>Cette ligne contient simplement du texte affiché tel quel.</p>}</Sheet>}</Ask.Provider>
 }
 export function Lexique({ onClose }) {
   const [q, setQ] = useState(''), all = useMemo(allWords, []), flat = (x) => x.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')

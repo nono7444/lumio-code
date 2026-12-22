@@ -19,7 +19,7 @@ export default [
   ],
   [
     L('js-6', '=>', 'Fonctions', [
-      I('Écrire une fonction', 'Une fonction reçoit des ingrédients et rend un résultat avec `return`.\n\nLes deux écritures font la même chose. Un `=` dans les parenthèses donne une valeur par défaut.', 'function double(n) {\n  return n * 2\n}\nconst salut = (nom = "toi") => `Salut ${nom}`\nconsole.log(double(4), salut())', '8 Salut toi'),
+      I('Écrire une fonction', 'Une fonction reçoit des paramètres, écrits entre parenthèses, et rend un résultat avec `return`.\n\nLes deux écritures font la même chose. Un `=` dans les parenthèses donne une valeur par défaut.', 'function double(n) {\n  return n * 2\n}\nconst salut = (nom = "toi") => `Salut ${nom}`\nconsole.log(double(4), salut())', '8 Salut toi'),
       Q('Que rend une fonction sans return ?', ['0', 'undefined', 'Une erreur'], 1, 'Sans return, le résultat est undefined.'),
       B('Cette fonction doit rendre 5, mais elle rend undefined (rien). Quelle ligne corriger ?', 'function total(a, b) {\n  a + b\n}\nconsole.log(total(2, 3))', 2, 'Le calcul est fait, mais pas rendu. Il manque return.'),
       O('Range cette fonction : si la durée est nulle ou négative, elle rend « Inconnue ». Sinon, elle rend la durée.', ['function duree(min) {', '  if (min <= 0) return "Inconnue"', '  return `${min} min`', '}'], 'On traite le cas gênant d’abord, puis le cas normal.'),

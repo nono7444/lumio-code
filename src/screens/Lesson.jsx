@@ -3,8 +3,8 @@ import { X, Play, Lightbulb, Check, Zap } from 'lucide-react'
 import { useStore, set, get, loseCell, win, refill, sound, MAX } from '../store.js'
 import { lessonsOf, findLesson } from '../content/index.js'
 import { Diploma } from './Profile.jsx'
-import { Cap, Luci, Battery, Code, Editor, Output, Preview, ReactPreview, TermBox, Sheet, paint } from '../ui/kit.jsx'
-import { Say, SayRich, Helpers, Asker } from '../ui/words.jsx'
+import { Cap, Luci, Battery, Editor, Output, Preview, ReactPreview, TermBox, Sheet, paint } from '../ui/kit.jsx'
+import { Say, SayRich, Helpers, Asker, LineCode } from '../ui/words.jsx'
 import { run } from '../run/index.js'
 import { openTerm, gradeTerm } from '../run/term.js'
 
@@ -22,7 +22,7 @@ const HOW = {
 }
 
 const Choice = ({ s, val, setVal, shown, ok, out }) => <>
-  {s.code && <Code code={s.code} lang={s.lang} />}
+  {s.code && <LineCode code={s.code} lang={s.lang} />}
   <div className="opts" role="group" aria-label="Réponses">{s.opts.map((o, i) => <button type="button" key={i} aria-pressed={val === i} disabled={shown || out.includes(i)} className={shown && val === i ? (ok ? 'good' : 'wrong') : out.includes(i) ? 'out' : ''} onClick={() => setVal(i)}>{o}</button>)}</div></>
 
 function Fill({ s, val, setVal, shown }) {
@@ -55,7 +55,7 @@ function Write({ s, val, setVal, res, busy, onHint, hint, sol }) {
     <Goals s={s} res={res} />
     <Editor value={code} onChange={setVal} lang={s.lang} rows={6} errLine={res?.error?.line} />
     <div className="tools"><button type="button" className="quiet" onClick={onHint}><Lightbulb size={18} />{hint ? 'Voir la solution' : 'Un indice'}</button></div>
-    {hint && <p className="hint"><Say text={s.hint} /></p>}{sol && <Code code={s.sol} lang={s.lang} />}
+    {hint && <p className="hint"><Say text={s.hint} /></p>}{sol && <LineCode code={s.sol} lang={s.lang} />}
     {s.lang === 'react' && <ReactPreview code={code} tv={s.tv} />}{s.lang === 'html' ? <Preview html={code} /> : (s.lang !== 'react' || busy || res?.error || res?.lines.length > 0) && <Output res={res} busy={busy} />}
   </>
 }
@@ -64,12 +64,12 @@ function Shell({ s, val, setVal, res, onHint, hint, sol }) {
   useEffect(() => { if (!val) openTerm(s.start).then(setVal) }, [])
   return <><Goals s={s} res={res} /><TermBox v={val} onChange={setVal} />
     <div className="tools"><button type="button" className="quiet" onClick={onHint}><Lightbulb size={18} />{hint ? 'Voir la solution' : 'Un indice'}</button><button type="button" className="quiet" onClick={() => openTerm(s.start).then(setVal)}>Recommencer</button></div>
-    {hint && <p className="hint"><Say text={s.hint} /></p>}{sol && <Code code={s.sol.join('\n')} lang="sh" />}</>
+    {hint && <p className="hint"><Say text={s.hint} /></p>}{sol && <LineCode code={s.sol.join('\n')} lang="sh" />}</>
 }
 
 const Answer = ({ s }) => s.t === 'choice' ? <p className="answer">{s.opts[s.a]}</p>
-  : s.t === 'bug' ? <><p>La ligne à corriger est la ligne {s.line} :</p><Code code={s.code.split('\n')[s.line - 1].trim()} lang={s.lang} /></>
-    : <Code code={s.t === 'fill' ? s.a.reduce((c, x) => c.replace('___', () => x), s.code) : s.lines.join('\n')} lang={s.lang} />
+  : s.t === 'bug' ? <><p>La ligne à corriger est la ligne {s.line} :</p><LineCode code={s.code.split('\n')[s.line - 1].trim()} lang={s.lang} /></>
+    : <LineCode code={s.t === 'fill' ? s.a.reduce((c, x) => c.replace('___', () => x), s.code) : s.lines.join('\n')} lang={s.lang} />
 
 export default function Lesson({ id, close }) {
   const st = useStore(), review = id === 'review'
@@ -133,7 +133,7 @@ export default function Lesson({ id, close }) {
     <header className="ltop"><button type="button" className="icon" aria-label="Quitter la leçon" onClick={() => (at ? setLeave(true) : close())}><X /></button>
       <div className="prog" role="progressbar" aria-label="Avancement" aria-valuemin={0} aria-valuemax={queue.length} aria-valuenow={at}>{queue.map((_, i) => <i key={i} className={i < at ? 'on' : i === at ? 'cur' : ''} />)}</div><Battery n={st.cells} /></header>
     <div className="lbody" ref={body} key={at}>
-      {s.t === 'info' ? <><h1>{s.title}</h1><div className="rich"><SayRich text={s.text} /></div><Code code={s.code} lang={s.lang} />{s.view ? (s.lang === 'react' ? <ReactPreview code={s.code} tv={s.tv} /> : <Preview html={s.code} />) : s.out && <div className="console">{s.out.split('\n').map((l, i) => <pre key={i}>{l}</pre>)}</div>}</>
+      {s.t === 'info' ? <><h1>{s.title}</h1><div className="rich"><SayRich text={s.text} /></div><LineCode code={s.code} lang={s.lang} /><Helpers key={at} s={s} />{s.view ? (s.lang === 'react' ? <ReactPreview code={s.code} tv={s.tv} /> : <Preview html={s.code} />) : s.out && <div className="console">{s.out.split('\n').map((l, i) => <pre key={i}>{l}</pre>)}</div>}</>
         : <><h1 className={`q ${s.q.length > 95 ? 'long' : ''}`}><Say text={s.q} /></h1><p className="how">{HOW[s.t]}</p>
           <Helpers key={at} s={s} course={recall} />
           {s.t === 'choice' && <Choice {...{ s, val, setVal, shown, out }} ok={fb?.ok} />}{s.t === 'fill' && <Fill {...{ s, val, setVal, shown }} />}
