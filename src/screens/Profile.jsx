@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useStore, set, reset, streakNow } from '../store.js'
 import { courses, lessonsOf } from '../content/index.js'
 import { Cap, Luci, Sheet } from '../ui/kit.jsx'
+import { Lexique, BookText } from '../ui/words.jsx'
 
 export function Diploma({ c, name, date }) {
   return <svg className="diploma" viewBox="0 0 640 450" role="img" aria-label={`Diplôme ${c.name}, ${name}`}>
@@ -21,11 +22,12 @@ export function Diploma({ c, name, date }) {
   </svg>
 }
 export default function Profile() {
-  const s = useStore(), [dip, setDip] = useState(null), [wipe, setWipe] = useState(false), [src, setSrc] = useState(false)
+  const s = useStore(), [dip, setDip] = useState(null), [wipe, setWipe] = useState(false), [src, setSrc] = useState(false), [lex, setLex] = useState(false)
   const done = Object.keys(s.done).length
   return <div className="page">
     <div className="me"><Luci size={92} /><div><label htmlFor="name">Prénom sur tes diplômes</label><input id="name" maxLength={18} value={s.name} onChange={(e) => set({ name: e.target.value })} /></div></div>
     <dl className="nums"><div><dt>Jours de suite</dt><dd>{streakNow(s)}</dd></div><div><dt>Étincelles</dt><dd>{s.sparks}</dd></div><div><dt>Leçons</dt><dd>{done}</dd></div></dl>
+    <Cap tone="dark" className="wide" onClick={() => setLex(true)}><BookText size={19} />Ouvrir le lexique</Cap>
     <h2>Diplômes</h2>
     <ul className="dips">{courses.map((c) => {
       const n = lessonsOf(c).filter((l) => s.done[l.id]).length, pct = Math.round(n / lessonsOf(c).length * 100)
@@ -34,6 +36,7 @@ export default function Profile() {
     <h2>Réglages</h2>
     <div className="sets"><label>Sons<input type="checkbox" role="switch" checked={s.sound} onChange={(e) => set({ sound: e.target.checked })} /></label><button type="button" onClick={() => setSrc(true)}>Sources et licences</button><button type="button" onClick={() => setWipe(true)}>Effacer ma progression</button></div>
     {dip && <Sheet title={`Diplôme ${dip.name}`} onClose={() => setDip(null)}><Diploma c={dip} name={s.name} date={s.diplomas[dip.id]} /><p className="dim">{s.diplomas[dip.id] ? 'Obtenu.' : 'Aperçu. Il sera à toi une fois tous les chapitres du cursus réussis.'} C’est une attestation personnelle, sans valeur officielle.</p></Sheet>}
+    {lex && <Lexique onClose={() => setLex(false)} />}
     {src && <Sheet title="Sources et licences" onClose={() => setSrc(false)}><ul className="soon"><li><strong>MicroPython</strong><span>Python dans l’appli, licence MIT</span></li><li><strong>TypeScript</strong><span>Compilateur de Microsoft, licence Apache 2.0</span></li><li><strong>React et Vite</strong><span>Interface et compilation, licence MIT</span></li><li><strong>React Native Web</strong><span>Aperçu des applis mobiles et TV, licence MIT</span></li><li><strong>sql.js</strong><span>SQLite dans l’appli, licence MIT</span></li><li><strong>js-yaml</strong><span>Lecture du YAML, licence MIT</span></li><li><strong>Lucide</strong><span>Icônes, licence ISC</span></li><li><strong>Gabarito et JetBrains Mono</strong><span>Polices, licence OFL</span></li></ul><p className="dim">Les leçons, les exercices et Luci ont été créés pour Lumio Code.</p></Sheet>}
     {wipe && <Sheet title="Effacer ta progression ?" onClose={() => setWipe(false)}><p>Leçons, étincelles, projet et fichiers du terminal seront supprimés de cet appareil.</p><Cap className="wide" onClick={() => { reset(); setWipe(false) }}>Tout effacer</Cap></Sheet>}
   </div>

@@ -89,3 +89,9 @@ nav button{flex:1;min-height:52px;display:flex;flex-direction:column;align-items
 .remote{display:flex;gap:8px;justify-content:center}.remote button{width:54px;height:50px;border-radius:12px;background:var(--key);box-shadow:inset 0 -5px 0 var(--key2);display:grid;place-items:center;font-weight:700}.wait{padding:30px 0;text-align:center}
 .tlog.short{height:240px}.tools{display:flex;gap:20px;flex-wrap:wrap}.group{display:grid;gap:10px}.group h3{margin-top:4px}
 .lbody h1.q.long{font-size:19px;line-height:1.4;font-weight:600;text-wrap:wrap}
+.word{display:inline;color:inherit;font:inherit;text-align:inherit;text-decoration:underline dotted var(--c) 2px;text-underline-offset:5px;padding:4px 0;margin:-4px 0}
+.how{color:var(--dim);margin-top:-8px}.wordbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.wordbar span{color:var(--dim);font-size:15px}.wordbar button{min-height:44px;padding:0 13px;border-radius:12px;background:var(--panel);border:1px solid #45474d}.lbody>.recall{margin:-8px 0}
+.goals{display:grid;gap:10px}.goals h2{font-size:17px}.goals li{align-items:flex-start}.goals li>i,.goals li>svg{margin-top:5px}
+.opts .out,.bugs .out{opacity:.38;text-decoration:line-through}.answer{font-size:20px;font-weight:700}
+.defs{display:grid;gap:14px}.defs dt{font-weight:700;font-size:19px;color:var(--c)}.defs .mono{font:400 17px var(--mono);font-variant-ligatures:none;overflow-wrap:anywhere}.defs dd{line-height:1.45}
+.find{display:flex;align-items:center;gap:10px}details summary{min-height:52px;display:flex;align-items:center;justify-content:space-between;font-weight:700;cursor:pointer;border-bottom:1px solid #3a3c42}details em{font-style:normal;color:var(--dim)}details .defs{padding:16px 0}
