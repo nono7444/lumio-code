@@ -4,9 +4,9 @@ const PRELUDE = `const __f=v=>typeof v==='string'?v:v===undefined?'undefined':ty
 import { makeNet } from './net.js'
 import { makeExpress } from './express.js'
 // Ajouté seulement quand le code parle à un serveur ou utilise Express.
-const NODE = () => `const __net=(${makeNet.toString()})();self.fetch=__net.fetch;const __calls=__net.calls,__down=__net.setDown;const __ex=(${makeExpress.toString()})();const __req=__ex.request;self.process={env:{JELLYFIN_URL:'http://jellyfin:8096',JELLYFIN_KEY:'cle-jellyfin',RADARR_KEY:'cle-radarr',SONARR_KEY:'cle-sonarr',PROWLARR_KEY:'cle-prowlarr',ALLDEBRID_KEY:'cle-alldebrid',PORT:'3456'}};`
+const NODE = () => `const __net=(${makeNet.toString()})();self.fetch=__net.fetch;const __calls=__net.calls,__down=__net.setDown;const __ex=(${makeExpress.toString()})();const __req=__ex.request;self.process={env:{TRACKER_KEY:'cle-tracker',JELLYFIN_URL:'http://jellyfin:8096',JELLYFIN_KEY:'cle-jellyfin',RADARR_KEY:'cle-radarr',SONARR_KEY:'cle-sonarr',PROWLARR_KEY:'cle-prowlarr',ALLDEBRID_KEY:'cle-alldebrid',PORT:'3456'}};`
 const LOCAL = { express: '{default:__ex.express,Router:__ex.express.Router}' }
-const NEEDS = /['"]express['"]|jellyfin|radarr|sonarr|prowlarr|alldebrid|lumio:3456|process\.env|__req|__calls/i
+const NEEDS = /['"]express['"]|jellyfin|radarr|sonarr|prowlarr|alldebrid|lumio:3456|tracker[:.]|archive\.org|process\.env|__req|__calls/i
 const CDN = 'https://cdn.jsdelivr.net/npm/'
 
 export const FR_ERRORS = [

@@ -9,7 +9,7 @@ export function makeNet() {
   ]
   const pos = { sintel: 300 }
   const item = (f) => ({ Name: f.Name, Id: f.Id, Type: 'Movie', MediaType: 'Video', ProductionYear: f.ProductionYear, RunTimeTicks: f.s * 1e7, Container: f.Container, Genres: f.Genres, CommunityRating: f.n, ImageTags: { Primary: 'tag' + f.Id }, UserData: { PlaybackPositionTicks: (pos[f.Id] || 0) * 1e7, Played: false, IsFavorite: false } })
-  const calls = [], radarr = [{ id: 1, title: 'Sintel', year: 2010, tmdbId: 45745, hasFile: true, monitored: true }], magnets = {}
+  const calls = [], radarr = [{ id: 1, title: 'Sintel', year: 2010, tmdbId: 45745, hasFile: true, monitored: true }], magnets = {}, swarm = {}
   const demandes = []
   let down = false
   const res = (status, body, type) => ({ ok: status >= 200 && status < 300, status, headers: { get: (k) => (k.toLowerCase() === 'content-type' ? type || 'application/json' : null) }, text: async () => (typeof body === 'string' ? body : body === undefined ? '' : JSON.stringify(body)), json: async () => { if (body === undefined) throw new SyntaxError('Unexpected end of JSON input'); return typeof body === 'string' ? JSON.parse(body) : JSON.parse(JSON.stringify(body)) } })
@@ -90,6 +90,47 @@ export function makeNet() {
       if (xml && q.get('t') === 'caps') return res(200, '<caps><searching><search available="yes" supportedParams="q"/><movie-search available="yes" supportedParams="q,tmdbid"/></searching><categories><category id="2000" name="Movies"/><category id="5000" name="TV"/></categories></caps>', 'application/xml')
       if (xml) return res(200, `<rss><channel>${hit.map((r) => `<item><title>${r.title}</title><size>${r.size}</size><torznab:attr name="seeders" value="${r.seeders}"/></item>`).join('')}</channel></rss>`, 'application/rss+xml')
       return res(404, { message: 'NotFound' })
+    }
+    // Tracker BitTorrent d'exercice : les paramètres et les champs du protocole (BEP 3), empreintes écrites en hexadécimal.
+    if (u.host === 'tracker:6969') {
+      const ben = (v) => (typeof v === 'number' ? `i${v}e` : typeof v === 'string' ? `${v.length}:${v}` : Array.isArray(v) ? `l${v.map(ben).join('')}e` : `d${Object.keys(v).sort().map((k) => ben(k) + ben(v[k])).join('')}e`)
+      if (p !== '/announce') return res(404, 'Not Found', 'text/plain')
+      const miss = ['info_hash', 'peer_id', 'port'].find((k) => !q.get(k))
+      if (miss) return res(200, ben({ 'failure reason': `missing ${miss}` }), 'text/plain')
+      const l = (swarm[q.get('info_hash')] ||= [{ id: 'pair-seeder', ip: '10.0.0.2', port: 6881, left: 0 }, { id: 'pair-leecher', ip: '10.0.0.3', port: 6882, left: 500 }]), i = l.findIndex((x) => x.id === q.get('peer_id'))
+      if (i >= 0) l.splice(i, 1)
+      const others = [...l]
+      if (q.get('event') !== 'stopped') l.push({ id: q.get('peer_id'), ip: '10.0.0.9', port: +q.get('port'), left: +(q.get('left') ?? 1) })
+      return res(200, ben({ complete: l.filter((x) => !x.left).length, incomplete: l.filter((x) => x.left).length, interval: 1800, peers: others.map((x) => ({ ip: x.ip, 'peer id': x.id, port: x.port })) }), 'text/plain')
+    }
+    if (u.host === 'archive.org') {
+      const it = [{ id: 'Sintel', title: 'Sintel', year: '2010', lic: 'http://creativecommons.org/licenses/by/3.0/', h: '5301d943b64fa79bc6e1ab36fae18dec67995bfb' }, { id: 'exemple-bunny', title: 'Big Buck Bunny', year: '2008', lic: 'http://creativecommons.org/licenses/by/3.0/', h: 'aa01d943b64fa79bc6e1ab36fae18dec67995b01' }, { id: 'exemple-tears', title: 'Tears of Steel', year: '2012', lic: 'http://creativecommons.org/licenses/by/3.0/', h: 'bb01d943b64fa79bc6e1ab36fae18dec67995b02' }, { id: 'exemple-sans-torrent', title: 'Sintel, affiche', year: '2010', lic: 'http://creativecommons.org/licenses/by/3.0/', type: 'image' }]
+      if (p === '/advancedsearch.php') {
+        if (q.get('output') !== 'json') return res(200, '<!DOCTYPE html><title>Advanced Search</title>', 'text/html')
+        const t = q.get('q') || '', f = q.getAll('fl[]'), w = t.replace(/\w+:\([^)]*\)|\w+:\S+|\bAND\b/g, (x) => (/^title:/.test(x) ? x.slice(6) : '')).replace(/[()"]/g, '').trim().toLowerCase()
+        const hit = it.filter((x) => x.title.toLowerCase().includes(w) && (!/mediatype:\(?movies/.test(t) || !x.type)), n = +(q.get('rows') || 50), st = n * (+(q.get('page') || 1) - 1)
+        const full = (x) => ({ identifier: x.id, title: x.title, year: x.year, mediatype: x.type || 'movies', licenseurl: x.lic })
+        return res(200, { responseHeader: { status: 0 }, response: { numFound: hit.length, start: st, docs: hit.slice(st, st + n).map((x) => Object.fromEntries(Object.entries(full(x)).filter(([k]) => !f.length || f.includes(k)))) } })
+      }
+      const x = p.match(/^\/metadata\/([^/]+)$/)
+      if (x) { const y = it.find((z) => z.id === x[1]); return res(200, y ? { metadata: { identifier: y.id, title: y.title, licenseurl: y.lic }, files: [{ name: y.id + (y.type ? '.jpg' : '.mp4'), format: y.type ? 'JPEG' : 'MPEG4', size: '1400000' }, ...(y.h ? [{ name: y.id + '_archive.torrent', format: 'Archive BitTorrent', btih: y.h, size: '37658' }] : [])], files_count: y.h ? 2 : 1 } : {}) }
+      return res(404, 'Not Found', 'text/plain')
+    }
+    // Tracker privé d'exercice : mêmes routes et mêmes champs que UNIT3D, logiciel libre de tracker.
+    if (u.host === 'tracker.exemple') {
+      if ((q.get('api_token') || (H.authorization || '').replace(/^Bearer /, '')) !== 'cle-tracker') return res(401, { message: 'Unauthenticated.' })
+      if (p === '/api/user') return res(200, { username: 'lumio', group: 'User', uploaded: '50 GiB', downloaded: '20 GiB', ratio: '2.5', buffer: '30 GiB', seeding: 4, leeching: 1, seedbonus: '120.00', hit_and_runs: 0 })
+      const all = [[11, 'Sintel 2010 1080p WEB', 45745, 1400000000, 48, 3, '100%', '1080p'], [12, 'Sintel 2010 2160p WEB', 45745, 5200000000, 12, 1, '0%', '2160p'], [13, 'Sintel 2010 720p WEB', 45745, 600000000, 0, 2, '0%', '720p'], [14, 'Big Buck Bunny 2008 1080p WEB', 10378, 900000000, 30, 0, '0%', '1080p'], [15, 'Tears of Steel 2012 1080p WEB', 133701, 1100000000, 7, 1, '50%', '1080p']]
+      const one = ([id, name, tmdb, size, s, le, free, r]) => ({ type: 'torrent', id: String(id), attributes: { name, category: 'Films', resolution: r, size, freeleech: free, seeders: s, leechers: le, tmdb_id: tmdb, details_link: `https://tracker.exemple/torrents/${id}`, download_link: `https://tracker.exemple/torrent/download/${id}.cle-rss-perso` } })
+      if (p === '/api/torrents/filter') {
+        const k = { seeders: 4, size: 3, name: 1 }[q.get('sortField')], sg = q.get('sortDirection') === 'asc' ? 1 : -1, n = Math.min(+(q.get('perPage') || 25), 100)
+        const l = all.filter((a) => (!q.get('name') || a[1].toLowerCase().includes(q.get('name').toLowerCase())) && (!q.get('tmdbId') || a[2] === +q.get('tmdbId')) && (!q.get('alive') || a[4] > 0))
+        if (k) l.sort((a, b) => (a[k] > b[k] ? sg : a[k] < b[k] ? -sg : 0))
+        return res(200, { data: l.slice(0, n).map(one) })
+      }
+      if (p === '/api/torrents') return res(200, { data: all.map(one) })
+      const x = p.match(/^\/api\/torrents\/(\d+)$/), y = x && all.find((a) => a[0] === +x[1])
+      return y ? res(200, one(y)) : res(404, { message: 'Not Found' })
     }
     if (u.host === 'api.alldebrid.com') {
       if (p === '/v4/ping') return ad({ ping: 'pong' })
