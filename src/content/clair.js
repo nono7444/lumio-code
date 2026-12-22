@@ -45,4 +45,11 @@ export default {
   'api-12#4': ['Encore une recherche avec des précisions. Seul le rangement de la réponse change.', ['On cherche « sintel », les plus partagés en premier.', 'La liste est dans `data`.', 'Pour chaque torrent, on affiche son nom et son nombre de seeders.']],
   'api-12#7': ['Certaines réponses contiennent ta clé personnelle. Celles-là restent sur ton serveur.', ['On ouvre la fiche du torrent 11.', '`freeleech` à 100 % : gratuit pour ton ratio.', 'Regarde la fin du lien : ta clé y est écrite.']],
   'api-12#9': ['Demande les torrents de ce film avec tmdbId dans l’adresse.', 'Refusé : lance une erreur.', 'Entre dans attributes, puis garde le 1080p qui a au moins un seeder.', 'Trie du plus partagé au moins partagé, et prends le premier.', 'Rends seulement son nom et ses seeders, ou null.'],
+  'api-14#7': ['Commence par la machine et sa porte : http://jellyfin:8096', 'Colle la route : /Items', 'Ajoute « ? », puis la précision : limit=2'],
+  'api-15#6': ['Écris console.log( )', 'Dedans : reponse, un point, puis TotalRecordCount.'],
+  'api-15#7': ['La liste est dans reponse.Items', 'Pour chaque film, prends son titre : .map(f => f.Name)', 'Affiche le tout avec console.log.'],
+  'api-17#5': ['Ouvre l’enveloppe : const fiche = await r.json()', 'Affiche fiche.Version'],
+  'api-17#7': ['Pose la question : if (r.ok)', 'Oui : affiche « Tout va bien ».', 'Sinon, avec else : affiche « Problème ».'],
+  'api-18#5': ['Ouvre l’enveloppe : const d = await r.json()', 'Affiche d.TotalRecordCount'],
+  'api-18#6': ['Ouvre l’enveloppe : const d = await r.json()', 'La liste est dans d.Items. Pour chaque film, prends f.Name.', 'Affiche le tout.'],
 }

@@ -22,11 +22,12 @@ export function LineCode({ code, lang }) {
     : <div key={i}>&nbsp;</div>))}</div><p>{DESK ? 'Clique sur une ligne' : 'Touche une ligne'} pour la comprendre.</p></div>
 }
 // Une explication : la phrase simple, l'image, le détail, le code, puis ce que fait le code.
-export const Course = ({ s }) => <>
+export const Course = ({ s, vue }) => <>
   {s.simple && <p className="simple"><strong>En clair</strong><Say text={s.simple} /></p>}
   <div className="rich"><SayRich text={s.text} /></div>
   {s.talk && <ol className="talk">{s.talk.map(([a, b], i) => <li key={i} className={a === s.talk[0][0] && !/^\d/.test(a) ? 'moi' : ''}><strong>{a}</strong>{b}</li>)}</ol>}
   {s.parts && <><p className="url" aria-hidden="true">{s.parts.map(([a], i) => <span key={i}>{a}</span>)}</p><ul className="parts">{s.parts.map(([a, b], i) => <li key={i}><code>{a}</code>{b}</li>)}</ul></>}
+  {vue}
   {s.code && <LineCode code={s.code} lang={s.lang} />}
   {s.out && <div className="console">{s.out.split('\n').map((l, i) => <pre key={i}>{l}</pre>)}</div>}
   {s.pas && <section className="plan"><h2>Ce que fait ce code</h2><ol>{s.pas.map((x) => <li key={x}><span><Say text={x} /></span></li>)}</ol></section>}
