@@ -1,0 +1,3 @@
+import {courses,lessonsOf} from '/home/claude/lumio-code/src/content/index.js'
+const want=process.argv[2].split(',')
+for(const c of courses){if(!want.includes(c.id))continue;for(const l of lessonsOf(c)){console.log('\n==',l.id,l.title);l.steps.forEach((s,i)=>{if(s.t==='info')console.log(`#${i} I ${s.title}\n  T ${s.text.replace(/\n+/g,' / ')}\n  ${s.code.replace(/\n/g,'\n  ')}\n  > ${(s.out||'').replace(/\n/g,' ⏎ ')}`);else console.log(`#${i} ${s.t} ${s.q}${s.opts?' '+JSON.stringify(s.opts):''}${s.pairs?' '+s.pairs.map(p=>p.join('=')).join(' ; '):''} || ${s.why||s.hint||''}${s.t==='code'?' || SOL '+s.sol.length+'c':''}`)})}}

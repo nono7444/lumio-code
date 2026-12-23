@@ -2,7 +2,7 @@
 
 Appli iPhone (React + Capacitor) pour apprendre à coder en français, de débutant à expert.
 
-- **10 cursus, 92 leçons** : HTML et CSS, JavaScript, TypeScript, Python, puis Terminal et Git, Node et Express, SQL et Docker, API Jellyfin et AllDebrid, React, appli mobile et TV.
+- **10 cursus, 101 leçons** : HTML et CSS, JavaScript, TypeScript, Python, puis Terminal et Git, Node et Express, SQL et Docker, API Jellyfin et AllDebrid, React, appli mobile et TV.
 - **Atelier** : HTML, JavaScript, TypeScript, Python, SQL et React Native, plus un terminal d'exercice.
 - Projets finaux, révision des erreurs, un diplôme par cursus.
 
@@ -26,3 +26,6 @@ npm run dev
 - `src/run/` : ce qui fait tourner le code (JS, TypeScript, Python, SQL, React, terminal)
 
 Les serveurs des exercices (Jellyfin, Radarr, AllDebrid…) sont imités dans `src/run/net.js`. Les clés qu'on y voit sont fausses.
+
+## Tester
+`outils-test/` contient les robots qui rejouent les cours (Python et Playwright). Les chemins `/home/claude/` sont à adapter.
