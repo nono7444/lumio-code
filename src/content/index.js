@@ -9,7 +9,7 @@ import js from './js/index.js'
 import ts from './ts/index.js'
 import py from './py/index.js'
 import term from './term/index.js'
-import node from './node.js'
+import node from './node/index.js'
 import data from './data.js'
 import api from './api.js'
 import react from './react.js'
@@ -24,7 +24,7 @@ export const courses = [
   { id: 'ts', name: 'TypeScript', short: 'TS', color: '#6cb4ff', use: 'Du code Lumio qui prévient avant de casser', lang: 'ts', chapters: ts },
   { id: 'py', name: 'Python', short: 'PY', color: '#62d6a4', use: 'Scripts pour ranger et surveiller ton serveur', lang: 'py', chapters: py },
   { id: 'term', cap: 1, name: 'Terminal et Git', short: 'SHELL', color: '#b9c7d6', use: 'Piloter ton serveur et publier ton code', lang: 'sh', chapters: term },
-  { id: 'node', cap: 1, name: 'Node et Express', short: 'NODE', color: '#a5d86a', use: 'Écrire le serveur Lumio', lang: 'js', chapters: build(node, [['Répondre à une appli', D], ['Vérifier et protéger', N], ['Relier et sécuriser', A], ['API des demandes', P]]) },
+  { id: 'node', cap: 1, name: 'Node et Express', short: 'NODE', color: '#a5d86a', use: 'Écrire le serveur Lumio', lang: 'js', chapters: node },
   { id: 'data', cap: 1, name: 'SQL et Docker', short: 'DATA', color: '#e3a6f0', use: 'Garder tes données et faire tourner ta stack', lang: 'sql', chapters: build(data, [['Les bases de SQL', D], ['Relier et protéger', N], ['Docker', A], ['Ta stack complète', P]]) },
   { id: 'api', cap: 1, name: 'API Jellyfin et AllDebrid', short: 'API', color: '#ff9fb3', use: 'Lire ta bibliothèque, lancer un film, faire une demande', lang: 'js', chapters: build([...base, ...api.slice(0, 3), tracker, ...api.slice(3)], [['Comprendre une API', D], ['Ton premier appel', D], ['Se connecter à Jellyfin', N], ['Jellyfin', N], ['Radarr, Sonarr, Prowlarr', A], ['Les trackers', A], ['AllDebrid', X], ['Le serveur Lumio', P]]) },
   { id: 'react', cap: 1, name: 'React', short: 'REACT', color: '#7fe0ef', use: 'Construire des écrans en morceaux', lang: 'react', chapters: build(react, [['Composants et état', D], ['Listes et données', N], ['Organiser une appli', A], ['Vidéothèque', P]]) },

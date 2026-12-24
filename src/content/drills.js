@@ -27,7 +27,7 @@ export function sources(id) {
   const own = lesson.steps.flatMap((s, i) => {
     const lang = s.lang || course.lang
     if (s.t === 'code' || s.t === 'term') return [{ ...s, lang: s.t === 'term' ? 'sh' : lang, key: String(i) }]
-    if (s.t === 'info' && s.out && ['js', 'ts', 'py'].includes(lang)) return [{ t: 'code', q: '', goal: s.out, sol: s.code, start: '', tests: [{ say: 'Le bon affichage', out: s.out }], lang, key: String(i) }]
+    if (s.t === 'info' && s.out && !s.demandes && ['js', 'ts', 'py'].includes(lang)) return [{ t: 'code', q: '', goal: s.out, sol: s.code, start: '', tests: [{ say: 'Le bon affichage', out: s.out }], lang, key: String(i) }]
     return []
   })
   return [...own, ...extras(id), ...more(id).filter(code)]

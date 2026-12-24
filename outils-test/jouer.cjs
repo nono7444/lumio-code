@@ -13,6 +13,16 @@ const root = path.join(__dirname, '..'), [course = 'html', shots, part = '1/1'] 
     bad.push(...await first.evaluate(async ([c, own]) => {
       const I = await import('/src/content/index.js'), H = await import('/src/content/html/outils.js'), { run } = await import('/src/run/index.js'), out = []
       if (!own) return out
+      // Serveur : on pose vraiment les questions montrées dans l'explication.
+      if (c === 'node' || c === 'api') {
+        const O = await import('/src/content/node/outils.js')
+        const go = async (s, code) => {
+          const say = (m, o) => '__t.push(' + JSON.stringify(m + (o?.body ? ' ' + JSON.stringify(o.body) : '') + (o?.headers ? ' (' + Object.entries(o.headers).map((x) => x.join(': ')).join(', ') + ')' : '')) + `); { const r = await __req("${m.split(' ')[0]}", "${m.split(' ')[1]}", ${JSON.stringify(o || {})}); __t.push([r.status === 200 ? '' : r.status, r.body === undefined || r.status === 204 ? '' : JSON.stringify(r.body)].filter(Boolean).join(' ')) }`
+          const r = await run('js', O.APP + code + O.FIN, { tests: [{ js: `await (async () => { const __t = []; ${s.demandes.map((d) => say(...d)).join('; ')}; console.log('@@' + __t.join('\\n')); return true })()` }] })
+          return r.lines.map((x) => x.text).join('\n').split('@@')[1] ?? JSON.stringify(r)
+        }
+        for (const l of I.lessonsOf(I.byId(c))) for (const [n, s] of l.steps.entries()) if (s.demandes?.length) for (const [code, want] of [s.avant, [s.code, s.out]].filter(Boolean)) { const got = await go(s, code); if (got !== want) out.push([l.id, n, 'le serveur répond', got, 'au lieu de', want]) }
+      }
       // Terminal : les commandes d'une explication donnent-elles bien ce qui est montré ?
       if (I.byId(c).lang === 'sh') {
         const T = await import('/src/run/term.js')

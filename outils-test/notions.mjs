@@ -27,12 +27,13 @@ export function notions(code, lang = 'js', avec = '') {
       case K.ElementAccessExpression: add(num(n.argumentExpression) ? '[0]' : 'fiche[nom]'); if (n.questionDotToken) add('?.'); break
       case K.CallExpression: {
         const e = n.expression
-        if (tsc.isPropertyAccessExpression(e)) { const o = e.expression.getText(); if (!miens.has(e.name.text)) add(GLOBAUX.has(o) ? `${o}.${e.name.text}` : '.' + e.name.text) }
-        else if (tsc.isIdentifier(e)) { if (/^(fetch|setTimeout|clearTimeout|setInterval|clearInterval|String|Number|encodeURIComponent|express|useState|useEffect|useRef|useMemo|useContext|createContext|useReducer|useCallback|structuredClone)$/.test(e.text)) add(e.text) }
+        if (tsc.isPropertyAccessExpression(e)) { const o = e.expression.getText(), voie = /^(get|post|patch|delete|use)$/.test(e.name.text) && /^['"]\//.test(n.arguments[0]?.getText() || ''); if (voie) add('app.' + e.name.text); else if (e.name.text === 'json' && /^res\b/.test(o)) add('res.json'); else if (!miens.has(e.name.text)) add(GLOBAUX.has(o) ? `${o}.${e.name.text}` : '.' + e.name.text) }
+        if (tsc.isPropertyAccessExpression(e) && /^(status|sendStatus)$/.test(e.name.text) && n.arguments[0]?.kind === K.NumericLiteral) add('code ' + n.arguments[0].text)
+        if (tsc.isPropertyAccessExpression(e)) {} else if (tsc.isIdentifier(e)) { if (/^(fetch|setTimeout|clearTimeout|setInterval|clearInterval|String|Number|encodeURIComponent|express|useState|useEffect|useRef|useMemo|useContext|createContext|useReducer|useCallback|structuredClone)$/.test(e.text)) add(e.text) }
         else if (e.kind === K.SuperKeyword) add('super')
         break
       }
-      case K.PropertyAccessExpression: { if (n.questionDotToken) add('?.'); const call = n.parent.kind === K.CallExpression && n.parent.expression === n, o = n.expression.getText(); if (!call && n.name.kind !== K.PrivateIdentifier && n.expression.kind !== K.ThisKeyword) add(PROPS.has(n.name.text) ? '.' + n.name.text : GLOBAUX.has(o) ? `${o}.${n.name.text}` : 'le point'); break }
+      case K.PropertyAccessExpression: { if (n.questionDotToken) add('?.'); const call = n.parent.kind === K.CallExpression && n.parent.expression === n, o = n.expression.getText(); if (!call && n.name.kind !== K.PrivateIdentifier && n.expression.kind !== K.ThisKeyword) add(PROPS.has(n.name.text) ? '.' + n.name.text : GLOBAUX.has(o) && o !== 'req' ? `${o}.${n.name.text}` : 'le point'); break }
       case K.PrivateIdentifier: add('#nom'); break
       case K.ForOfStatement: add('for…of'); break
       case K.ForStatement: add('for (;;)'); break
