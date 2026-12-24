@@ -63,7 +63,8 @@ export const veutPolice = (t) => !police && /url\(\s*["']?machine\.woff2/.test(t
 export function pageOf({ html = '', css = '', js = '', base = BLANK, cadre = '', fichiers }) {
   if (sansAccents(html, cadre)) html = casse(html)
   html = images(html).replace(/url\(\s*["']?machine\.woff2["']?\s*\)/g, police ? `url("${police}")` : 'local("x")'); css = images(css)
-  // Le téléphone en mode sombre : la page qui accepte les deux modes prend le sombre.
+  // Le téléphone en mode sombre : la page qui accepte les deux modes prend le sombre, et les couleurs de départ suivent.
+  if (/clair|sombre/.test(cadre)) base += 'body{color:CanvasText;background:Canvas}'
   if (cadre === 'sombre') html = html.replace(/color-scheme\s*:\s*light\s+dark/g, 'color-scheme:dark')
   else if (cadre === 'clair') html = html.replace(/color-scheme\s*:\s*light\s+dark/g, 'color-scheme:light')
   if (cadre === 'tel' && !meta(html, /name\s*=\s*["']?viewport[\s\S]*width=device-width/i)) base += 'html{zoom:.36}'
