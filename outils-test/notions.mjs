@@ -199,7 +199,7 @@ export function notionsDocker(code) {
 }
 // React : ce que JavaScript ne connaît pas (briques, réglages, crochets de useEffect…), en plus des mots de JavaScript.
 // `import` et `export` sont donnés dans chaque exercice : ils ne comptent pas.
-const HTML = /^(main|section|article|header|footer|div|h1|h2|h3|p|b|strong|ul|li|button|input|form|a|img|label)$/
+const HTML = /^(main|nav|section|article|header|footer|div|h1|h2|h3|p|b|strong|ul|li|button|input|form|a|img|label)$/
 export function notionsReact(code) {
   const T = notions(code), src = tsc.createSourceFile('a.tsx', code, tsc.ScriptTarget.Latest, true, tsc.ScriptKind.TSX), add = (x) => T.add(x)
   for (const x of ['import', 'export', '']) T.delete(x)
@@ -216,7 +216,7 @@ export function notionsReact(code) {
         if (tsc.isJsxSpreadAttribute(a)) { add('{...fiche}'); continue }
         const k = a.name.getText(), v = a.initializer
         if (mienne(n) && k !== 'key') { add('réglages'); if (v && tsc.isJsxExpression(v) && v.expression && /^(NumericLiteral|TrueKeyword|FalseKeyword)$/.test(K[v.expression.kind].replace('FirstLiteralToken', 'NumericLiteral'))) add('{5}') }
-        else if (n.tagName.getText().endsWith('.Provider')) {} else if (!/^(type|placeholder|href|alt|id)$/.test(k)) add(k)
+        else if (n.tagName.getText().endsWith('.Provider')) {} else if (!/^(type|placeholder|href|alt|id|aria-label)$/.test(k)) add(k)
         if (k === 'style') { const s = (e) => { if (tsc.isObjectLiteralExpression(e)) style(e); else tsc.forEachChild(e, s) }; if (v) s(v) }
       }
     }

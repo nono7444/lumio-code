@@ -105,6 +105,13 @@ const MEME = { __proto__: null,
 const IDEES = new Set(['la notice', 'les cases obligatoires', 'le total', 'une boucle de pages', 'attendre de plus en plus', 'un cache', 'une durée de vie', 'le webhook', 'KeepAlive', 'SessionsStart', 'API', 'requête', 'réponse', 'client', 'serveur', 'la machine et la porte', 'la route', '?', '&', 'JSON', 'Items', 'GET', 'POST', '200', '404 et 500', 'r.status', 'personne ne répond', 'la clé', '{ headers }', 'recursive=true', '{itemId}', 'une fonction pour demander', 'l’appareil', 'le jeton de Jellyfin', 'body', '/Users/AuthenticateByName', 'AccessToken', '( )', 'includeItemTypes', 'sortBy', 'les ticks', 'UserData', '/Images/Primary', 'startIndex', 'PlaybackInfo', 'TranscodingUrl', '/Sessions', 'PlayNow', '/Sessions/Playing', '/Progress', 'X-Api-Key', '/movie', '/rootfolder', '/qualityprofile', '/queue', 'le pourcentage', '/movie/lookup', 'monitored', 'Sonarr', '/calendar', '/indexer', '/search', '1e9', 'trop de demandes', 'plusieurs conditions dans .filter', 'Torznab', 'tracker', 'seeder', 'info_hash', 'le bencode', 's’annoncer', 'complete', 'Archive.org', 'une fiche vide', '/advancedsearch.php', 'fl[]', 'btih', 'magnet', 'tracker privé', 'le ratio', '/torrents/filter', 'attributes', 'passkey', '/v4/user', 'd.status', 'les dates en secondes', 'un formulaire', '/v4.1/magnet/status', 'statusCode', 'attendre un peu', 'une fonction qui s’appelle elle-même', '/v4/magnet/files', '/v4/link/unlock', 'une erreur avec un code'])
 // React et l'appli : ce que recouvre chaque nouveauté annoncée. Une liste vide est une idée, sans mot à elle.
 const REACT = { __proto__: null,
+  // React, chapitres ajoutés
+  'une fiche dans useState': ['...'], name: ['name', 'fiche[nom]'], 'une fiche d’erreurs': [], 'role="alert"': ['role'], 'action={…}': ['action', '.get'], useActionState: [],
+  'un fichier par composant': [], 'le dossier du projet': [], 'type des réglages': ['type', 'type { }'], 'useState<T>': [], ReactNode: [], ChangeEvent: [],
+  '<Routes> et <Route>': [], '<Link>': [], useParams: [], useNavigate: [], '<Outlet>': [], 'path="*"': [], useSearchParams: ['.get'], '<NavLink>': [],
+  useQuery: ['new', '?.'], isPending: [], 'une valeur dans queryKey': [], isError: [], useMutation: ['.mutate'], invalidateQueries: ['.invalidateQueries'],
+  'render et screen': ['.getByText', '.toBeInTheDocument'], getByRole: ['.getByRole', '.queryByText', '.toBe'], 'user.click et user.type': ['.click'], 'vi.fn': ['.fn', '.type', '.getByLabelText', '.toHaveBeenCalledWith', '.toHaveBeenCalledTimes'],
+  'une barrière d’erreur': ['class', 'extends', 'static'], 'lazy et Suspense': [], memo: [], useMemo: ['useMemo'], 'les classes de Tailwind': [], 'hover: et md:': [],
   'un composant': [], '<Carte />': ['<Brique />'], 'une seule boîte': [], 'les réglages': ['réglages'], '{5} en réglage': ['{5}'], '<style> dans React': ['<style>'],
   'donner la fonction, pas l’appeler': [], 'key': ['key'], 'onChange': ['onChange', '.target', '.value'], 'calculer avant le return': [], 'une nouvelle liste': ['une liste dans useState'], 'enlever avec .filter': [],
   '[ ] : une seule fois': ['[ ] à la fin'], '[n] : à chaque changement': ['[n]'], '.json( )': ['.json'], 'r.ok': ['.ok'], 'un return avant l’autre': [], 'oublier une vieille réponse': [], fetch: ['fetch', '{ titre }'],
@@ -122,7 +129,7 @@ const lire = (code, lang, s) => (s?.t !== 'info' && code.includes('app.use(expre
 // --nettoyer : retire de drills2.json les exercices fabriqués qui se servent d'un mot pas encore vu.
 const sus = {}, jeter = new Set()
 for (const c of courses.filter((c) => c.id !== 'html' && c.chapters[0].lessons[0].neuf)) {
-  const seen = sus[c.id] = new Set(c.id === 'data' ? [...sus.node, ...sus.term].filter((x) => !/^docker/.test(x)) : AVANT[c.id] ? sus[AVANT[c.id]] : []), only = !process.argv[2] || c.id === process.argv[2], from = bad
+  const seen = sus[c.id] = new Set(c.id === 'data' ? [...sus.node, ...sus.term].filter((x) => !/^docker/.test(x)) : c.id === 'react' ? sus.ts : AVANT[c.id] ? sus[AVANT[c.id]] : []), only = !process.argv[2] || c.id === process.argv[2], from = bad
   // Les réglages de style vus en CSS : seul leur nom change (backgroundColor).
   if (c.id === 'app') for (const k of 'color backgroundColor fontSize padding margin borderRadius gap justifyContent alignItems aspectRatio opacity'.split(' ')) seen.add('style ' + k)
   for (const l of lessonsOf(c)) {

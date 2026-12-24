@@ -152,11 +152,11 @@ function Page({ html, css, js, tall, onLog, cadre, fichiers }) {
   return cadre && !/clair|sombre/.test(cadre) ? <Cadre html={html} cadre={cadre}>{vue}</Cadre> : vue
 }
 // Écran React ou React Native, avec une télécommande pour la télé.
-export function ReactPreview({ code, tv, tall }) {
+export function ReactPreview({ code, tv, tall, fichiers, nomf }) {
   const [p, setP] = useState(null), f = useRef(null), key = useRef(Math.random().toString(36)), [err, setErr] = useState('')
   useEffect(() => {
     let on = true
-    const t = setTimeout(() => import('../run/react.js').then((m) => m.pageReact(code, { tv, key: key.current })).then((r) => { if (!on) return; setErr(r.error ? `${r.error.line ? `Ligne ${r.error.line} : ` : ''}${r.error.msg}` : ''); if (r.html) setP(r.html) }).catch(() => on && setErr('L’aperçu ne s’est pas chargé. Vérifie ta connexion.')), p ? 700 : 0)
+    const t = setTimeout(() => import('../run/react.js').then((m) => m.pageReact(code, { tv, key: key.current, fichiers, nomf })).then((r) => { if (!on) return; setErr(r.error ? `${r.error.line ? `Ligne ${r.error.line} : ` : ''}${r.error.msg}` : ''); if (r.html) setP(r.html) }).catch(() => on && setErr('L’aperçu ne s’est pas chargé. Vérifie ta connexion.')), p ? 700 : 0)
     return () => { on = false; clearTimeout(t) }
   }, [code, tv])
   useEffect(() => { const h = (e) => { if (e.source === f.current?.contentWindow && e.data?.lumioKey === key.current && e.data.fatal) setErr(e.data.fatal) }; addEventListener('message', h); return () => removeEventListener('message', h) }, [])

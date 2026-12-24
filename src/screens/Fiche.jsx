@@ -12,7 +12,7 @@ function Words({ list }) {
 // L'aperçu React met du temps à se préparer : on ne le lance que si on le demande.
 function Live({ s }) {
   const [on, setOn] = useState(false)
-  return on ? <ReactPreview code={s.code} tv={s.tv} /> : <button type="button" className="quiet" onClick={() => setOn(true)}><Eye size={18} />Voir à l’écran</button>
+  return on ? <ReactPreview code={s.code} tv={s.tv} fichiers={s.fichiers} nomf={s.nomf} /> : <button type="button" className="quiet" onClick={() => setOn(true)}><Eye size={18} />Voir à l’écran</button>
 }
 const Idea = ({ s }) => <article className="idea">
   <h3>{s.title}</h3>
