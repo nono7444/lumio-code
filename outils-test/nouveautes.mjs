@@ -2,7 +2,7 @@
 // Pour chaque leçon : les mots du code qui apparaissent pour la première fois doivent être ceux annoncés dans `neuf`,
 // et aucun exercice (même une fausse réponse) ne se sert d'un mot pas encore vu.
 import { courses, lessonsOf } from '../src/content/index.js'
-import { pool, findStep, extras, more, AVANT } from '../src/content/drills.js'
+import { pool, findStep, more, AVANT } from '../src/content/drills.js'
 import { readFileSync, writeFileSync } from 'fs'
 import { notions, notionsPy, notionsSh, notionsYaml, notionsSql, notionsDocker, notionsReact } from './notions.mjs'
 
@@ -86,9 +86,13 @@ const REACT = { __proto__: null,
   'donner la fonction, pas l’appeler': [], 'key': ['key'], 'onChange': ['onChange', '.target', '.value'], 'calculer avant le return': [], 'une nouvelle liste': ['une liste dans useState'], 'enlever avec .filter': [],
   '[ ] : une seule fois': ['[ ] à la fin'], '[n] : à chaque changement': ['[n]'], '.json( )': ['.json'], 'r.ok': ['.ok'], 'un return avant l’autre': [], 'oublier une vieille réponse': [], fetch: ['fetch', '{ titre }'],
   useRef: ['useRef', 'ref', '.focus'], 'toujours dans le même ordre': [], 'demander dans un hook': [], 'recharger avec un compteur': [],
+  style: ['style'], 'des nombres sans px': [], "flexDirection: 'row'": ['style flexDirection'], 'écarter avec justifyContent': [], 'flex: 1': ['style flex'], centrer: [],
+  '<TextInput>': ['<TextInput>', 'style borderWidth'], '<FlatList>': ['<FlatList>', 'data', 'keyExtractor'], setItemAsync: ['SecureStore.setItemAsync', '.setItemAsync'], getItemAsync: ['SecureStore.getItemAsync', '.getItemAsync'], deleteItemAsync: ['SecureStore.deleteItemAsync', '.deleteItemAsync'],
+  'l’adresse de la maison': [], 401: [], '<Image>': ['<Image>', 'source'], 'width et height': ['style width', 'style height'], 'un bouton Réessayer': [], '<VideoView>': ['<VideoView>', 'player'], '.play( ) et .pause( )': ['.play', '.pause'], 'démarrer tout seul': ['préparer le lecteur'], 'envoyer la position': [],
+  'le focus': [], 'un style qui change': [], 'transform: scale': ['style transform'], '{...info}': ['{...fiche}'],
   createContext: ['createContext', '.Provider'], 'l’état dans le parent': [], 'une action en réglage': [], 'un état pour l’écran ouvert': [], 'null pour revenir': [], preventDefault: ['.preventDefault'], 'method: "POST"': ['method'], 'JSON.stringify': ['JSON.stringify'], 'une fonction api( )': [],
 }
-const texte = (s) => [s.code, Array.isArray(s.avant) ? s.avant[0] : s.avant, s.start, [].concat(s.sol ?? []).join('\n'), s.lines?.join('\n')].filter((x) => typeof x === 'string' && x)
+const texte = (s) => s.lang === 'sh' && s.t === 'info' && /^npx/.test(s.code) ? [] : [s.code, Array.isArray(s.avant) ? s.avant[0] : s.avant, s.start, [].concat(s.sol ?? []).join('\n'), s.lines?.join('\n')].filter((x) => typeof x === 'string' && x)
 const plein = (s) => (s.t === 'fill' ? { ...s, code: s.a.reduce((c, a) => c.replace('___', () => a), s.code) } : s)
 // Les lignes qui préparent le serveur sont données partout : elles ne comptent pas dans les exercices.
 const lire = (code, lang, s) => (s?.t !== 'info' && code.includes('app.use(express.json())\n') ? lire(code.replace('app.use(express.json())\n', ''), lang, s) : lang === 'sh' ? notionsSh(code) : lang === 'yaml' ? notionsYaml(code) : lang === 'sql' ? notionsSql(code) : lang === 'docker' ? notionsDocker(code) : lang === 'react' ? notionsReact(code) : lang === 'py' ? notionsPy(code, typeof s?.sol === 'string' ? s.sol : '') : lang === 'html' ? notions([...code.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).join('\n')) : notions(code, lang, typeof s?.sol === 'string' ? s.sol : ''))
@@ -96,6 +100,8 @@ const lire = (code, lang, s) => (s?.t !== 'info' && code.includes('app.use(expre
 const sus = {}, jeter = new Set()
 for (const c of courses.filter((c) => c.id !== 'html' && c.chapters[0].lessons[0].neuf)) {
   const seen = sus[c.id] = new Set(c.id === 'data' ? [...sus.node, ...sus.term].filter((x) => !/^docker/.test(x)) : AVANT[c.id] ? sus[AVANT[c.id]] : []), only = !process.argv[2] || c.id === process.argv[2], from = bad
+  // Les réglages de style vus en CSS : seul leur nom change (backgroundColor).
+  if (c.id === 'app') for (const k of 'color backgroundColor fontSize padding margin borderRadius gap justifyContent alignItems aspectRatio opacity'.split(' ')) seen.add('style ' + k)
   for (const l of lessonsOf(c)) {
     const couvre = (n) => c.lang === 'react' && REACT[n] ? REACT[n] : ((c.lang === 'py' && /^\.(append|replace)$/.test(n)) || (c.lang === 'sh' && n === '|') ? [n] : c.id === 'api' && IDEES.has(n) ? [] : c.id === 'api' && /^(fetch|\.append)$/.test(n) ? [n] : MEME[n] || [n]), tell = (...x) => only && say(...x), fresh = new Set(l.neuf.flatMap(couvre)), shown = new Set()
     if (l.neuf.length > 2) tell(l.id, 'plus de deux nouveautés')

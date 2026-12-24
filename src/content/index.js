@@ -1,4 +1,3 @@
-import sEcrans from './simple/ecrans.js'
 import html from './html/index.js'
 import js from './js/index.js'
 import ts from './ts/index.js'
@@ -8,11 +7,8 @@ import node from './node/index.js'
 import data from './data/index.js'
 import api from './api/index.js'
 import react from './react/index.js'
-import app from './app.js'
+import app from './app/index.js'
 
-const D = 'Débutant', N = 'Intermédiaire', A = 'Avancé', X = 'Expert', P = 'Projet final'
-const build = (parts, titles) => titles.map(([title, level], i) => ({ title, level, lessons: parts[i] }))
-const simple = [sEcrans]
 export const courses = [
   { id: 'html', name: 'HTML et CSS', short: 'HTML', color: '#ff8a5c', use: 'Tout ce qui s’affiche dans tes pages', lang: 'html', chapters: html },
   { id: 'js', name: 'JavaScript', short: 'JS', color: '#ffd95a', use: 'La base du serveur et des applis Lumio', lang: 'js', chapters: js },
@@ -23,11 +19,9 @@ export const courses = [
   { id: 'data', cap: 1, name: 'SQL et Docker', short: 'DATA', color: '#e3a6f0', use: 'Garder tes données et faire tourner ta stack', lang: 'sql', chapters: data },
   { id: 'api', cap: 1, name: 'API Jellyfin et AllDebrid', short: 'API', color: '#ff9fb3', use: 'Lire ta bibliothèque, lancer un film, faire une demande', lang: 'js', chapters: api },
   { id: 'react', cap: 1, name: 'React', short: 'REACT', color: '#7fe0ef', use: 'Construire des écrans en morceaux', lang: 'react', chapters: react },
-  { id: 'app', cap: 1, name: 'Appli mobile et TV', short: 'APPLI', color: '#ffb45e', use: 'Ton Lumio sur iPhone, Android et télé', lang: 'react', chapters: build(app, [['React Native', D], ['Parler à ton serveur', N], ['Lecteur et télé', A], ['Ton Lumio', P]]) },
+  { id: 'app', cap: 1, name: 'Appli mobile et TV', short: 'APPLI', color: '#ffb45e', use: 'Ton Lumio sur iPhone, Android et télé', lang: 'react', chapters: app },
 ]
 export const upcoming = [['Kotlin', 'Modifier Lumio TV'], ['Swift', 'Une version 100 % iPhone']]
 export const lessonsOf = (c) => c.chapters.flatMap((x) => x.lessons)
 export const byId = (id) => courses.find((c) => c.id === id) || courses[0]
 export const findLesson = (id) => { for (const c of courses) { const l = lessonsOf(c).find((x) => x.id === id); if (l) return { course: c, lesson: l } } }
-// Explications simples posées sur les leçons : une phrase « En clair », le rôle du code, ou les étapes d'un exercice.
-for (const m of simple) for (const [ref, v] of Object.entries(m)) { const [id, n] = ref.split('#'), step = findLesson(id).lesson.steps[n]; Object.assign(step, v) }
