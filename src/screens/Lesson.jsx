@@ -3,6 +3,7 @@ import { Play, Lightbulb, Check, Zap, Pause, RotateCcw } from 'lucide-react'
 import { useStore, set, get, loseCell, win, refill, sound, MAX, keepPause, dropPause } from '../store.js'
 import { lessonsOf, findLesson } from '../content/index.js'
 import { findStep, lessonPlan, series } from '../content/drills.js'
+import { hasMini } from '../content/mini.js'
 import { Diploma } from './Profile.jsx'
 import { Cap, Luci, Battery, Editor, Output, Preview, ReactPreview, TermBox, Sheet, paint, DESK, MOD } from '../ui/kit.jsx'
 import { Say, SayRich, Helpers, Asker, LineCode, Course } from '../ui/words.jsx'
@@ -182,7 +183,7 @@ export default function Lesson({ id, close, again }) {
     sound('win'); finish({ sparks, miss, diploma })
   }
   if (end?.diploma) return <div className="lesson end"><div className="lbody"><Luci mood="win" size={120} /><h1>Cursus {course.name} terminé</h1><Diploma c={course} name={st.name} date={st.diplomas[course.id]} /><p>Ton diplôme est rangé dans ton profil.</p></div><div className="foot"><Cap tone="course" className="wide" onClick={close}>Revenir au parcours</Cap></div></div>
-  if (end) return <div className="lesson end"><div className="lbody"><Luci mood="win" size={150} /><h1>{review ? 'Révision finie' : drill ? 'Série terminée' : 'Leçon réussie'}</h1><p>{review ? '' : `${lesson.title}. `}{end.miss === 0 ? 'Aucune erreur.' : `${end.miss} erreur${end.miss > 1 ? 's' : ''}, toutes corrigées.`}</p><p className="gain"><Zap size={22} />{end.sparks} étincelles</p></div><div className="foot">{!review && lesson.key !== 'projet' && <Cap className="wide" onClick={() => again(drill || id)}>Encore 10 exercices</Cap>}<Cap tone="course" className="wide" onClick={close}>Revenir au parcours</Cap></div></div>
+  if (end) return <div className="lesson end"><div className="lbody"><Luci mood="win" size={150} /><h1>{review ? 'Révision finie' : drill ? 'Série terminée' : 'Leçon réussie'}</h1><p>{review ? '' : `${lesson.title}. `}{end.miss === 0 ? 'Aucune erreur.' : `${end.miss} erreur${end.miss > 1 ? 's' : ''}, toutes corrigées.`}</p><p className="gain"><Zap size={22} />{end.sparks} étincelles</p></div><div className="foot">{!review && hasMini(drill || id) && <Cap tone="course" className="wide" onClick={() => again('mini:' + (drill || id), true)}>Mon mini-projet à coder</Cap>}{!review && lesson.key !== 'projet' && <Cap className="wide" onClick={() => again(drill || id)}>Encore 10 exercices</Cap>}<Cap tone={!review && hasMini(drill || id) ? 'bone' : 'course'} className="wide" onClick={close}>Revenir au parcours</Cap></div></div>
   const label = busy ? 'Vérification…' : s.t === 'info' ? 'Continuer' : fb ? (fb.ok ? 'Continuer' : s.t === 'code' ? 'Corriger mon code' : 'Corriger') : s.t === 'code' && s.lang !== 'yaml' && s.lang !== 'docker' ? 'Lancer et vérifier' : 'Vérifier'
   return <Asker><div className="lesson">
     <header className="ltop"><button type="button" className="icon" aria-label="Mettre en pause" onClick={() => setLeave(true)}><Pause fill="currentColor" /></button>

@@ -1,7 +1,8 @@
 import { useState, useRef } from 'react'
-import { ChevronDown, Check, Lock, Award, RotateCcw, Play, Pause } from 'lucide-react'
+import { ChevronDown, Check, Lock, Award, RotateCcw, Play, Pause, Code2 } from 'lucide-react'
 import { useStore, set } from '../store.js'
 import { courses, upcoming, byId, lessonsOf, findLesson } from '../content/index.js'
+import { hasMini } from '../content/mini.js'
 import { Cap, Luci, Stats, Sheet } from '../ui/kit.jsx'
 
 const GHOST = [['A', 'Z', 'E'], ['Q', 'S', 'D'], ['W', 'X', 'C'], ['Ctrl', 'Alt']]
@@ -9,7 +10,7 @@ export default function Learn({ open }) {
   const s = useStore(), c = byId(s.course), all = lessonsOf(c)
   const [pick, setPick] = useState(false), [seen, setSeen] = useState(null), [ask, setAsk] = useState(null)
   const now = c.chapters.findIndex((x) => x.lessons.some((l) => !s.done[l.id])), here = seen ?? (now < 0 ? c.chapters.length - 1 : now)
-  const ch = c.chapters[here], ls = ch.lessons, top = useRef(null)
+  const big = `${c.id}/${here}`, ch = c.chapters[here], ls = ch.lessons, top = useRef(null)
   const isOpen = (l) => { const i = all.indexOf(l); return i === 0 || !!s.done[all[i - 1].id] }
   const n = ls.filter((l) => s.done[l.id]).length
   const last = Object.entries(s.pauses).sort((a, b) => b[1].when - a[1].when)[0], held = last && findLesson(last[0].replace('drill:', ''))
@@ -43,7 +44,7 @@ export default function Learn({ open }) {
           <i className="ghost" aria-hidden="true">{GHOST[i][1]}</i><i className="ghost" aria-hidden="true">{GHOST[i][2] || '?'}</i>{[...['RTYUIO', 'FGHJKL', 'VBN,;:'][i % 3]].map((x) => <i key={x} className="ghost" aria-hidden="true">{x}</i>)}
         </div>
       })}
-      <div className="krow r3"><i className="ghost" aria-hidden="true">Ctrl</i><i className="space" aria-hidden="true" /><i className="ghost" aria-hidden="true">Fn</i></div>
+      <div className="krow r3"><i className="ghost" aria-hidden="true">Ctrl</i>{hasMini(big) ? <Cap tone={n < ls.length ? 'dark' : s.minis[big]?.won ? 'lit' : 'bone'} className="bar-key" disabled={n < ls.length} onClick={() => open('mini:' + big)} aria-label={`Projet du chapitre${n < ls.length ? ', à ouvrir en finissant les leçons' : ''}`}>{n < ls.length ? <Lock size={16} /> : <Code2 size={20} />}Projet du chapitre</Cap> : <i className="space" aria-hidden="true" />}<i className="ghost" aria-hidden="true">Fn</i></div>
     </div>
     <section className="rest">
       <h2>De débutant à expert</h2>
@@ -54,7 +55,7 @@ export default function Learn({ open }) {
       })}<li className="dip"><Award size={20} />{s.diplomas[c.id] ? `Diplôme ${c.name} obtenu` : `Diplôme ${c.name}`}</li></ol>
     </section>
     {ask && <Sheet title={ask.title} onClose={() => setAsk(null)}><p>{s.series[ask.id] ? `Tu as déjà fait ${s.series[ask.id]} série${s.series[ask.id] > 1 ? 's' : ''} d’entraînement sur cette leçon.` : 'Une série mélange des exercices que tu as peu vus et ceux que tu as ratés.'}</p>
-      <Cap tone="course" className="wide" onClick={() => open(ask.key === 'projet' ? ask.id : 'drill:' + ask.id)}>{ask.key === 'projet' ? (s.pauses[ask.id] ? `Reprendre, ${more(ask.id)}` : 'Refaire le projet') : s.pauses['drill:' + ask.id] ? `Reprendre l’entraînement, ${more('drill:' + ask.id)}` : 'S’entraîner, 10 exercices'}</Cap>{ask.key !== 'projet' && <Cap className="wide" onClick={() => open(ask.id)}>{s.pauses[ask.id] ? `Reprendre la leçon, ${more(ask.id)}` : 'Refaire la leçon'}</Cap>}</Sheet>}
+      <Cap tone="course" className="wide" onClick={() => open(ask.key === 'projet' ? ask.id : 'drill:' + ask.id)}>{ask.key === 'projet' ? (s.pauses[ask.id] ? `Reprendre, ${more(ask.id)}` : 'Refaire le projet') : s.pauses['drill:' + ask.id] ? `Reprendre l’entraînement, ${more('drill:' + ask.id)}` : 'S’entraîner, 10 exercices'}</Cap>{ask.key !== 'projet' && <Cap className="wide" onClick={() => open(ask.id)}>{s.pauses[ask.id] ? `Reprendre la leçon, ${more(ask.id)}` : 'Refaire la leçon'}</Cap>}{hasMini(ask.id) && <Cap className="wide" onClick={() => open('mini:' + ask.id)}>{s.minis[ask.id]?.code ? 'Reprendre mon mini-projet' : 'Un mini-projet à coder'}</Cap>}</Sheet>}
     {pick && <Sheet title="Que veux-tu apprendre ?" onClose={() => setPick(false)}>
       {[['Les langages', courses.filter((x) => !x.cap)], ['Cap sur Lumio, à suivre dans l’ordre', courses.filter((x) => x.cap)]].map(([t, l]) => <section key={t} className="group"><h3>{t}</h3><ul className="picks">{l.map((x) => {
         const d = lessonsOf(x).filter((l) => s.done[l.id]).length
