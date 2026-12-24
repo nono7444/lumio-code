@@ -192,7 +192,7 @@ export function notionsReact(code) {
   const PRETES = /^(View|Text|Pressable|TextInput|FlatList|Image|ScrollView|ActivityIndicator|VideoView)$/
   const tag = (n) => { const t = n.tagName.getText(); if (/\.Provider$/.test(t)) return add('.Provider'); if (/^[A-Z]/.test(t)) add(pretes.has(t) || PRETES.test(t) ? `<${t}>` : '<Brique />'); else if (t === 'style') add('<style>'); else if (!HTML.test(t)) add(`<${t}>`) }
   const mienne = (n) => { const t = n.tagName.getText(); return /^[A-Z]/.test(t) && !pretes.has(t) && !PRETES.test(t) && !t.includes('.') }
-  const style = (o) => { for (const p of o.properties) { const k = p.name?.getText(); if (k) add('style ' + k); if (p.initializer && tsc.isObjectLiteralExpression(p.initializer)) style(p.initializer); if (p.initializer && tsc.isArrayLiteralExpression(p.initializer)) p.initializer.elements.filter(tsc.isObjectLiteralExpression).forEach(style) } }
+  const style = (o) => { for (const p of o.properties) { const k = p.name?.getText(); if (k && k !== 'scale') add('style ' + k); if (p.initializer && tsc.isObjectLiteralExpression(p.initializer)) style(p.initializer); if (p.initializer && tsc.isArrayLiteralExpression(p.initializer)) p.initializer.elements.filter(tsc.isObjectLiteralExpression).forEach(style) } }
   const visit = (n, dansStyle) => {
     if (tsc.isJsxOpeningElement(n) || tsc.isJsxSelfClosingElement(n)) {
       tag(n)
@@ -223,13 +223,13 @@ export function notionsReact(code) {
       if (f === 'useState' && a && tsc.isArrayLiteralExpression(a)) add('une liste dans useState')
       if (f === 'useEffect') { if (b && tsc.isArrayLiteralExpression(b)) add(b.elements.length ? '[n]' : '[ ] à la fin'); const r = a?.body && tsc.isBlock(a.body) && a.body.statements.find((s) => tsc.isReturnStatement(s)); if (r) add('le nettoyage') }
       if (f === 'useVideoPlayer') { add('useVideoPlayer'); if (b) add('préparer le lecteur') }
-      if (/^SecureStore\./.test(f)) add(f)
+      if (/^SecureStore\.\w+$/.test(f)) add(f)
       if (/\.(focus|play|pause)$/.test(f)) add('.' + f.split('.').pop())
     }
     if (tsc.isPropertyAccessExpression(n) && n.name.text === 'currentTime') add('.currentTime')
     if (tsc.isPropertyAccessExpression(n) && n.getText() === 'Platform.isTV') add('Platform.isTV')
     if (tsc.isPropertyAssignment(n) && n.name.getText() === 'method') add('method')
-    if (tsc.isPropertyAssignment(n) && n.name.getText() === 'headers' && n.initializer.getText().includes('Bearer')) {}
+    if (tsc.isPropertyAssignment(n) && n.name.getText() === 'transform') add('style transform')
     tsc.forEachChild(n, visit)
   }
   visit(src)
