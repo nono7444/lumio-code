@@ -68,9 +68,16 @@ export function makeExpress(fichiers = {}) {
   const Ecoute = () => { const l = {}; return { on: (n, f) => { (l[n] ||= []).push(f) }, dire: (n, ...a) => (l[n] || []).forEach((f) => f(...a)) } }
   class WebSocketServer { constructor() { const e = Ecoute(); this.clients = new Set(); this.on = e.on; this.dire = e.dire; prise = this } }
   const WebSocket = class extends EventTarget {
-    constructor() { super(); this.readyState = 0; setTimeout(() => { if (!prise) return this.dispatchEvent(new Event('error')); const e = Ecoute(), s = this.s = { readyState: 1, on: e.on, dire: e.dire, send: (x) => setTimeout(() => this.dispatchEvent(Object.assign(new Event('message'), { data: String(x) })), 1), close: () => this.close() }; prise.clients.add(s); this.readyState = 1; prise.dire('connection', s); this.dispatchEvent(new Event('open')) }, 1) }
+    constructor(url) { super(); this.readyState = 0; if (/^ws:\/\/jellyfin:8096\/socket\?/.test(url)) return this.jellyfin(url); setTimeout(() => { if (!prise) return this.dispatchEvent(new Event('error')); const e = Ecoute(), s = this.s = { readyState: 1, on: e.on, dire: e.dire, send: (x) => setTimeout(() => this.dispatchEvent(Object.assign(new Event('message'), { data: String(x) })), 1), close: () => this.close() }; prise.clients.add(s); this.readyState = 1; prise.dire('connection', s); this.dispatchEvent(new Event('open')) }, 1) }
+    // Le direct de Jellyfin : mêmes messages que le vrai, avec un salon qui regarde Sintel.
+    jellyfin(url) {
+      const dit = (MessageType, Data) => setTimeout(() => this.dispatchEvent(Object.assign(new Event('message'), { data: JSON.stringify({ MessageType, Data, MessageId: 'm1' }) })), 1)
+      if (!new URL(url).searchParams.get('ApiKey')) return setTimeout(() => this.dispatchEvent(new Event('error')), 1)
+      this.s = { dire: (_, m) => { let x = {}; try { x = JSON.parse(m) } catch { /* pas du JSON */ } if (x.MessageType === 'KeepAlive') dit('KeepAlive'); if (x.MessageType === 'SessionsStart') { dit('Sessions', [{ DeviceName: 'TV du salon', NowPlayingItem: { Name: 'Sintel' } }, { DeviceName: 'Firefox' }]) } } }
+      setTimeout(() => { this.readyState = 1; this.dispatchEvent(new Event('open')); dit('ForceKeepAlive', 60) }, 1)
+    }
     send(x) { this.s.dire('message', { toString: () => String(x) }) }
-    close() { this.readyState = 3; if (this.s) { this.s.readyState = 3; prise.clients.delete(this.s); this.s.dire('close') } this.dispatchEvent(new Event('close')) }
+    close() { this.readyState = 3; if (this.s?.on) { this.s.readyState = 3; prise.clients.delete(this.s); this.s.dire('close') } this.dispatchEvent(new Event('close')) }
   }
   return { express, request, cors, helmet, cookieParser, multer, supertest, WebSocketServer, WebSocket }
 }
