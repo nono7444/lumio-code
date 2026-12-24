@@ -9,8 +9,10 @@ const real = (lang) => (lang === 'node' || lang === 'api' ? 'js' : lang)
 // Les demandes envoyées à un serveur Express, l'une après l'autre. Un badge tiré au hasard ne compte pas.
 const sonde = (l) => `\n;(async()=>{for(const [m,u,o] of ${JSON.stringify(l)}){const x=await __req(m,u,o);console.log('§'+JSON.stringify([x.status,x.body]))}})()`
 const UUID = /[0-9a-f]{8}-[0-9a-f-]{27}/g
-async function serveur(code, l) {
-  const r = await run('js', code + sonde(l), { tests: [{ js: 'true' }] })
+// Ce qui est donné sans être montré se glisse au bout de la première ligne : les numéros des lignes restent justes.
+const glisse = (avant, code) => (avant ? code.replace(/^import .*$/m, (l) => l + ';' + avant) : code)
+async function serveur(code, l, avant) {
+  const r = await run('js', glisse(avant, code) + sonde(l), { tests: [{ js: 'true' }] })
   return { r, got: said(r).filter((x) => x[0] === '§').map((x) => JSON.parse(x.slice(1).replace(UUID, 'un-badge'))), lines: r.lines.filter((x) => x.text[0] !== '§') }
 }
 const joli = (v) => (typeof v === 'string' ? v : JSON.stringify(v).replace(/([,:])(?=\S)/g, '$1 '))
@@ -35,6 +37,15 @@ function touche(html, tests) {
   })))
 }
 
+// Une demande SQL : ce qu'elle affiche, puis ce que contient la base quand on la regarde avec `voir`.
+async function base({ seed, voir }, code, goals = []) {
+  const r = await run('sql', code, { seed, tests: goals.map(({ fail, src, sql, want }) => ({ fail, src, sql, want })) })
+  const sorti = said(r).filter((x) => x !== 'Fait.')
+  if (r.error || !voir) return { ...r, sorti, fin: [] }
+  const plus = await run('sql', `${code}\n;${voir}`, { seed })
+  return { ...r, sorti, fin: plus.error ? [plus.error.msg] : said(plus).slice(sorti.length) }
+}
+
 export async function prepare(job) {
   const { lang, sol } = job
   if (lang === 'term') {
@@ -45,11 +56,15 @@ export async function prepare(job) {
   if (lang === 'yaml') { const y = await import('js-yaml'); return { goals: job.goals, doc: (y.load || y.default.load)(sol) } }
   if (lang === 'docker' || lang === 'react' || lang === 'page') return { goals: job.goals }
   if (lang === 'node') {
-    const { got, r } = await serveur(sol, job.demandes)
+    const { got, r } = await serveur(sol, job.demandes, job.avant)
     return { got, err: r.error, goals: [...job.goals, ...job.demandes.map((d, i) => ({ p: job.parts?.[i], d: i, say: `${envoi(d)} répond \`${got[i]?.[0]}\`${got[i]?.[1] === undefined || muet.test(got[i]?.[1]) || got[i]?.[0] >= 500 && typeof got[i][1] === 'string' ? '' : ` avec \`${joli(got[i][1])}\``}` }))] }
   }
-  const sql = lang === 'sql', r = await run(real(lang), sql && job.voir ? `${sol};\n${job.voir}` : sol, sql ? { seed: job.seed } : { tests: [{ js: 'true' }] })
-  const goals = [...job.goals, ...(said(r).length && !job.muet ? [{ say: sql && job.voir ? 'Le tableau, à la fin, est le bon' : sql ? 'Les lignes affichées sont les bonnes' : 'Tout s’affiche comme demandé', out: true }] : [])]
+  if (lang === 'sql') {
+    const { sorti, fin, error } = await base(job, sol)
+    return { err: error, out: sorti, fin, goals: [...job.goals, ...(sorti.length ? [{ say: 'Les lignes affichées sont les bonnes', out: true }] : []), ...(fin.length ? [{ say: 'La base, à la fin, est comme demandé', fin: true }] : [])] }
+  }
+  const r = await run(real(lang), sol, { tests: [{ js: 'true' }] })
+  const goals = [...job.goals, ...(said(r).length && !job.muet ? [{ say: 'Tout s’affiche comme demandé', out: true }] : [])]
   return { goals, out: said(r), err: r.error }
 }
 
@@ -74,16 +89,15 @@ export async function grade(job, code, want) {
   }
   if (lang === 'react') return run('react', code, { tests: goals, tv: job.tv })
   if (lang === 'node') {
-    const { r, got, lines } = await serveur(code, job.demandes)
+    const { r, got, lines } = await serveur(code, job.demandes, job.avant)
     if (r.error) return end(goals.map(() => false), { lines, error: r.error })
-    const js = goals.filter((g) => g.js), more = js.length ? (await run('js', code, { tests: js })).tests : []
+    const js = goals.filter((g) => g.js), more = js.length ? (await run('js', glisse(job.avant, code), { tests: js })).tests : []
     return { ...end(goals.map((g) => (g.d !== undefined ? same(got[g.d], want.got[g.d]) : g.js ? more[js.indexOf(g)] : g.src.test(code))), { lines }), got }
   }
   if (lang === 'sql') {
-    const seed = { seed: job.seed }, r = await run('sql', code, { ...seed, tests: goals.map((g) => ({ fail: g.fail, src: g.src, sql: g.sql, want: g.want })) })
-    if (r.error) return end(goals.map(() => false), r)
-    const full = job.voir ? await run('sql', `${code};\n${job.voir}`, seed) : r
-    return end(goals.map((g, i) => (g.out ? same(said(full).map(net), want.out.map(net)) : r.tests[i])), { lines: full.lines, error: full.error })
+    const { sorti, fin, lines, error, tests } = await base(job, code, goals)
+    if (error) return end(goals.map(() => false), { lines, error })
+    return end(goals.map((g, i) => (g.out ? same(sorti.map(net), want.out.map(net)) : g.fin ? same(fin, want.fin) : tests[i])), { lines })
   }
   const r = await run(real(lang), code, { tests: goals.map((g) => (g.out ? { js: 'true' } : { js: g.js, py: g.py, ts: g.ts, tsErr: g.tsErr, src: g.src })) })
   // Un point vérifié en lançant une fonction peut afficher des lignes en plus : on relance le code seul pour ce qu'il affiche.

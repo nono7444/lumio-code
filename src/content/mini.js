@@ -34,10 +34,10 @@ function together(key, n) {
   return { title: 'Projet', ...code[ids[0]][0](clients[n % clients.length], dice(key + n)) }
 }
 function assemble(jobs, t) {
-  const lang = jobs[0].lang, goals = jobs.flatMap((j, p) => j.goals.map((g) => ({ ...g, p }))), steps = jobs.flatMap((j) => j.steps)
+  const lang = jobs[0].lang, last = jobs.length - 1, goals = jobs.flatMap((j, p) => j.goals.filter((g) => !g.une || p === last).map((g) => ({ ...g, p }))), steps = jobs.flatMap((j) => j.steps)
   const job = { lang, title: t.n, ask: `${t.q} te demande ${['', 'une chose', 'deux choses', 'trois choses'][jobs.length]}, dans le même code et dans cet ordre.`, asks: jobs.map((j) => j.ask), goals, steps }
   if (lang === 'node') return { ...job, depart: jobs[0].depart, sol: jobs[0].monte(jobs.map((j) => j.corps).join('\n\n')), demandes: jobs.flatMap((j) => j.demandes), parts: jobs.flatMap((j, p) => j.demandes.map(() => p)) }
-  if (lang === 'sql') return { ...job, seed: jobs.find((j) => j.seed)?.seed, table: jobs.find((j) => j.table)?.table, voir: jobs.map((j) => j.voir).filter(Boolean).join(';\n') || undefined, sol: jobs.map((j) => j.sol.replace(/;?\s*$/, ';')).join('\n\n') }
+  if (lang === 'sql') return { ...job, seed: jobs[0].seed, table: [...new Map(jobs.flatMap((j) => j.table).map((x) => [x.nom, x])).values()], voir: jobs.map((j) => j.voir).filter(Boolean).join(';\n') || undefined, sol: jobs.map((j) => j.sol.replace(/;?\s*$/, ';')).join('\n\n') }
   // Une ligne donnée au départ (la clé, l'adresse, un import) ne s'écrit qu'une fois.
   const start = [...new Set(jobs.flatMap((j) => (j.depart || '').split(/\n(?![\s\]})])/).map((x) => x.trimEnd()).filter(Boolean)))].join('\n'), had = new Set(), tail = (j) => (j.depart && j.sol.startsWith(j.depart) ? j.sol.slice(j.depart.length) : j.sol).trim().split('\n').filter((l) => !/^import /.test(l) || (!had.has(l) && had.add(l))).join('\n').trim()
   const sol = jobs.map(tail).join('\n\n')
