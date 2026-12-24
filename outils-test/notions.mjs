@@ -181,3 +181,57 @@ export function notionsDocker(code) {
   for (const l of code.split('\n')) { const w = l.match(/^\s*([A-Z]+)\b/)?.[1]; if (w) T.add(w === 'FROM' ? 'FROM (Docker)' : w); if (/package\*/.test(l)) T.add('package*.json'); if (/--omit/.test(l)) T.add('--omit=dev') }
   return T
 }
+// React : ce que JavaScript ne connaît pas (briques, réglages, crochets de useEffect…), en plus des mots de JavaScript.
+// `import` et `export` sont donnés dans chaque exercice : ils ne comptent pas.
+const HTML = /^(main|section|article|header|footer|div|h1|h2|h3|p|b|strong|ul|li|button|input|form|a|img|label)$/
+export function notionsReact(code) {
+  const T = notions(code), src = tsc.createSourceFile('a.tsx', code, tsc.ScriptTarget.Latest, true, tsc.ScriptKind.TSX), add = (x) => T.add(x)
+  for (const x of ['import', 'export', '']) T.delete(x)
+  // Les briques prêtes de React Native, d'Expo : tout ce qui vient d'un import et qui se pose comme une balise.
+  const pretes = new Set(); for (const m of code.matchAll(/import \{([^}]*)\} from '(react-native|expo-video)'/g)) for (const n of m[1].split(',')) pretes.add(n.trim())
+  const PRETES = /^(View|Text|Pressable|TextInput|FlatList|Image|ScrollView|ActivityIndicator|VideoView)$/
+  const tag = (n) => { const t = n.tagName.getText(); if (/\.Provider$/.test(t)) return add('.Provider'); if (/^[A-Z]/.test(t)) add(pretes.has(t) || PRETES.test(t) ? `<${t}>` : '<Brique />'); else if (t === 'style') add('<style>'); else if (!HTML.test(t)) add(`<${t}>`) }
+  const mienne = (n) => { const t = n.tagName.getText(); return /^[A-Z]/.test(t) && !pretes.has(t) && !PRETES.test(t) && !t.includes('.') }
+  const style = (o) => { for (const p of o.properties) { const k = p.name?.getText(); if (k) add('style ' + k); if (p.initializer && tsc.isObjectLiteralExpression(p.initializer)) style(p.initializer); if (p.initializer && tsc.isArrayLiteralExpression(p.initializer)) p.initializer.elements.filter(tsc.isObjectLiteralExpression).forEach(style) } }
+  const visit = (n, dansStyle) => {
+    if (tsc.isJsxOpeningElement(n) || tsc.isJsxSelfClosingElement(n)) {
+      tag(n)
+      for (const a of n.attributes.properties) {
+        if (tsc.isJsxSpreadAttribute(a)) { add('{...fiche}'); continue }
+        const k = a.name.getText(), v = a.initializer
+        if (mienne(n) && k !== 'key') { add('réglages'); if (v && tsc.isJsxExpression(v) && v.expression && /^(NumericLiteral|TrueKeyword|FalseKeyword)$/.test(K[v.expression.kind].replace('FirstLiteralToken', 'NumericLiteral'))) add('{5}') }
+        else if (n.tagName.getText().endsWith('.Provider')) {} else if (!/^(type|placeholder|href|alt|id)$/.test(k)) add(k)
+        if (k === 'style') { const s = (e) => { if (tsc.isObjectLiteralExpression(e)) style(e); else tsc.forEachChild(e, s) }; if (v) s(v) }
+      }
+    }
+    if (tsc.isJsxFragment(n)) add('<>')
+    if (tsc.isJsxExpression(n) && !tsc.isJsxAttribute(n.parent) && n.expression) {
+      let e = n.expression
+      if (tsc.isConditionalExpression(e)) add('? : dans l’écran')
+      else if (tsc.isBinaryExpression(e) && e.operatorToken.getText() === '&&') add('&& dans l’écran')
+      else if (tsc.isCallExpression(e) && /\.map$/.test(e.expression.getText())) add('.map dans l’écran')
+      else if (e.getText() === 'children') add('children')
+      else { add('{ valeur }'); if (tsc.isBinaryExpression(e)) add('calculer dans l’écran') }
+      if (tsc.isArrowFunction(e)) add('({ focused }) =>')
+    }
+    if (tsc.isFunctionDeclaration(n) && /^use[A-Z]/.test(n.name?.text || '')) { add('un outil en use…'); for (const r of n.body.statements.filter(tsc.isReturnStatement)) if (r.expression) { if (tsc.isArrayLiteralExpression(r.expression)) add('rendre [valeur, action]'); if (tsc.isObjectLiteralExpression(r.expression)) add('rendre une fiche') } }
+    if (tsc.isCallExpression(n)) {
+      const f = n.expression.getText(), [a, b] = n.arguments
+      if (/^set[A-Z]/.test(f) && a && tsc.isArrowFunction(a)) add('setN(x => x + 1)')
+      if (f === 'useState' && a && /Keyword$/.test(K[a.kind])) { if (a.kind !== K.NullKeyword) add('un état vrai ou faux') }
+      if (f === 'useState' && a && tsc.isStringLiteral(a) && a.text) add('un texte dans useState')
+      if (f === 'useState' && a && tsc.isArrayLiteralExpression(a)) add('une liste dans useState')
+      if (f === 'useEffect') { if (b && tsc.isArrayLiteralExpression(b)) add(b.elements.length ? '[n]' : '[ ] à la fin'); const r = a?.body && tsc.isBlock(a.body) && a.body.statements.find((s) => tsc.isReturnStatement(s)); if (r) add('le nettoyage') }
+      if (f === 'useVideoPlayer') { add('useVideoPlayer'); if (b) add('préparer le lecteur') }
+      if (/^SecureStore\./.test(f)) add(f)
+      if (/\.(focus|play|pause)$/.test(f)) add('.' + f.split('.').pop())
+    }
+    if (tsc.isPropertyAccessExpression(n) && n.name.text === 'currentTime') add('.currentTime')
+    if (tsc.isPropertyAccessExpression(n) && n.getText() === 'Platform.isTV') add('Platform.isTV')
+    if (tsc.isPropertyAssignment(n) && n.name.getText() === 'method') add('method')
+    if (tsc.isPropertyAssignment(n) && n.name.getText() === 'headers' && n.initializer.getText().includes('Bearer')) {}
+    tsc.forEachChild(n, visit)
+  }
+  visit(src)
+  return T
+}

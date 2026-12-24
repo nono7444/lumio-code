@@ -7,7 +7,7 @@ import term from './term/index.js'
 import node from './node/index.js'
 import data from './data/index.js'
 import api from './api/index.js'
-import react from './react.js'
+import react from './react/index.js'
 import app from './app.js'
 
 const D = 'Débutant', N = 'Intermédiaire', A = 'Avancé', X = 'Expert', P = 'Projet final'
@@ -22,7 +22,7 @@ export const courses = [
   { id: 'node', cap: 1, name: 'Node et Express', short: 'NODE', color: '#a5d86a', use: 'Écrire le serveur Lumio', lang: 'js', chapters: node },
   { id: 'data', cap: 1, name: 'SQL et Docker', short: 'DATA', color: '#e3a6f0', use: 'Garder tes données et faire tourner ta stack', lang: 'sql', chapters: data },
   { id: 'api', cap: 1, name: 'API Jellyfin et AllDebrid', short: 'API', color: '#ff9fb3', use: 'Lire ta bibliothèque, lancer un film, faire une demande', lang: 'js', chapters: api },
-  { id: 'react', cap: 1, name: 'React', short: 'REACT', color: '#7fe0ef', use: 'Construire des écrans en morceaux', lang: 'react', chapters: build(react, [['Composants et état', D], ['Listes et données', N], ['Organiser une appli', A], ['Vidéothèque', P]]) },
+  { id: 'react', cap: 1, name: 'React', short: 'REACT', color: '#7fe0ef', use: 'Construire des écrans en morceaux', lang: 'react', chapters: react },
   { id: 'app', cap: 1, name: 'Appli mobile et TV', short: 'APPLI', color: '#ffb45e', use: 'Ton Lumio sur iPhone, Android et télé', lang: 'react', chapters: build(app, [['React Native', D], ['Parler à ton serveur', N], ['Lecteur et télé', A], ['Ton Lumio', P]]) },
 ]
 export const upcoming = [['Kotlin', 'Modifier Lumio TV'], ['Swift', 'Une version 100 % iPhone']]

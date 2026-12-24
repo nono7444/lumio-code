@@ -4,7 +4,7 @@
 import { courses, lessonsOf } from '../src/content/index.js'
 import { pool, findStep, extras, more, AVANT } from '../src/content/drills.js'
 import { readFileSync, writeFileSync } from 'fs'
-import { notions, notionsPy, notionsSh, notionsYaml, notionsSql, notionsDocker } from './notions.mjs'
+import { notions, notionsPy, notionsSh, notionsYaml, notionsSql, notionsDocker, notionsReact } from './notions.mjs'
 
 // Ce qu'une nouveauté annoncée recouvre, quand ce n'est pas le mot lui-même.
 const COUVRE = {
@@ -80,16 +80,24 @@ const MEME = { __proto__: null,
 }
 // Les nouveautés du cours API qui sont des idées ou des adresses, pas des mots de JavaScript.
 const IDEES = new Set(['API', 'requête', 'réponse', 'client', 'serveur', 'la machine et la porte', 'la route', '?', '&', 'JSON', 'Items', 'GET', 'POST', '200', '404 et 500', 'r.status', 'personne ne répond', 'la clé', '{ headers }', 'recursive=true', '{itemId}', 'une fonction pour demander', 'l’appareil', 'le jeton de Jellyfin', 'body', '/Users/AuthenticateByName', 'AccessToken', '( )', 'includeItemTypes', 'sortBy', 'les ticks', 'UserData', '/Images/Primary', 'startIndex', 'PlaybackInfo', 'TranscodingUrl', '/Sessions', 'PlayNow', '/Sessions/Playing', '/Progress', 'X-Api-Key', '/movie', '/rootfolder', '/qualityprofile', '/queue', 'le pourcentage', '/movie/lookup', 'monitored', 'Sonarr', '/calendar', '/indexer', '/search', '1e9', 'trop de demandes', 'plusieurs conditions dans .filter', 'Torznab', 'tracker', 'seeder', 'info_hash', 'le bencode', 's’annoncer', 'complete', 'Archive.org', 'une fiche vide', '/advancedsearch.php', 'fl[]', 'btih', 'magnet', 'tracker privé', 'le ratio', '/torrents/filter', 'attributes', 'passkey', '/v4/user', 'd.status', 'les dates en secondes', 'un formulaire', '/v4.1/magnet/status', 'statusCode', 'attendre un peu', 'une fonction qui s’appelle elle-même', '/v4/magnet/files', '/v4/link/unlock', 'une erreur avec un code'])
+// React et l'appli : ce que recouvre chaque nouveauté annoncée. Une liste vide est une idée, sans mot à elle.
+const REACT = { __proto__: null,
+  'un composant': [], '<Carte />': ['<Brique />'], 'une seule boîte': [], 'les réglages': ['réglages'], '{5} en réglage': ['{5}'], '<style> dans React': ['<style>'],
+  'donner la fonction, pas l’appeler': [], 'key': ['key'], 'onChange': ['onChange', '.target', '.value'], 'calculer avant le return': [], 'une nouvelle liste': ['une liste dans useState'], 'enlever avec .filter': [],
+  '[ ] : une seule fois': ['[ ] à la fin'], '[n] : à chaque changement': ['[n]'], '.json( )': ['.json'], 'r.ok': ['.ok'], 'un return avant l’autre': [], 'oublier une vieille réponse': [], fetch: ['fetch', '{ titre }'],
+  useRef: ['useRef', 'ref', '.focus'], 'toujours dans le même ordre': [], 'demander dans un hook': [], 'recharger avec un compteur': [],
+  createContext: ['createContext', '.Provider'], 'l’état dans le parent': [], 'une action en réglage': [], 'un état pour l’écran ouvert': [], 'null pour revenir': [], preventDefault: ['.preventDefault'], 'method: "POST"': ['method'], 'JSON.stringify': ['JSON.stringify'], 'une fonction api( )': [],
+}
 const texte = (s) => [s.code, Array.isArray(s.avant) ? s.avant[0] : s.avant, s.start, [].concat(s.sol ?? []).join('\n'), s.lines?.join('\n')].filter((x) => typeof x === 'string' && x)
 const plein = (s) => (s.t === 'fill' ? { ...s, code: s.a.reduce((c, a) => c.replace('___', () => a), s.code) } : s)
 // Les lignes qui préparent le serveur sont données partout : elles ne comptent pas dans les exercices.
-const lire = (code, lang, s) => (s?.t !== 'info' && code.includes('app.use(express.json())\n') ? lire(code.replace('app.use(express.json())\n', ''), lang, s) : lang === 'sh' ? notionsSh(code) : lang === 'yaml' ? notionsYaml(code) : lang === 'sql' ? notionsSql(code) : lang === 'docker' ? notionsDocker(code) : lang === 'py' ? notionsPy(code, typeof s?.sol === 'string' ? s.sol : '') : lang === 'html' ? notions([...code.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).join('\n')) : notions(code, lang, typeof s?.sol === 'string' ? s.sol : ''))
+const lire = (code, lang, s) => (s?.t !== 'info' && code.includes('app.use(express.json())\n') ? lire(code.replace('app.use(express.json())\n', ''), lang, s) : lang === 'sh' ? notionsSh(code) : lang === 'yaml' ? notionsYaml(code) : lang === 'sql' ? notionsSql(code) : lang === 'docker' ? notionsDocker(code) : lang === 'react' ? notionsReact(code) : lang === 'py' ? notionsPy(code, typeof s?.sol === 'string' ? s.sol : '') : lang === 'html' ? notions([...code.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).join('\n')) : notions(code, lang, typeof s?.sol === 'string' ? s.sol : ''))
 // --nettoyer : retire de drills2.json les exercices fabriqués qui se servent d'un mot pas encore vu.
 const sus = {}, jeter = new Set()
 for (const c of courses.filter((c) => c.id !== 'html' && c.chapters[0].lessons[0].neuf)) {
   const seen = sus[c.id] = new Set(c.id === 'data' ? [...sus.node, ...sus.term].filter((x) => !/^docker/.test(x)) : AVANT[c.id] ? sus[AVANT[c.id]] : []), only = !process.argv[2] || c.id === process.argv[2], from = bad
   for (const l of lessonsOf(c)) {
-    const couvre = (n) => ((c.lang === 'py' && /^\.(append|replace)$/.test(n)) || (c.lang === 'sh' && n === '|') ? [n] : c.id === 'api' && IDEES.has(n) ? [] : c.id === 'api' && /^(fetch|\.append)$/.test(n) ? [n] : MEME[n] || [n]), tell = (...x) => only && say(...x), fresh = new Set(l.neuf.flatMap(couvre)), shown = new Set()
+    const couvre = (n) => c.lang === 'react' && REACT[n] ? REACT[n] : ((c.lang === 'py' && /^\.(append|replace)$/.test(n)) || (c.lang === 'sh' && n === '|') ? [n] : c.id === 'api' && IDEES.has(n) ? [] : c.id === 'api' && /^(fetch|\.append)$/.test(n) ? [n] : MEME[n] || [n]), tell = (...x) => only && say(...x), fresh = new Set(l.neuf.flatMap(couvre)), shown = new Set()
     if (l.neuf.length > 2) tell(l.id, 'plus de deux nouveautés')
     if (l.steps.filter((s) => s.t === 'info').length < l.neuf.length) tell(l.id, 'une nouveauté sans explication')
     let k = -1; const taught = new Set(seen)
