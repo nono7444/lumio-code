@@ -177,7 +177,7 @@ export function notionsYaml(code) {
   for (const l of code.split('\n')) {
     if (/^\s*-\s/.test(l)) T.add('la liste -')
     const k = l.match(/^\s*(?:-\s+)?([\w.-]+):(?:\s|$)/); if (!k) continue
-    T.add('clé: valeur'); if (/^(on|jobs|runs-on|steps|run|uses|services|image|ports|volumes|restart|environment|env_file|depends_on|build|command|devices|networks|container_name)$/.test(k[1])) T.add(k[1] + ':')
+    T.add('clé: valeur'); if (/^(on|jobs|runs-on|steps|run|uses|services|image|ports|volumes|restart|environment|env_file|depends_on|build|command|healthcheck|test|interval|retries|devices|networks|container_name)$/.test(k[1])) T.add(k[1] + ':')
   }
   return T
 }
@@ -185,9 +185,11 @@ export function notionsYaml(code) {
 export function notionsSql(code) {
   const T = new Set(), c = code.replace(/'[^'\n]*'/g, () => (T.add("'texte'"), '_t_')), has = (re, n) => re.test(c) && T.add(n)
   for (const w of ['SELECT', 'FROM', 'WHERE', 'ORDER BY', 'DESC', 'LIMIT', 'AND', 'OR', 'BETWEEN', 'LIKE', 'INSERT INTO', 'VALUES', 'UPDATE', 'SET', 'DELETE FROM', 'AS', 'GROUP BY', 'HAVING', 'DISTINCT', 'ON', 'LEFT JOIN', 'IS NULL', 'CREATE TABLE', 'NOT NULL', 'DEFAULT', 'PRIMARY KEY', 'UNIQUE', 'REFERENCES', 'CHECK', 'IN', 'ALTER TABLE', 'BEGIN', 'COMMIT', 'CREATE INDEX']) has(new RegExp(`\\b${w}\\b`), w)
+  for (const [w, re] of [['WITH', /\bWITH\b/], ['CASE WHEN', /\bCASE\b/], ['EXPLAIN QUERY PLAN', /EXPLAIN/], ['PARTITION BY', /PARTITION BY/], ['rank( ) OVER', /\brank\(\)/], ['date( )', /\bdate\(/], ['strftime( )', /strftime/], ['ON DELETE CASCADE', /CASCADE/], ['VACUUM INTO', /VACUUM/], ['ATTACH', /ATTACH/], ['PRAGMA', /PRAGMA/], ['IF NOT EXISTS', /IF NOT EXISTS/]]) has(re, w)
+  if (/\bIN\s*\(\s*SELECT/.test(c)) T.add('IN ( SELECT … )'); else if (/\(\s*SELECT/.test(c.replace(/AS\s*\(\s*SELECT/g, ''))) T.add('( SELECT … )')
   has(/(?<!LEFT )\bJOIN\b/, 'JOIN'); has(/SELECT\s+\*/, 'SELECT *'); has(/[<>]/, '> et <'); has(/(?<![<>])=/, '='); has(/\b(TEXT|INTEGER|REAL)\b/, 'TEXT, INTEGER')
   for (const m of c.matchAll(/\b(count|sum|avg|round|max|min)\s*\(/g)) T.add(m[1] === 'min' ? 'max( )' : m[1] + '( )')
-  has(/count\((?!\*|DISTINCT)/, 'count(d.id)'); has(/\b[a-z]\w*\.[a-z]/, 'tableau.colonne'); has(/\b(FROM|JOIN)\s+\w+\s+[a-z]\b/, 'un petit nom'); has(/(UNIQUE|PRIMARY KEY)\s*\([^)]*,/, 'UNIQUE (a, b)')
+  has(/count\((?!\*|DISTINCT)/, 'count(d.id)'); has(/\b[a-z]\w*\.[a-z]/, 'tableau.colonne'); has(/\b(FROM|JOIN)\s+\w+\s+[a-z]\b/, 'un petit nom'); has(/UNIQUE\s*\([^)]*,/, 'UNIQUE (a, b)'); has(/PRIMARY KEY\s*\([^)]*,/, 'PRIMARY KEY (a, b)')
   return T
 }
 export function notionsDocker(code) {
