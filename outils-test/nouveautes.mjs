@@ -13,22 +13,28 @@ const COUVRE = {
   '--nom': ['--nom', ':root'], '#nom en CSS': ['#nom'], 'la plus précise gagne': [], '@keyframes': ['@keyframes', 'from', 'to'], animation: ['animation'],
   'scale()': ['transform', 'scale()'], 'rotate()': ['rotate()', 'deg'], transition: ['transition', 's'], 'container-type': ['container-type'], 'font-size': ['font-size', 'px'],
   '<html lang>': ['<html>', 'lang'], '<meta charset>': ['<meta>', 'charset'], '<meta viewport>': ['name', 'content'], '<link>': ['<link>', 'rel'],
+  '%': ['%'], 'margin: auto': ['auto'], 'margin-top et margin-bottom': ['margin-top', 'margin-bottom'], 'text-wrap': ['text-wrap', 'balance'], 'object-fit': ['object-fit', 'cover'], overflow: ['overflow', 'hidden', 'auto'], 'url()': ['url()', 'background-image', 'background-size', 'cover'], '@font-face': ['@font-face', 'font-family', 'src', 'url()'], 'position: absolute': ['position', 'absolute'], 'top et right': ['top', 'right'], 'position: relative': ['relative'], 'left et bottom': ['left', 'bottom'], 'position: sticky': ['sticky'], 'position: fixed': ['fixed'], 'flex-wrap': ['flex-wrap', 'wrap'], 'grid-column': ['grid-column', 'span'],
+  '<select>': ['<select>', '<option>'], 'type="radio"': ['type="radio"', 'name'], '<svg>': ['<svg>', '<path>', 'viewBox', 'd', 'fill', 'width', 'height'], '<table>': ['<table>'], '::before': ['::before', 'content'], 'backdrop-filter': ['backdrop-filter', 'blur()'], 'le contraste': [], 'l’inspecteur': [], 'mettre en ligne': [], 'animation-timeline': ['animation-timeline', 'view()'],
   '<input>': ['<input>', 'type', 'type="text"'], 'prefers-reduced-motion': ['prefers-reduced-motion'], 'justify-content': ['justify-content', 'space-between'], border: ['border', 'solid'], 'min-height': ['min-height'],
 }
 // Tous les mots d'un bout de code HTML et CSS. Une balise, un attribut, un réglage, une condition, une fonction, une unité.
-const PROPS = /(?<![\w-])(color|background|padding|margin|border-radius|border|font-size|display|gap|justify-content|align-items|flex-direction|grid-template-columns|aspect-ratio|min-height|min-width|max-width|opacity|transform|transition|animation|container-type|prefers-reduced-motion|[a-z]+(?:-[a-z]+)+|width|height|position|inset|top|left|bottom|right|overflow|content|cursor)\s*(?=:(?!hover|active|checked|has|not))/g
+const PROPS = /(?<![\w-])(color|background|padding|margin|border-radius|border|font-size|display|gap|justify-content|align-items|flex-direction|grid-template-columns|aspect-ratio|min-height|min-width|max-width|opacity|transform|transition|animation|container-type|prefers-reduced-motion|[a-z]+(?:-[a-z]+)+|width|height|position|inset|top|left|bottom|right|overflow|content|cursor|outline)\s*(?=:(?!hover|active|checked|has|not))/g
 export function tokens(code) {
   const T = new Set(), css = [...code.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n') || (/^\s*</.test(code) ? '' : code), html = code.replace(/<style>[\s\S]*?<\/style>/g, (m) => (T.add('<style>'), ''))
   if (/<!doctype html>/.test(html)) T.add('<!doctype html>'); if (/<!--/.test(html)) T.add('<!-- -->')
-  if (html !== css) for (const m of html.matchAll(/<([a-z]\w*)([^>]*)>/g)) { if (m[1] !== 'fin') T.add(`<${m[1]}>`); for (const a of m[2].matchAll(/([\w-]+)="([^"]*)"/g)) { T.add(a[1]); if (a[1] === 'type') T.add(`type="${a[2]}"`) } }
+  if (html !== css) for (const m of html.matchAll(/<([a-z]\w*)([^>]*)>/g)) { if (m[1] !== 'fin') T.add(`<${m[1]}>`); for (const a of m[2].matchAll(/([\w-]+)="([^"]*)"/g)) { T.add(a[1]); if (a[1] === 'type') T.add(`type="${a[2]}"`) } for (const m of html.matchAll(/<[a-z]\w*[^>]*\s(required|controls|popover)(?=[\s>])/g)) T.add(m[1]) }
   if (css) {
     if (/[{}]/.test(css)) T.add('{ }')
     for (const m of css.matchAll(PROPS)) T.add(m[1])
     for (const m of css.matchAll(/@[\w-]+/g)) T.add(m[0])
-    for (const m of css.matchAll(/:(hover|active|checked|has|not|root)\b/g)) T.add(/has|not/.test(m[1]) ? `:${m[1]}()` : ':' + m[1])
+    for (const m of css.matchAll(/:(hover|active|checked|has|not|root|focus-visible|user-invalid|first-child|nth-child|popover-open)\b/g)) T.add(/has|not|nth/.test(m[1]) ? `:${m[1]}()` : ':' + m[1])
     for (const m of css.matchAll(/([a-z][\w-]*)\(/g)) if (!/^(has|not)$/.test(m[1])) T.add(m[1] + '()')
-    for (const m of css.matchAll(/(?<![\w#-])-?[\d.]+(px|fr|vw|vh|deg|s|%|em|rem)\b/g)) T.add(m[1])
+    for (const m of css.matchAll(/(?<![\w#-])-?[\d.]+(px|fr|vw|vh|deg|s|em|rem)\b/g)) T.add(m[1])
+    if (/\d%/.test(css)) T.add('%')
     for (const m of css.matchAll(/\b(flex|grid|none|block|infinite|auto-fit|space-between|solid)(?=[\s;,)}])(?!-)/g)) T.add(m[1])
+    for (const m of css.matchAll(/::(before|after)/g)) T.add('::' + m[1])
+    for (const m of css.matchAll(/:\s*([^;{}]+)/g)) for (const w of m[1].matchAll(/(?<![\w-])(relative|absolute|sticky|fixed|auto|wrap|cover|hidden|border-box|balance|span)(?![\w-])/g)) T.add(w[1])
+    if (/(?<![\w-])flex:\s*\d/.test(css)) T.add('flex: 1'); if (/(^|[\s}])\*\s*\{/.test(css)) T.add('*')
     if (/(^|[\s},])\.[a-z]/.test(css)) T.add('.nom'); if (/(^|[\s},])#[a-z][\w-]*\s*[{:]/.test(css)) T.add('#nom'); if (/&/.test(css)) T.add('&'); if (/--[a-z]/.test(css)) T.add('--nom')
     for (const m of css.matchAll(/(^|[\s},])(body|from|to)\s*\{/g)) T.add(m[2] === 'body' ? 'sel body' : m[2])
   }

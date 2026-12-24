@@ -18,26 +18,28 @@ export const page = (x) => (typeof x === 'string' ? x : `<style>\n${show(tree(x[
 // Le contenu d'un fichier style.css.
 export const feuille = (css) => show(tree(css), 0)
 
-const NOM = { color: 'Couleur du texte', background: 'Couleur du fond', 'font-size': 'Taille du texte', padding: 'Vide à l’intérieur', margin: 'Vide autour', 'border-radius': 'Coins arrondis', border: 'Trait autour', display: 'Rangement', gap: 'Place entre les choses', 'justify-content': 'Place sur la ligne', 'align-items': 'Place en hauteur', 'flex-direction': 'Sens du rangement', 'grid-template-columns': 'Colonnes', 'aspect-ratio': 'Forme', 'min-height': 'Hauteur minimum', opacity: 'Transparence', transform: 'Mouvement', transition: 'Douceur', animation: 'Animation', 'container-type': 'Boîte mesurée' }
+const NOM = { color: 'Couleur du texte', background: 'Couleur du fond', 'font-size': 'Taille du texte', padding: 'Vide à l’intérieur', margin: 'Vide autour', 'border-radius': 'Coins arrondis', border: 'Trait autour', display: 'Rangement', gap: 'Place entre les choses', 'justify-content': 'Place sur la ligne', 'align-items': 'Place en hauteur', 'flex-direction': 'Sens du rangement', 'grid-template-columns': 'Colonnes', 'aspect-ratio': 'Forme', 'min-height': 'Hauteur minimum', opacity: 'Transparence', transform: 'Mouvement', transition: 'Douceur', animation: 'Animation', 'container-type': 'Boîte mesurée', 'font-family': 'Police', 'font-weight': 'Épaisseur des lettres', 'line-height': 'Espace entre les lignes', 'letter-spacing': 'Espace entre les lettres', 'text-align': 'Alignement du texte', 'text-wrap': 'Coupe des lignes', width: 'Largeur', height: 'Hauteur', 'max-width': 'Largeur maximum', 'box-sizing': 'Façon de mesurer', 'margin-top': 'Vide au-dessus', 'margin-bottom': 'Vide en dessous', 'padding-left': 'Vide à gauche, à l’intérieur', overflow: 'Ce qui dépasse', 'box-shadow': 'Ombre', 'background-image': 'Photo de fond', 'background-size': 'Taille de la photo de fond', 'object-fit': 'Cadrage de l’image', position: 'Placement', top: 'Distance du haut', right: 'Distance de la droite', bottom: 'Distance du bas', left: 'Distance de la gauche', inset: 'Distance des quatre bords', 'z-index': 'Étage', 'flex-wrap': 'Retour à la ligne', flex: 'Part de la place libre', 'grid-column': 'Cases en largeur', 'grid-row': 'Cases en hauteur', outline: 'Contour', content: 'Texte ajouté', 'color-scheme': 'Mode clair ou sombre', 'backdrop-filter': 'Effet de verre' }
 const flat = (s) => s.toLowerCase().replace(/[’‘`]/g, "'").replace(/[\s\u00a0]+/g, ' ').replace(/[.!… ]+$/, '').trim()
 const tight = (s) => s.replace(/\s+/g, '').replace(/;}/g, '}')
 // Même valeur, même si elle est écrite autrement : white et #fff, repeat(2, 1fr) et 1fr 1fr.
 function value(p, v) {
+  // `clair | sombre`, polices, ombres : le navigateur range la valeur à sa façon, la même pour les deux.
   const el = document.createElement('i').style
   el.setProperty(p, v); v = (el.getPropertyValue(p) || v).replace(/repeat\((\d+), ?([^()]+)\)/g, (_, n, x) => Array(+n).fill(x).join(' ')).replace(/^1 \/ 1$/, '1').replace(/^flex-(start|end)$/, '$1')
   if (/^(color|background)$/.test(p) && !v.includes('(--')) { const c = document.createElement('canvas').getContext('2d'); c.fillStyle = '#010203'; c.fillStyle = v; if (c.fillStyle !== '#010203') v = c.fillStyle }
   return tight(v)
 }
-const rules = (kids, at) => kids.flatMap((k) => (k.p ? [] : /^@(media|container)/.test(k.sel) ? rules(k.kids, k.sel) : k.sel[0] === '@' ? [{ frames: k }] : [...k.kids.filter((d) => d.p).map((d) => ({ at, sel: k.sel, ...d })), ...k.kids.filter((d) => d.sel).map((d) => ({ inner: d, sel: k.sel }))]))
+const rules = (kids, at) => kids.flatMap((k) => (k.p ? [] : /^@(media|container|layer|starting-style)/.test(k.sel) ? rules(k.kids, k.sel) : /^@(font-face|view-transition)/.test(k.sel) ? k.kids.map((d) => ({ bloc: k.sel, ...d })) : k.sel[0] === '@' ? [{ frames: k }] : [...k.kids.filter((d) => d.p).map((d) => ({ at, sel: k.sel, ...d })), ...k.kids.filter((d) => d.sel).map((d) => ({ inner: d, sel: k.sel }))]))
 const id = (r) => JSON.stringify(r)
 function cssTests(start, sol, free) {
   const had = new Set(rules(tree(start)).map(id)), todo = rules(tree(sol)).filter((r) => !had.has(id(r))), many = new Set(todo.map((r) => r.sel)).size > 1, ats = [...new Set(todo.map((r) => r.at).filter(Boolean))]
   return [...ats.map((at) => ({ say: `La condition \`${at}\``, dom: (c) => tight(c.css).includes(tight(at)) })), ...todo.flatMap((r) => {
+    if (r.bloc) return [{ say: `\`${r.p}: ${r.v}\`, dans \`${r.bloc}\``, dom: (c) => { const q = (x) => tight(x).replace(/'/g, '"'), t = q(c.css), i = t.indexOf(r.bloc + '{'); return i >= 0 && t.slice(i + r.bloc.length + 1).split('}')[0].split(';').includes(q(`${r.p}:${r.v}`)) } }]
     if (r.frames) return [{ say: `Les étapes de \`${r.frames.sel}\``, dom: (c) => { const t = tight(c.css), i = t.indexOf(tight(r.frames.sel) + '{'); return i >= 0 && r.frames.kids.every((k) => k.kids.every((d) => t.slice(i).split('}}')[0].concat('}').replace(/0%\{/, 'from{').replace(/100%\{/, 'to{').includes(tight(`${k.sel}{${d.p}:${d.v}}`)))) } }]
     if (r.inner) return r.inner.kids.map((d) => ({ say: `Rangé dans \`${r.sel}\` : \`${r.inner.sel}\` avec \`${d.p}: ${d.v}\``, dom: (c) => { const t = tight(c.css), i = t.indexOf(tight(r.sel) + '{'); return i >= 0 && t.slice(i).replace(/background-color/g, 'background').includes(tight(`${r.inner.sel}{${d.p}:${d.v}}`)) } }))
     const any = free.includes(r.p), name = r.p.startsWith('--') ? `Le nom \`${r.p}\`` : NOM[r.p] || `\`${r.p}\``
     return [{ say: `${name} : ${any ? 'à toi de choisir' : r.v}${many || r.at ? `, pour \`${r.sel}\`` : ''}${r.at ? ', dans la condition' : ''}`, dom: (c) => {
-      const get = (p) => (r.at ? c.media(new RegExp(r.at.match(/\d+px/)?.[0] ? '\\b' + r.at.match(/\d+px/)[0] : 'reduce'), r.sel, p) : c.top(r.sel, p)), v = get(r.p) || (r.p === 'background' ? get('background-color') : '')
+      const get = (p) => (r.at ? c.media(new RegExp(/^@(layer|starting)/.test(r.at) ? r.at.replace(/^@/, '') : r.at.match(/\d+px/)?.[0] ? '\\b' + r.at.match(/\d+px/)[0] : 'reduce'), r.sel, p) : c.top(r.sel, p)), v = get(r.p) || (r.p === 'background' ? get('background-color') : '')
       return any ? !!v : !!v && value(r.p, v) === value(r.p, r.v)
     } }]
   })]

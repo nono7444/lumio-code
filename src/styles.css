@@ -112,6 +112,7 @@ nav button{flex:1;min-height:52px;display:flex;flex-direction:column;align-items
 .navi{background:var(--panel);border-radius:14px;overflow:hidden}.navi .preview{border-radius:0;height:150px}.ong{padding:8px 10px 0}.ong span{display:block;width:max-content;max-width:78%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#fff;color:#1b1c1f;font-size:15px;font-weight:600;padding:6px 16px;border-radius:10px 10px 0 0}
 .navi dl{display:grid;gap:4px;padding:10px 14px}.navi dl div{display:flex;justify-content:space-between;gap:12px;font-size:15px}.navi dt{color:var(--dim)}.navi dd{font-weight:700;color:var(--no);text-align:right}.navi .ok dd{color:var(--ok)}
 .navi.tel{width:236px;justify-self:center;margin:0 auto;padding:12px 8px;border-radius:26px;background:#0a0a0b;border:1px solid var(--line)}.navi.tel .preview{height:270px;border-radius:16px}.avap .navi.tel .preview{height:230px}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px}.modes p{font-size:15px;text-align:center;color:var(--dim);margin-top:4px}
 .fichier{display:grid;gap:6px}.nomf{font:600 15px var(--mono);color:var(--c)}
 .avap{display:grid;gap:8px}.avap .preview{height:150px;min-height:0}.avap h2{font-size:17px}.avap h2:nth-of-type(2){margin-top:8px}
 

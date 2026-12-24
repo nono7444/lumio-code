@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useMemo } from 'react'
 import { BatteryFull, Flame, Zap, ArrowLeft, ArrowRight, Undo2 } from 'lucide-react'
 import { useStore, streakNow, MAX, sound } from '../store.js'
-import { pageOf, lirePage } from '../run/html.js'
+import { pageOf, lirePage, lirePolice, veutPolice } from '../run/html.js'
 import { typeTerm } from '../run/term.js'
 import { HOME } from '../run/shell.js'
 import { ChevronUp, ChevronDown } from 'lucide-react'
@@ -134,16 +134,20 @@ function Cadre({ html, cadre, children }) {
   return <div className={`navi ${cadre}`}>{cadre !== 'tel' && <p className="ong"><span>{p.title || 'page.html'}</span></p>}{children}
     {faits.length > 0 && <dl>{faits.map(([k, v, ok]) => <div key={k} className={ok ? 'ok' : ''}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}</div>
 }
-export function Preview({ html, css, js, tall, onLog, cadre, fichiers }) {
+// La même page, sur un téléphone en mode clair puis en mode sombre.
+const Modes = ({ html }) => <div className="modes">{[['clair', 'Mode clair'], ['sombre', 'Mode sombre']].map(([c, t]) => <div key={c}><Preview html={html} cadre={c} /><p>{t}</p></div>)}</div>
+export function Preview(p) { return p.cadre === 'modes' ? <Modes html={p.html} /> : <Page {...p} /> }
+function Page({ html, css, js, tall, onLog, cadre, fichiers }) {
   const [doc, setDoc] = useState(() => pageOf({ html, css, js, cadre, fichiers })), f = useRef(null)
   useEffect(() => { const t = setTimeout(() => setDoc(pageOf({ html, css, js, cadre, fichiers })), 350); return () => clearTimeout(t) }, [html, css, js, cadre, fichiers])
+  useEffect(() => { let on = true; if (veutPolice(html || '')) lirePolice().then(() => on && setDoc(pageOf({ html, css, js, cadre, fichiers }))).catch(() => {}); return () => { on = false } }, [html])
   useEffect(() => {
     if (!onLog) return
     const h = (e) => { if (e.source === f.current?.contentWindow && e.data?.lumio) onLog(e.data) }
     addEventListener('message', h); return () => removeEventListener('message', h)
   }, [onLog])
-  const vue = <iframe ref={f} className={`preview ${tall ? 'tall' : ''}`} title="Aperçu de la page" sandbox="allow-scripts" srcDoc={doc} />
-  return cadre ? <Cadre html={html} cadre={cadre}>{vue}</Cadre> : vue
+  const vue = <iframe ref={f} className={`preview ${tall ? 'tall' : ''}`} title="Aperçu de la page" sandbox="allow-scripts allow-forms" srcDoc={doc} />
+  return cadre && !/clair|sombre/.test(cadre) ? <Cadre html={html} cadre={cadre}>{vue}</Cadre> : vue
 }
 // Écran React ou React Native, avec une télécommande pour la télé.
 export function ReactPreview({ code, tv, tall }) {
