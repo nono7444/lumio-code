@@ -3,12 +3,12 @@ import { Play, Lightbulb, Check, Zap, Pause, RotateCcw } from 'lucide-react'
 import { useStore, set, get, loseCell, win, refill, sound, MAX, keepPause, dropPause } from '../store.js'
 import { lessonsOf, findLesson } from '../content/index.js'
 import { findStep, lessonPlan, series } from '../content/drills.js'
-import { hasMini } from '../content/mini.js'
 import { Diploma } from './Profile.jsx'
 import { Cap, Luci, Battery, Editor, Output, Preview, ReactPreview, TermBox, Sheet, paint, DESK, MOD } from '../ui/kit.jsx'
 import { Say, SayRich, Helpers, Asker, LineCode, Course } from '../ui/words.jsx'
 import { run } from '../run/index.js'
 import { openTerm, typeTerm, gradeTerm } from '../run/term.js'
+import { hasMini } from '../content/mini.js'
 
 const mix = (a, seed) => { const o = a.map((v, i) => [v, i]); let h = seed * 9301 + 49297; for (let i = o.length - 1; i > 0; i--) { h = (h * 9301 + 49297) % 233280; const j = Math.floor(h / 233280 * (i + 1));[o[i], o[j]] = [o[j], o[i]] } return o }
 const notSame = (a, seed) => { let r = mix(a, seed), k = 1; while (r.every(([, i], n) => i === n) && k < 9) r = mix(a, seed + k++); return r }
