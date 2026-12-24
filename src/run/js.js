@@ -5,8 +5,11 @@ import { makeNet } from './net.js'
 import { makeExpress } from './express.js'
 // Ajouté seulement quand le code parle à un serveur ou utilise Express.
 const NODE = () => `const __net=(${makeNet.toString()})();self.fetch=__net.fetch;const __calls=__net.calls,__down=__net.setDown;const __ex=(${makeExpress.toString()})();const __req=__ex.request;self.process={env:{TRACKER_KEY:'cle-tracker',JELLYFIN_URL:'http://jellyfin:8096',JELLYFIN_KEY:'cle-jellyfin',RADARR_KEY:'cle-radarr',SONARR_KEY:'cle-sonarr',PROWLARR_KEY:'cle-prowlarr',ALLDEBRID_KEY:'cle-alldebrid',PORT:'3456'}};`
-const LOCAL = { express: '{default:__ex.express,Router:__ex.express.Router}' }
-const NEEDS = /['"]express['"]|jellyfin|radarr|sonarr|prowlarr|alldebrid|lumio:3456|tracker[:.]|archive\.org|process\.env|__req|__calls/i
+// Les outils de test de Node, en plus petit : chaque test affiche s'il passe. Le stockage du navigateur n'existe pas dans un Worker.
+const TEST = `const __pareil=(a,b)=>JSON.stringify(a)===JSON.stringify(b)&&typeof a===typeof b;const __rate=(m)=>{throw Object.assign(new Error(m),{name:'AssertionError'})};const __assert=Object.assign((v,m)=>{v||__rate(m||'attendu : vrai')},{ok:(v,m)=>{v||__rate(m||'attendu : vrai')},equal:(a,b,m)=>{Object.is(a,b)||__rate(m||'reçu '+__f(a)+', attendu '+__f(b))},deepEqual:(a,b,m)=>{__pareil(a,b)||__rate(m||'reçu '+__f(a)+', attendu '+__f(b))},throws:(f)=>{let e;try{f()}catch(x){e=x}e||__rate('aucune erreur')}});const __test=(n,f)=>{const ok=()=>console.log('✔ '+n),non=(e)=>console.log('✖ '+n+' : '+e.message);try{const r=f();return r?.then?r.then(ok,non):ok()}catch(e){non(e)}};`
+const GARDE = `self.localStorage=(()=>{const m=new Map();return{setItem:(k,v)=>{m.set(String(k),String(v))},getItem:(k)=>m.has(String(k))?m.get(String(k)):null,removeItem:(k)=>{m.delete(String(k))},clear:()=>m.clear()}})();`
+const LOCAL = { express: '{default:__ex.express,Router:__ex.express.Router}', 'node:test': '{default:__test,test:__test}', 'node:assert': '{default:__assert}', 'node:assert/strict': '{default:__assert}' }
+const NEEDS = /['"]express['"]|jellyfin|radarr|sonarr|prowlarr|alldebrid|lumio:3456|api\.test|tracker[:.]|archive\.org|process\.env|__req|__calls/i
 const CDN = 'https://cdn.jsdelivr.net/npm/'
 
 export const FR_ERRORS = [
@@ -52,14 +55,23 @@ export function rewriteImports(code) {
   return { code: out, pkgs }
 }
 
-export function runJS(source, { tests = [], timeout = 4000 } = {}) {
+// fichiers : les autres fichiers du dossier ({ 'prix.js': '…' }). Chacun devient une adresse que l'import peut charger.
+function relier(code, fichiers, urls) {
+  return code.replace(/(\bfrom\s*|\bimport\s*)(['"])\.\/([\w.-]+)\2/g, (all, mot, _q, n) => {
+    if (fichiers?.[n] == null) return all
+    urls[n] ||= URL.createObjectURL(new Blob([relier(fichiers[n], fichiers, urls)], { type: 'text/javascript' }))
+    return `${mot}"${urls[n]}"`
+  })
+}
+
+export function runJS(source, { tests = [], timeout = 4000, fichiers } = {}) {
   return new Promise((resolve) => {
-    const { code, pkgs } = rewriteImports(source)
+    const urls = {}, { code: lu, pkgs } = rewriteImports(source), code = relier(lu, fichiers, urls)
     const isModule = pkgs.length > 0 || /(^|\n)\s*(import|export)\s/.test(code) || /(^|\n)\s*(?:(?:const|let|var)\s+[^=\n]+=\s*)?\(*await\s/.test(code)
     const wait = /__req|express|setTimeout|fetch|Promise|async|await/.test(source + tests.map((t) => t.js).join())
     const checks = tests.map((t, i) => `try{postMessage({t:'test',i:${i},ok:!!(${wait ? 'await ' : ''}(${t.js}))})}catch(e){postMessage({t:'test',i:${i},ok:false})}`).join('\n')
     // Tout sur la 1re ligne avant le code : les numéros de ligne des erreurs restent justes.
-    const node = NEEDS.test(source + tests.map((t) => t.js).join()) ? NODE() : ''
+    const node = (NEEDS.test(source + tests.map((t) => t.js).join()) ? NODE() : '') + (/localStorage/.test(source) ? GARDE : '') + (/['"]node:(test|assert)/.test(source) ? TEST : '')
     const shift = node.split('\n').length - 1
     const src = `${PRELUDE}${node}${code}\n;${wait ? `setTimeout(async()=>{${checks}\npostMessage({t:'end'})},${tests.length ? 400 : 1500});` : `${checks}\n;postMessage({t:'end'});`}`
     const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))
@@ -67,7 +79,7 @@ export function runJS(source, { tests = [], timeout = 4000 } = {}) {
     let worker, error = null, done = false
     const finish = () => {
       if (done) return
-      done = true; clearTimeout(timer); worker?.terminate(); URL.revokeObjectURL(url)
+      done = true; clearTimeout(timer); worker?.terminate(); [url, ...Object.values(urls)].forEach((u) => URL.revokeObjectURL(u))
       resolve({ lines, error, tests: results, ok: !error && results.every(Boolean) })
     }
     const fail = (msg, line) => { error = { msg, line, help: explain(msg) }; finish() }
