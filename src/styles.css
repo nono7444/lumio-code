@@ -26,7 +26,7 @@ nav button{flex:1;min-height:52px;display:flex;flex-direction:column;align-items
 .langbtn{display:flex;align-items:center;gap:6px;min-height:44px}.chip{display:inline-grid;place-items:center;min-width:52px;height:34px;padding:0 9px;border-radius:9px;background:var(--c);color:#1b1c1f;font-weight:800;font-size:15px}
 .stats{display:flex;gap:16px;align-items:center;font-weight:700}.stats span{display:flex;align-items:center;gap:4px}.stats svg{color:var(--c)}
 .bat{display:inline-flex;gap:3px!important;border:2px solid var(--dim);border-radius:7px;padding:3px;position:relative}.bat i{width:5px;height:13px;border-radius:2px;background:#45474d}.bat i.on{background:var(--ink)}.bat::after{content:"";position:absolute;right:-5px;top:7px;width:3px;height:7px;border-radius:0 2px 2px 0;background:var(--dim)}
-.intro{padding:14px 20px 22px}.intro p{color:var(--dim);margin-top:6px}
+.intro{padding:14px 20px 22px}.intro p{color:var(--dim);margin-top:6px}.intro .redo+.redo{margin-left:12px}@media(max-width:899px){.intro .redo+.redo{margin-left:0}}
 .board{background:var(--well);padding:78px 0 26px;overflow:hidden;display:grid;gap:46px}
 .krow{display:flex;gap:10px;align-items:flex-end;width:max-content}.r0{margin-left:-46px}.r1{margin-left:34px}.r2{margin-left:-22px}.r3{margin-left:-60px}
 .r1>.ghost:first-child{margin-left:-90px}
