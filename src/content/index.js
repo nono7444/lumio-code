@@ -1,16 +1,14 @@
 import tracker from './tracker.js'
 import base from './apibase.js'
 import clair from './clair.js'
-import sTs from './simple/ts.js'
 import sPy from './simple/py.js'
 import sServeur from './simple/serveur.js'
 import sEcrans from './simple/ecrans.js'
 import sApi from './simple/api.js'
 import html from './html/index.js'
 import js from './js/index.js'
-import ts from './ts.js'
+import ts from './ts/index.js'
 import py from './py.js'
-import ts2 from './ts2.js'
 import py2 from './py2.js'
 import term from './term.js'
 import node from './node.js'
@@ -21,11 +19,11 @@ import app from './app.js'
 
 const D = 'Débutant', N = 'Intermédiaire', A = 'Avancé', X = 'Expert', P = 'Projet final'
 const build = (parts, titles) => titles.map(([title, level], i) => ({ title, level, lessons: parts[i] }))
-const simple = [sTs, sPy, sServeur, sEcrans, sApi]
+const simple = [sPy, sServeur, sEcrans, sApi]
 export const courses = [
   { id: 'html', name: 'HTML et CSS', short: 'HTML', color: '#ff8a5c', use: 'Tout ce qui s’affiche dans tes pages', lang: 'html', chapters: html },
   { id: 'js', name: 'JavaScript', short: 'JS', color: '#ffd95a', use: 'La base du serveur et des applis Lumio', lang: 'js', chapters: js },
-  { id: 'ts', name: 'TypeScript', short: 'TS', color: '#6cb4ff', use: 'Du code Lumio qui prévient avant de casser', lang: 'ts', chapters: build([ts, ...ts2], [['Les types', D], ['Listes et unions', N], ['Génériques', N], ['Typer une API', A], ['Types experts', X], ['Client Radarr', P]]) },
+  { id: 'ts', name: 'TypeScript', short: 'TS', color: '#6cb4ff', use: 'Du code Lumio qui prévient avant de casser', lang: 'ts', chapters: ts },
   { id: 'py', name: 'Python', short: 'PY', color: '#62d6a4', use: 'Scripts pour ranger et surveiller ton serveur', lang: 'py', chapters: build([py, ...py2], [['Premiers scripts', D], ['Données et JSON', N], ['Fichiers et erreurs', N], ['Code efficace', A], ['Classes et décorateurs', X], ['Range-vidéos', P]]) },
   { id: 'term', cap: 1, name: 'Terminal et Git', short: 'SHELL', color: '#b9c7d6', use: 'Piloter ton serveur et publier ton code', lang: 'sh', chapters: build(term, [['Fichiers et dossiers', D], ['Chercher et automatiser', N], ['Git', A], ['Mise à jour sûre', P]]) },
   { id: 'node', cap: 1, name: 'Node et Express', short: 'NODE', color: '#a5d86a', use: 'Écrire le serveur Lumio', lang: 'js', chapters: build(node, [['Répondre à une appli', D], ['Vérifier et protéger', N], ['Relier et sécuriser', A], ['API des demandes', P]]) },

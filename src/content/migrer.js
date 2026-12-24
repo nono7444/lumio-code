@@ -3,7 +3,7 @@
 import { byId, lessonsOf, findLesson } from './index.js'
 import { findStep } from './drills.js'
 
-const COURS = { 2: 'html', 3: 'js' }
+const COURS = { 2: 'html', 3: 'js', 4: 'ts' }
 export const VERSION = Math.max(...Object.keys(COURS))
 // L'ordre des leçons avant le découpage, quand il ne suivait pas les numéros.
 const AVANT = {}

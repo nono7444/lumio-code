@@ -43,7 +43,7 @@ export function notions(code, lang = 'js', avec = '') {
       case K.FunctionDeclaration: case K.FunctionExpression: add('function'); if (n.asteriskToken) add('yield'); break
       case K.ArrowFunction: add('=>'); break
       case K.ReturnStatement: add('return'); break
-      case K.Parameter: if (n.initializer) add('valeur de secours'); if (n.dotDotDotToken) add('...'); break
+      case K.Parameter: if (n.type && lang === 'ts' && n.parent.kind !== K.FunctionType) add('type de l’entrée'); if (n.initializer) add('valeur de secours'); if (n.dotDotDotToken) add('...'); break
       case K.ObjectLiteralExpression: add('{ }'); break
       case K.SpreadElement: case K.SpreadAssignment: add('...'); break
       case K.ShorthandPropertyAssignment: add('{ titre }'); break
@@ -65,28 +65,32 @@ export function notions(code, lang = 'js', avec = '') {
       case K.ExportAssignment: case K.ExportKeyword: add('export'); break
       case K.DeleteExpression: add('delete'); break
       case K.StringKeyword: case K.NumberKeyword: case K.BooleanKeyword: case K.AnyKeyword: case K.UnknownKeyword: case K.NeverKeyword: case K.VoidKeyword: add(mot[n.kind]); break
-      case K.TypeAliasDeclaration: add('type'); break
+      case K.TypeAliasDeclaration: add('type'); if (n.typeParameters) add('type Boite<T>'); break
+      case K.FunctionType: add('(x: T) => …'); break
+      case K.UndefinedKeyword: add('undefined en type'); break
+      case K.TemplateLiteralType: add('renommer avec as'); break
       case K.InterfaceDeclaration: add('interface'); break
       case K.PropertySignature: if (n.questionToken) add('?:'); break
       case K.TypeLiteral: add('type { }'); break
       case K.ArrayType: add('type[]'); break
       case K.TupleType: add('[type, type]'); break
-      case K.UnionType: add('|'); break
+      case K.UnionType: add('|'); if (n.types.filter((t) => t.kind === K.TypeLiteral).length > 1) add('une étiquette par cas'); break
       case K.IntersectionType: add('&'); break
-      case K.LiteralType: if (n.literal.kind !== K.NullKeyword) add('"valeur" en type'); break
+      case K.LiteralType: add(n.literal.kind === K.NullKeyword ? 'null' : '"valeur" en type'); break
       case K.TypeParameter: add('<T>'); if (n.constraint && n.parent.kind !== K.MappedType) add('extends en type'); break
-      case K.TypeReference: { const t = n.typeName.getText(); if (/^(Record|Partial|Pick|Omit|Promise|Readonly|Required|ReturnType|Awaited|Map|Set|Error|Parameters|Exclude|Extract|NonNullable)$/.test(t)) add(t + '<>'); break }
+      case K.TypeReference: { const t = n.typeName.getText(); if (/^(Record|Partial|Pick|Omit|Promise|Readonly|Required|ReturnType|Capitalize|Awaited|Map|Set|Error|Parameters|Exclude|Extract|NonNullable)$/.test(t)) add(t + '<>'); break }
       case K.TypePredicate: add('is'); break
       case K.AsExpression: add(n.type.getText() === 'const' ? 'as const' : 'as'); break
       case K.SatisfiesExpression: add('satisfies'); break
       case K.TypeOperator: add(tsc.tokenToString(n.operator)); break
       case K.TypeQuery: add('typeof en type'); break
-      case K.MappedType: add('[K in …]'); break
+      case K.MappedType: add('[K in …]'); if (n.nameType) add('renommer avec as'); break
       case K.ConditionalType: add('extends ? :'); break
       case K.InferType: add('infer'); break
-      case K.IndexedAccessType: add('T[K]'); break
+      case K.IndexedAccessType: add(n.indexType.kind === K.NumberKeyword ? '[number]' : 'T[K]'); break
       case K.NonNullExpression: add('!'); break
     }
+    if (lang === 'ts' && n.type && [K.FunctionDeclaration, K.ArrowFunction, K.MethodDeclaration].includes(n.kind)) add('type du résultat')
     if (n.modifiers?.some((m) => m.kind === K.AsyncKeyword)) add('async')
     if (n.modifiers?.some((m) => m.kind === K.StaticKeyword)) add('static')
     if (n.modifiers?.some((m) => m.kind === K.ReadonlyKeyword)) add('readonly')

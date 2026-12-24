@@ -17,7 +17,7 @@ const root = path.join(__dirname, '..'), [course = 'html', shots, part = '1/1'] 
         const go = async (code) => { const r = await run(I.byId(c).lang, code, {}); return r.error ? null : r.lines.filter((x) => x.kind === 'out').map((x) => x.text).join('\n') }
         for (const l of I.lessonsOf(I.byId(c))) for (const [n, s] of l.steps.entries()) {
           if (s.lang && s.lang !== I.byId(c).lang) continue
-          if (Array.isArray(s.avant)) { const got = await go(s.avant[0]); if (got?.trim() !== s.avant[1]) out.push([l.id, n, 'avant : on obtient', got]) }
+          if (Array.isArray(s.avant)) { const got = await go(s.avant[0]); if (/^Refusé/.test(s.avant[1]) ? got !== null : got?.trim() !== s.avant[1]) out.push([l.id, n, 'avant : on obtient', got]) }
           if (s.t === 'bug') { const got = await go(s.code), want = s.was; if (!want && got && !/affiche|obtien/.test(s.q)) out.push([l.id, n, 'ligne fausse : le code marche et affiche', got, s.q]) }
           if (s.t === 'order' && s.src && (await go(s.lines.join('\n'))) !== s.src.tests[0].out) out.push([l.id, n, 'ordre : autre affichage'])
           if (s.t !== 'fill') continue

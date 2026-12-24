@@ -65,7 +65,9 @@ for (const c of courses.filter((c) => c.id === 'html' && (!process.argv[2] || c.
 // Les cours de code : les notions sont lues dans la structure du code.
 const MEME = { __proto__: null,
   'la virgule': [], paramètre: [], 'class et new': ['class', 'new'], 'fonction rendue': [], 'compter avec .reduce': [], mémoriser: [], 'try … catch': ['try', 'catch'], 'throw new Error': ['throw', 'Error'], 'new Promise': ['Promise'], 'Map et .set': ['Map', '.set', '.size'],
-  'Object.entries + [a, b]': ['Object.entries', '[a, b]'], '.replace': ['.replace', '/ /'], '.append': ['.append', 'document.createElement'], '.classList': ['.classList', '.add'], 'const { }': ['const { }'], true: ['true'],
+  'Object.entries + [a, b]': ['Object.entries', '[a, b]'], '.replace': ['.replace', '/ /'], '.append': ['.append', 'document.createElement'], '.classList': ['.classList', '.add'], 'const { }': ['const { }'],
+  ': string': ['string'], ': number': ['number'], ': boolean': ['boolean'], type: ['type', 'type { }'], '|': ['|', '"valeur" en type'], 'string[]': ['type[]'], Record: ['Record<>'], '| undefined': ['undefined en type'], 'switch … case': ['switch'], '[A, B]': ['[type, type]'],
+  'K extends': ['extends en type'], Pick: ['Pick<>'], Omit: ['Omit<>'], Partial: ['Partial<>'], Readonly: ['Readonly<>'], '"case" in x': ['in'], 'Promise<T>': ['Promise<>'], 'réussi ou raté': ['.ok'], 'typeof LISTE': ['typeof en type', '[number]'], 'T extends ? :': ['extends ? :'], 'renommer avec as': ['renommer avec as', 'Capitalize<>', '&'], true: ['true'],
 }
 const texte = (s) => [s.code, Array.isArray(s.avant) ? s.avant[0] : s.avant, s.start, [].concat(s.sol ?? []).join('\n'), s.lines?.join('\n')].filter((x) => typeof x === 'string' && x)
 const plein = (s) => (s.t === 'fill' ? { ...s, code: s.a.reduce((c, a) => c.replace('___', () => a), s.code) } : s)
