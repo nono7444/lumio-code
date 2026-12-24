@@ -2,7 +2,7 @@
 
 Appli iPhone (React + Capacitor) pour apprendre à coder en français, de débutant à expert.
 
-- **10 cursus, 410 leçons** : HTML et CSS, JavaScript, TypeScript, Python, puis Terminal et Git, Node et Express, SQL et Docker, API Jellyfin et AllDebrid, React, appli mobile et TV.
+- **10 cursus, 609 leçons** : HTML et CSS, JavaScript, TypeScript, Python, puis Terminal et Git, Node et Express, SQL et Docker, API Jellyfin et AllDebrid, React, appli mobile et TV.
 - **Atelier** : HTML, JavaScript, TypeScript, Python, SQL et React Native, plus un terminal d'exercice.
 - Projets finaux, révision des erreurs, un diplôme par cursus.
 
