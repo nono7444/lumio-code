@@ -5,6 +5,8 @@ const web = {
   '<h1>': 'Le grand titre de la page. Un seul par page.', '<h2>': 'Un sous-titre, plus petit que h1.', '<p>': 'Un paragraphe de texte.', '<ul>': 'Une liste à puces. Elle contient des <li>.', '<li>': 'Un élément d’une liste.',
   '<a>': 'Un lien vers une autre page.', '<img>': 'Une image.', '<div>': 'Une boîte vide : tu mets ce que tu veux dedans.', '<span>': 'Une petite boîte dans une ligne de texte.', '<button>': 'Un bouton sur lequel on appuie.', '<b>': 'Du texte en gras.',
   '<style>': 'La zone de la page où l’on écrit le CSS.', '<script>': 'La zone de la page où l’on écrit le JavaScript.', '<form>': 'Un formulaire : il regroupe des champs et un bouton.', '<label>': 'L’étiquette d’un champ, le texte qui dit quoi remplir.', '<input>': 'Un champ à remplir.',
+  '<!doctype html>': 'La toute première ligne d’une page. Elle demande les règles d’aujourd’hui.', '<html>': 'Entoure toute la page.', '<head>': 'La tête de la page : ses réglages, que l’on ne voit pas à l’écran.', '<body>': 'Le corps de la page : tout ce que l’on voit.', '<title>': 'Le nom écrit sur l’onglet.', '<meta>': 'Un réglage de la page, écrit dans la tête. Il ne se ferme pas.', '<link>': 'Relie la page à un autre fichier, comme style.css. Il ne se ferme pas.',
+  lang: 'La langue de la page : fr pour le français, en pour l’anglais.', charset: 'La façon de lire les lettres. utf-8 connaît tous les accents.', rel: 'Dit à quoi sert le fichier relié. stylesheet veut dire « feuille de style ».',
   placeholder: 'L’exemple gris affiché dans une case vide.', body: 'La page entière.',
   '<main>': 'Le contenu principal de la page.', '<header>': 'Le haut de la page.', '<footer>': 'Le bas de la page.', '<nav>': 'La zone des liens du menu.', '<section>': 'Une partie de la page, avec son propre sujet.', '<article>': 'Un contenu qui se suffit à lui-même, comme une carte de film.',
   href: 'L’adresse vers laquelle un lien emmène.', src: 'L’adresse du fichier à afficher (source).', alt: 'La description d’une image, pour ceux qui ne la voient pas.', class: 'Un nom que tu donnes à une boîte. Pour la décorer, reprends-le avec un point : .carte', id: 'Un nom unique dans la page, repris avec un dièse : #demander', for: 'Dit à quel champ appartient l’étiquette. Il reprend l’id du champ.', type: 'Le genre de champ : texte, mot de passe, case à cocher…',
@@ -152,8 +154,9 @@ const SETS = { html: [web, js], css: [web], js: [js], ts: [ts, js], react: [reac
 const SECTION = [['HTML et CSS', web], ['JavaScript et serveur', js], ['TypeScript', ts], ['Python', py], ['SQL', sql], ['Terminal et git', sh], ['Docker et réglages', conf], ['React et mobile', react]]
 const esc = (x) => x.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')
 const finder = (set) => {
+  // « for » n'est pas dans « forêt », et « fr » est une unité (1fr), pas la langue de la page.
   const keys = Object.keys(set).sort((a, b) => b.length - a.length)
-  return new RegExp(keys.map((k) => { const tag = k.match(/^<([\w]+)>$/); if (tag && k !== '<T>') return `<${tag[1]}(?![\\w])`; return `${/^[\w$]/.test(k) ? '(?<![\\w$-])' : ''}${esc(k)}${/\w$/.test(k) ? '(?![\\w$-])' : ''}` }).join('|'), 'g')
+  return new RegExp(keys.map((k) => { const tag = k.match(/^<([\w]+)>$/); if (tag && k !== '<T>') return `<${tag[1]}(?![\\w])`; if (k === 'fr') return '(?<=\\d)fr(?![\\w-])'; return `${/^[\w$]/.test(k) ? '(?<![\\wÀ-ÿ$-])' : ''}${esc(k)}${/\w$/.test(k) ? '(?![\\wÀ-ÿ$-])' : ''}` }).join('|'), 'g')
 }
 const cache = new Map()
 const find = (set) => { if (!cache.has(set)) cache.set(set, finder(set)); return cache.get(set) }

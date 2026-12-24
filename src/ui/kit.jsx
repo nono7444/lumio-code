@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useMemo } from 'react'
 import { BatteryFull, Flame, Zap, ArrowLeft, ArrowRight, Undo2 } from 'lucide-react'
 import { useStore, streakNow, MAX, sound } from '../store.js'
-import { pageOf } from '../run/html.js'
+import { pageOf, lirePage } from '../run/html.js'
 import { typeTerm } from '../run/term.js'
 import { HOME } from '../run/shell.js'
 import { ChevronUp, ChevronDown } from 'lucide-react'
@@ -41,7 +41,7 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, 
 const KW = { sql: 'SELECT|FROM|WHERE|ORDER|BY|GROUP|LIMIT|INSERT|INTO|VALUES|UPDATE|SET|DELETE|CREATE|TABLE|INDEX|ON|JOIN|LEFT|AND|OR|NOT|NULL|PRIMARY|KEY|UNIQUE|REFERENCES|DEFAULT|CHECK|BETWEEN|INTEGER|TEXT|REAL|DESC|ASC|AS|BEGIN|COMMIT|IN|LIKE', sh: 'sudo|cd|ls|pwd|cat|cp|mv|rm|mkdir|touch|echo|grep|tail|head|wc|chmod|git|docker|npm|npx|ssh|exit|curl|df|bash', docker: 'FROM|WORKDIR|COPY|RUN|CMD|USER|EXPOSE|ENV', js: 'const|let|var|if|else|for|of|in|while|function|return|import|from|export|new|await|async|true|false|null|undefined|type|interface|string|number|boolean', py: 'def|return|if|elif|else|for|in|while|import|from|as|and|or|not|True|False|None|class|try|except|with|print|len|range' }
 export function paint(code, lang) {
   const wrap = (c, x) => `<i class="t-${c}">${esc(x)}</i>`
-  if (lang === 'html') return code.replace(/(<!--[\s\S]*?-->)|(<\/?[a-zA-Z][\w-]*)|("[^"]*")|(\/?>)|([.#]?[\w-]+)(?=\s*:\s*[^;{}\n]*;)|([\s\S])/g, (m, c, t, s, e, p) => (c ? wrap('c', m) : t || e ? wrap('k', m) : s ? wrap('s', m) : p ? wrap('f', m) : esc(m)))
+  if (lang === 'html') return code.replace(/(<!--[\s\S]*?-->)|(<[!/]?[a-zA-Z][\w-]*)|("[^"]*")|(\/?>)|([.#]?[\w-]+)(?=\s*:\s*[^;{}\n]*;)|([\s\S])/g, (m, c, t, s, e, p) => (c ? wrap('c', m) : t || e ? wrap('k', m) : s ? wrap('s', m) : p ? wrap('f', m) : esc(m)))
   if (lang === 'css') return code.replace(/(\/\*[\s\S]*?\*\/)|([\w-]+)(?=\s*:\s*[^;{}]*;)|(#[\da-f]{3,8}\b|\b\d[\d.]*(?:px|vh|%|s|em|rem)?)|([.#]?[\w-]+(?:\.\w+)?)(?=\s*\{)|([\s\S])/gi, (m, c, p, n, sel) => (c ? wrap('c', m) : p ? wrap('f', m) : n ? wrap('n', m) : sel ? wrap('k', m) : esc(m)))
   if (lang === 'yaml') return code.replace(/(#[^\n]*)|([\w-]+)(?=:(?:\s|$))|("[^"\n]*"|'[^'\n]*')|(-)(?=\s)|([\s\S])/g, (m, c, k, s, d) => (c ? wrap('c', m) : k ? wrap('k', m) : s ? wrap('s', m) : d ? wrap('f', m) : esc(m)))
   if (['sql', 'sh', 'docker'].includes(lang)) return code.replace(new RegExp(`(${lang === 'sql' ? '--' : '#'}[^\\n]*)|("[^"\\n]*"|'[^'\\n]*')|(?<![\\w./-])(${KW[lang]})(?![\\w./-])|\\b(\\d[\\d.]*)\\b|([\\w./-]+)|([\\s\\S])`, lang === 'sql' ? 'gi' : 'g'), (m, c, s, k, n) => (c ? wrap('c', m) : s ? wrap('s', m) : k ? wrap('k', m) : n ? wrap('n', m) : esc(m)))
@@ -126,15 +126,24 @@ export function Output({ res, busy, empty = 'Le résultat s’affichera ici.' })
       {!res.lines.length && !res.error && <p className="dim">Le code a tourné sans rien afficher.</p>}</>}
   </div>
 }
-export function Preview({ html, css, js, tall, onLog }) {
-  const [doc, setDoc] = useState(() => pageOf({ html, css, js })), f = useRef(null)
-  useEffect(() => { const t = setTimeout(() => setDoc(pageOf({ html, css, js })), 350); return () => clearTimeout(t) }, [html, css, js])
+const LANGUES = { fr: 'français', en: 'anglais', es: 'espagnol', it: 'italien', de: 'allemand', pt: 'portugais' }
+// Autour de la page : l'onglet, et ce que le navigateur a compris de la page sans le montrer.
+function Cadre({ html, cadre, children }) {
+  const p = lirePage(html, cadre), l = (x) => (x ? x.join(', ') || 'vide' : 'pas encore')
+  const faits = cadre === 'onglet' ? [['Règles de lecture', p.doctype ? 'd’aujourd’hui' : 'd’autrefois', p.doctype], ['Langue', p.lang ? LANGUES[p.lang] || p.lang : 'inconnue', p.lang]] : cadre === 'corps' ? [['Dans la tête', l(p.head), p.head], ['Dans le corps', l(p.body), p.body]] : []
+  return <div className={`navi ${cadre}`}>{cadre !== 'tel' && <p className="ong"><span>{p.title || 'page.html'}</span></p>}{children}
+    {faits.length > 0 && <dl>{faits.map(([k, v, ok]) => <div key={k} className={ok ? 'ok' : ''}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}</div>
+}
+export function Preview({ html, css, js, tall, onLog, cadre, fichiers }) {
+  const [doc, setDoc] = useState(() => pageOf({ html, css, js, cadre, fichiers })), f = useRef(null)
+  useEffect(() => { const t = setTimeout(() => setDoc(pageOf({ html, css, js, cadre, fichiers })), 350); return () => clearTimeout(t) }, [html, css, js, cadre, fichiers])
   useEffect(() => {
     if (!onLog) return
     const h = (e) => { if (e.source === f.current?.contentWindow && e.data?.lumio) onLog(e.data) }
     addEventListener('message', h); return () => removeEventListener('message', h)
   }, [onLog])
-  return <iframe ref={f} className={`preview ${tall ? 'tall' : ''}`} title="Aperçu de la page" sandbox="allow-scripts" srcDoc={doc} />
+  const vue = <iframe ref={f} className={`preview ${tall ? 'tall' : ''}`} title="Aperçu de la page" sandbox="allow-scripts" srcDoc={doc} />
+  return cadre ? <Cadre html={html} cadre={cadre}>{vue}</Cadre> : vue
 }
 // Écran React ou React Native, avec une télécommande pour la télé.
 export function ReactPreview({ code, tv, tall }) {

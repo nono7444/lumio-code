@@ -75,7 +75,7 @@ export function findStep(ref) {
   // c: réparer pour de vrai, dans l'éditeur, une ligne fausse.
   const fix = key.startsWith('c:'), m = (made[id] || []).find((x) => x.k === (fix ? key.slice(2) : key)), src = m && sources(id).find((x) => x.key === m.s)
   if (!src) return null
-  const code = solOf(src), base = { ref, lang: src.lang, course: infoFor(id, null, /^\d+$/.test(m.s) ? +m.s : 99) }
+  const code = solOf(src), base = { ref, lang: src.lang, ...(src.cadre && { cadre: src.cadre, fichiers: src.fichiers }), course: infoFor(id, null, /^\d+$/.test(m.s) ? +m.s : 99) }
   if (m.t === 'fill') {
     let c = code; for (const [i, n] of [...m.at].reverse()) c = c.slice(0, i) + '___' + c.slice(i + n)
     const a = m.at.map(([i, n]) => code.slice(i, i + n)), ws = a.map((x) => domWords().find((w) => [x, '.' + x, `<${x}>`].includes(w.k) && (w.dom === src.lang || CODEISH[w.dom] === src.lang || ['js', 'web', 'conf'].includes(w.dom)))).filter(Boolean)

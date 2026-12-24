@@ -12,12 +12,14 @@ const COUVRE = {
   'display: flex': ['display', 'flex'], 'display: grid': ['grid', 'grid-template-columns'], 'display: none': ['none'], 'lien vers #nom': [],
   '--nom': ['--nom', ':root'], '#nom en CSS': ['#nom'], 'la plus précise gagne': [], '@keyframes': ['@keyframes', 'from', 'to'], animation: ['animation'],
   'scale()': ['transform', 'scale()'], 'rotate()': ['rotate()', 'deg'], transition: ['transition', 's'], 'container-type': ['container-type'], 'font-size': ['font-size', 'px'],
+  '<html lang>': ['<html>', 'lang'], '<meta charset>': ['<meta>', 'charset'], '<meta viewport>': ['name', 'content'], '<link>': ['<link>', 'rel'],
   '<input>': ['<input>', 'type', 'type="text"'], 'prefers-reduced-motion': ['prefers-reduced-motion'], 'justify-content': ['justify-content', 'space-between'], border: ['border', 'solid'], 'min-height': ['min-height'],
 }
 // Tous les mots d'un bout de code HTML et CSS. Une balise, un attribut, un réglage, une condition, une fonction, une unité.
 const PROPS = /(?<![\w-])(color|background|padding|margin|border-radius|border|font-size|display|gap|justify-content|align-items|flex-direction|grid-template-columns|aspect-ratio|min-height|min-width|max-width|opacity|transform|transition|animation|container-type|prefers-reduced-motion|[a-z]+(?:-[a-z]+)+|width|height|position|inset|top|left|bottom|right|overflow|content|cursor)\s*(?=:(?!hover|active|checked|has|not))/g
 export function tokens(code) {
   const T = new Set(), css = [...code.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n') || (/^\s*</.test(code) ? '' : code), html = code.replace(/<style>[\s\S]*?<\/style>/g, (m) => (T.add('<style>'), ''))
+  if (/<!doctype html>/.test(html)) T.add('<!doctype html>'); if (/<!--/.test(html)) T.add('<!-- -->')
   if (html !== css) for (const m of html.matchAll(/<([a-z]\w*)([^>]*)>/g)) { if (m[1] !== 'fin') T.add(`<${m[1]}>`); for (const a of m[2].matchAll(/([\w-]+)="([^"]*)"/g)) { T.add(a[1]); if (a[1] === 'type') T.add(`type="${a[2]}"`) } }
   if (css) {
     if (/[{}]/.test(css)) T.add('{ }')
@@ -34,7 +36,7 @@ export function tokens(code) {
 }
 const codesOf = (s) => [s.t === 'fill' ? '' : s.code, s.avant, s.start, s.sol, s.t === 'fill' ? s.a.reduce((c, a) => c.replace('___', () => a), s.code) : '', s.lines?.join('\n'), ...(s.t === 'match' ? s.pairs.map((p) => p[0]) : []), ...(s.t === 'choice' ? s.opts.filter((o) => /[<{:=]/.test(o) && !/ (veut|que|la) /.test(o)) : [])].filter((x) => typeof x === 'string' && x)
 // Les mots nus proposés dans les étiquettes : seulement ceux qui existent vraiment.
-const REELS = new Set('header footer main nav section article form label input button img a p h1 h2 ul li b div href src alt class id for type placeholder color background padding margin border border-radius font-size display flex grid gap justify-content align-items flex-direction column repeat minmax auto-fit clamp aspect-ratio min-height min-width max-width @media @container container-type var transition transform animation opacity @keyframes scale rotate :hover :active :checked :has :not span script fr vw vh body infinite'.split(' '))
+const REELS = new Set('html head title meta link charset lang rel header footer main nav section article form label input button img a p h1 h2 ul li b div href src alt class id for type placeholder color background padding margin border border-radius font-size display flex grid gap justify-content align-items flex-direction column repeat minmax auto-fit clamp aspect-ratio min-height min-width max-width @media @container container-type var transition transform animation opacity @keyframes scale rotate :hover :active :checked :has :not span script fr vw vh body infinite'.split(' '))
 const nu = (w) => { const t = w.replace(/^</, '').replace(/>$/, '').replace(/\($/, ''); return REELS.has(t) ? t : null }
 const connait = (seen, t) => seen.has(t) || seen.has(`<${t}>`) || seen.has(t + '()') || (t === 'body' && seen.has('sel body')) || (t === 'column' && seen.has('flex-direction'))
 let bad = 0

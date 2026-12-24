@@ -15,6 +15,8 @@ export function tree(css) {
 }
 const show = (kids, n) => kids.map((k) => (k.p ? `${pad(n)}${k.p}: ${k.v};` : `${pad(n)}${k.sel} {\n${k.kids.length ? show(k.kids, n + 1) : pad(n + 1)}\n${pad(n)}}`)).join('\n')
 export const page = (x) => (typeof x === 'string' ? x : `<style>\n${show(tree(x[0]), 1) || '  '}\n</style>\n${x[1]}`)
+// Le contenu d'un fichier style.css.
+export const feuille = (css) => show(tree(css), 0)
 
 const NOM = { color: 'Couleur du texte', background: 'Couleur du fond', 'font-size': 'Taille du texte', padding: 'Vide à l’intérieur', margin: 'Vide autour', 'border-radius': 'Coins arrondis', border: 'Trait autour', display: 'Rangement', gap: 'Place entre les choses', 'justify-content': 'Place sur la ligne', 'align-items': 'Place en hauteur', 'flex-direction': 'Sens du rangement', 'grid-template-columns': 'Colonnes', 'aspect-ratio': 'Forme', 'min-height': 'Hauteur minimum', opacity: 'Transparence', transform: 'Mouvement', transition: 'Douceur', animation: 'Animation', 'container-type': 'Boîte mesurée' }
 const flat = (s) => s.toLowerCase().replace(/[’‘`]/g, "'").replace(/[\s\u00a0]+/g, ' ').replace(/[.!… ]+$/, '').trim()
@@ -40,33 +42,42 @@ function cssTests(start, sol, free) {
     } }]
   })]
 }
-const VOID = new Set(['img', 'input', 'br'])
+const VOID = new Set(['img', 'input', 'br', 'meta', 'link'])
+const sansNotes = (html) => html.replace(/<!--[\s\S]*?-->/g, '')
 export function nodes(html) {
   const all = [], open = []
-  for (const m of html.matchAll(/<(\/?)([a-z]\w*)([^>]*)>|([^<]+)/g)) {
+  // Les notes, la première ligne et le contenu de <style> ne sont pas des éléments de la page.
+  html = sansNotes(html).replace(/<!doctype[^>]*>/i, '').replace(/(<style[^>]*>)[\s\S]*?(<\/style>)/gi, '$1$2')
+  for (const m of html.matchAll(/<(\/?)([a-z]\w*)([^>]*)>|([^<]+)/gi)) {
     if (m[4]) { if (open.length) open.at(-1).text += m[4]; continue }
     if (m[1]) { open.pop(); continue }
-    const n = { tag: m[2], attrs: Object.fromEntries([...m[3].matchAll(/([\w-]+)(?:="([^"]*)")?/g)].map((a) => [a[1], a[2] ?? ''])), text: '', up: open.at(-1), kids: 0 }
+    const n = { tag: m[2].toLowerCase(), attrs: Object.fromEntries([...m[3].matchAll(/([\w-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g)].map((a) => [a[1], a[2] ?? a[3] ?? a[4] ?? ''])), text: '', up: open.at(-1), kids: 0 }
     if (n.up) n.up.kids++
     all.push(n); if (!VOID.has(n.tag)) open.push(n)
   }
   return all
 }
-const attrOk = (k, want, got) => (got == null ? false : k === 'alt' ? got.trim().length > 3 : k === 'class' ? want.split(' ').every((x) => got.split(/\s+/).includes(x)) : flat(got).replace(/\/$/, '') === flat(want).replace(/\/$/, ''))
+const attrOk = (k, want, got) => (got == null ? false : k === 'alt' ? got.trim().length > 3 : k === 'content' ? tight(got) === tight(want) : k === 'class' ? want.split(' ').every((x) => got.split(/\s+/).includes(x)) : flat(got).replace(/\/$/, '') === flat(want).replace(/\/$/, ''))
 function htmlTests(sol, free) {
-  const all = nodes(sol), done = new Set(), out = []
+  // Une page entière est lue telle qu'elle est écrite : le navigateur, lui, ajoute tout seul les marques oubliées.
+  const all = nodes(sol), done = new Set(), out = [], full = all[0]?.tag === 'html', notes = (h) => (h.match(/<!--[\s\S]*?-->/g) || []).filter((x) => x.length > 8).length
+  if (/^<!doctype html>/.test(sol)) out.push({ say: '`<!doctype html>`, tout en haut', dom: (c) => /^\s*<!doctype html\s*>/i.test(c.html) })
   for (const n of all) {
     const sel = n.up ? `${n.up.tag} > ${n.tag}` : n.tag
     if (done.has(sel)) continue
     done.add(sel)
-    const l = all.filter((x) => x.tag === n.tag && (!n.up || x.up?.tag === n.up.tag)), leaf = l.every((x) => !x.kids && !VOID.has(x.tag)), at = l.length === 1 ? Object.entries(n.attrs).map(([k, v]) => (k === 'alt' ? 'une description dans `alt`' : `\`${k}${v ? `="${v}"` : ''}\``)).join(' et ') : ''
+    const l = all.filter((x) => x.tag === n.tag && (!n.up || x.up?.tag === n.up.tag)), leaf = l.every((x) => !x.kids && !VOID.has(x.tag) && !(full && /^(html|head|body|style)$/.test(x.tag))), at = l.length === 1 ? Object.entries(n.attrs).map(([k, v]) => (k === 'alt' ? 'une description dans `alt`' : `\`${k}${v ? `="${v}"` : ''}\``)).join(' et ') : ''
     out.push({ say: `${l.length > 1 ? l.length + ' × ' : ''}\`<${n.tag}>\`${n.up ? ` dans \`<${n.up.tag}>\`` : ''}${at ? `, avec ${at}` : ''}${leaf ? ` : ${free ? 'ton texte' : l.map((x) => x.text.trim()).join(', ')}` : ''}`, dom: (c) => {
-      const got = c.all(sel)
+      const got = full ? nodes(c.html).filter((x) => x.tag === n.tag && x.up?.tag === n.up?.tag).map((x) => ({ textContent: x.text, getAttribute: (k) => x.attrs[k] })) : c.all(sel)
       return got.length === l.length && l.every((x, i) => (!leaf || (free ? got[i].textContent.trim() : flat(got[i].textContent) === flat(x.text))) && Object.entries(x.attrs).every(([k, v]) => attrOk(k, v, got[i].getAttribute(k))))
     } })
   }
-  if (all.length > 1) out.push({ say: 'Tout est dans le bon ordre', dom: (c) => { let i = 0; for (const e of c.all('body *')) if (e.localName === all[i]?.tag) i++; return i === all.length } })
-  if (all.some((n) => !VOID.has(n.tag))) out.push({ say: 'Chaque marque ouverte est fermée', dom: (c) => { const t = c.html.replace(/<style[\s\S]*?<\/style>/g, ''); return [...new Set(all.map((n) => n.tag))].filter((x) => !VOID.has(x)).every((x) => (t.match(new RegExp(`<${x}(?![\\w])`, 'g')) || []).length === (t.match(new RegExp(`</${x}>`, 'g')) || []).length) } })
+  if (all.length > 1) out.push({ say: 'Tout est dans le bon ordre', dom: (c) => { const libre = (l) => (full ? l.filter((x) => x.up?.tag !== 'head').map((x) => x.tag) : l.map((x) => x.tag || x.localName)), want = libre(all); let i = 0; for (const t of libre(full ? nodes(c.html) : c.all('body *'))) if (t === want[i]) i++; return i === want.length } })
+  if (all.some((n) => !VOID.has(n.tag))) out.push({ say: 'Chaque marque ouverte est fermée', dom: (c) => { const t = sansNotes(c.html).replace(/(<style)[^>]*>[\s\S]*?(<\/style>)/g, '$1>$2'); return [...new Set(all.map((n) => n.tag))].filter((x) => !VOID.has(x)).every((x) => (t.match(new RegExp(`<${x}(?![\\w])`, 'g')) || []).length === (t.match(new RegExp(`</${x}>`, 'g')) || []).length) } })
+  // Une page entière a beaucoup de vérifications : on en réunit pour que la liste reste courte.
+  const unir = (say, re) => { const l = out.filter((t) => re.test(t.say)); if (l.length > 1) out.splice(out.indexOf(l[0]), 0, { say, dom: (c) => l.every((t) => t.dom(c)) }), l.forEach((t) => out.splice(out.indexOf(t), 1)) }
+  if (all.some((n) => n.tag === 'body')) { unir(`Le squelette : \`html\` avec \`lang="${all[0].attrs.lang}"\`, \`head\` et \`body\``, /^`<(html|head|body)>`/); unir('Tout est dans le bon ordre, et chaque marque est fermée', /^Tout est dans|^Chaque marque/) }
+  if (notes(sol)) out.push({ say: 'Une note entre `<!--` et `-->`', dom: (c) => notes(c.html) >= notes(sol) })
   return out
 }
 // Exercice de code. o : libre (réglages au choix), texte (textes au choix), tests (en plus), seuls (à la place), but, was.

@@ -1,6 +1,7 @@
 // Le cours HTML et CSS, chapitre par chapitre. Le premier élément est l'identifiant du chapitre : il ne change jamais.
 import pages from './pages.js'
 import boites from './boites.js'
+import vraiePage from './vraie-page.js'
 import placer from './placer.js'
 import formulaires from './formulaires.js'
 import structure from './structure.js'
@@ -11,6 +12,7 @@ import projet from './projet.js'
 export default [
   ['html/pages', 'Premières pages', 'Débutant', pages],
   ['html/boites', 'Couleurs et boîtes', 'Débutant', boites],
+  ['html/vraie-page', 'Une vraie page', 'Débutant', vraiePage],
   ['html/placer', 'Mise en page', 'Intermédiaire', placer],
   ['html/formulaires', 'Formulaires', 'Intermédiaire', formulaires],
   ['html/structure', 'La structure d’une page', 'Intermédiaire', structure],

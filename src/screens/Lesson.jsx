@@ -5,7 +5,7 @@ import { lessonsOf, findLesson } from '../content/index.js'
 import { findStep, lessonPlan, series, fresh } from '../content/drills.js'
 import { Diploma } from './Profile.jsx'
 import { Cap, Luci, Battery, Editor, Output, Preview, ReactPreview, TermBox, Sheet, paint, DESK, MOD } from '../ui/kit.jsx'
-import { Say, SayRich, Helpers, Asker, LineCode, Course } from '../ui/words.jsx'
+import { Say, SayRich, Helpers, Asker, LineCode, Course, Fichiers } from '../ui/words.jsx'
 import { run } from '../run/index.js'
 import { openTerm, typeTerm, gradeTerm } from '../run/term.js'
 
@@ -60,10 +60,11 @@ const Goals = ({ s, res }) => <section className="goals"><h2>Ce qu’il faut obt
 function Write({ s, val, setVal, res, busy, onHint, hint, sol }) {
   const code = val ?? s.start
   return <>
+    {s.fichiers && <Fichiers l={s.fichiers} />}{s.fichiers && <p className="nomf">page.html</p>}
     <Editor focus value={code} onChange={setVal} lang={s.lang} rows={6} errLine={res?.error?.line} />
     <div className="tools"><button type="button" className="quiet" onClick={onHint}><Lightbulb size={18} />{hint ? 'Voir la solution' : 'Un indice'}</button></div>
     {hint && <p className="hint"><Say text={s.hint} /></p>}{sol && <LineCode code={s.sol} lang={s.lang} />}
-    {s.lang === 'react' && <ReactPreview code={code} tv={s.tv} />}{s.lang === 'html' ? <Preview html={code} /> : (s.lang !== 'react' || busy || res?.error || res?.lines.length > 0) && <Output res={res} busy={busy} />}
+    {s.lang === 'react' && <ReactPreview code={code} tv={s.tv} />}{s.lang === 'html' ? <Preview html={code} cadre={s.cadre} fichiers={s.fichiers} /> : (s.lang !== 'react' || busy || res?.error || res?.lines.length > 0) && <Output res={res} busy={busy} />}
   </>
 }
 
@@ -193,7 +194,7 @@ export default function Lesson({ id, close, again }) {
     <header className="ltop"><button type="button" className="icon" aria-label="Mettre en pause" onClick={() => setLeave(true)}><Pause fill="currentColor" /></button>
       <div className="prog" role="progressbar" aria-label="Avancement" aria-valuemin={0} aria-valuemax={queue.length} aria-valuenow={at}>{queue.map((_, i) => <i key={i} className={i < at ? 'on' : i === at ? 'cur' : ''} />)}</div><Battery n={st.cells} /></header>
     <div className={`lbody ${s.t === 'code' || s.t === 'term' ? 'split' : ''}`} ref={body} key={at}>
-      {s.t === 'info' ? <>{s.neuf && <p className="tag">{s.neuf}</p>}<h1>{s.title}</h1><Course s={s} vue={s.view && (s.lang === 'react' ? <ReactPreview code={s.code} tv={s.tv} /> : s.avant ? <div className="avap"><h2>Avant</h2><Preview html={s.avant} /><h2>Après</h2><Preview html={s.code} /></div> : <Preview html={s.code} />)} /><Helpers key={at} s={s} /></>
+      {s.t === 'info' ? <>{s.neuf && <p className="tag">{s.neuf}</p>}<h1>{s.title}</h1><Course s={s} vue={s.view && (s.lang === 'react' ? <ReactPreview code={s.code} tv={s.tv} /> : s.avant ? <div className="avap"><h2>Avant</h2><Preview html={s.avant} cadre={s.cadre} fichiers={s.fichiers} /><h2>Après</h2><Preview html={s.code} cadre={s.cadre} fichiers={s.fichiers} /></div> : <Preview html={s.code} cadre={s.cadre} fichiers={s.fichiers} />)} /><Helpers key={at} s={s} /></>
         : <><div className="side">{s.warm && <p className="tag">Rappel de la leçon d’avant</p>}{s.missed && <p className="tag">Tu l’avais raté, on le refait</p>}<h1 className={`q ${s.q.length > 95 ? 'long' : ''}`}><Say text={s.q} /></h1><p className="how">{DESK ? HOW[s.t].replace(/Touche/g, 'Clique sur').replace(/touche/g, 'clique sur') : HOW[s.t]}</p>
           {s.plan && <section className="plan"><h2>Les étapes</h2><ol>{s.plan.map((x) => <li key={x}><span><Say text={x} /></span></li>)}</ol></section>}<Helpers key={at} s={s} course={recall} />{(s.t === 'code' || s.t === 'term') && <Goals s={s} res={res} />}</div><div className="work">
           {s.t === 'choice' && <Choice {...{ s, val, setVal, shown, out }} ok={fb?.ok} />}{s.t === 'fill' && <Fill {...{ s, val, setVal, shown }} />}
@@ -201,7 +202,7 @@ export default function Lesson({ id, close, again }) {
           {s.t === 'match' && <Match {...{ s, val, setVal }} seed={s.n + 5} miss={() => { sound('no'); setMiss((m) => m + 1) }} />}
           {s.t === 'term' && <Shell {...{ s, val, res }} setVal={(v) => { setVal(v); setRes(null); if (fb && !fb.ok) setFb(null) }} hint={hint > 0} sol={hint > 1} onHint={() => setHint((h) => Math.min(2, h + 1))} />}
           {s.t === 'code' && <Write {...{ s, val, res, busy }} setVal={(v) => { setVal(v); if (fb && !fb.ok) setFb(null) }} hint={hint > 0} sol={hint > 1} onHint={() => setHint((h) => Math.min(2, h + 1))} />}
-          {fb?.ok && s.lang === 'html' && page && <div className="avap"><h2>Voilà ce que ça donne</h2><Preview html={page} /></div>}</div></>}
+          {fb?.ok && s.lang === 'html' && page && <div className="avap"><h2>Voilà ce que ça donne</h2><Preview html={page} cadre={s.cadre} fichiers={s.fichiers} /></div>}</div></>}
     </div>
     <div className={`foot ${fb ? (fb.ok ? 'fok' : 'fno') : ''}`}>
       {fb && <div className="fb" role="status"><Luci mood={fb.ok ? 'win' : 'sad'} size={64} /><div><strong>{fb.ok ? (fails ? 'Corrigé' : 'Bien vu') : fails > 1 ? 'Pas encore' : 'Presque'}</strong><p><Say text={fb.why} /></p></div></div>}
