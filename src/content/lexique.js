@@ -1,4 +1,5 @@
 import { EX, STEPS, MORE } from './exemples.js'
+import recents from './mots.js'
 import mdn from './mdn.json' with { type: 'json' }
 // Lexique : une définition simple par mot. Les clés sont écrites comme dans le code.
 const web = {
@@ -131,7 +132,7 @@ export const WORDS = [
   ['arrondir', 'arrondi[ers]*|arrondit', 'Donner un nombre sans virgule, le plus proche ou celui du dessous.'],
 ]
 const NAMES = { web, js, ts, py, sql, sh, conf, react }
-for (const [n, more] of Object.entries(MORE)) Object.assign(NAMES[n], more)
+for (const [n, more] of [...Object.entries(MORE), ...Object.entries(recents)]) Object.assign(NAMES[n], more)
 const domOf = new Map(Object.entries(NAMES).map(([n, s]) => [s, n]))
 // Page officielle du mot, quand elle existe.
 const PYF = new Set(['print', 'len', 'range', 'int', 'sorted', 'open'])
