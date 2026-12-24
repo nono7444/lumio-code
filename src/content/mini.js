@@ -1,11 +1,13 @@
 // Les mini-projets : une commande tirée au sort, à écrire sur une page vide.
 // Le numéro augmente à chaque projet, donc on ne retombe pas sur le même en relançant une leçon.
 import { themes } from './mini/themes.js'
-import { recipes } from './mini/html.js'
+import { recipes as premieres } from './mini/html.js'
+import { recipes as suite } from './mini/html2.js'
 import { clients, GENS } from './mini/clients.js'
 import { code } from './mini/code.js'
 import { courses } from './index.js'
 
+const recipes = { ...premieres, ...suite }
 const hash = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0 }
 function dice(seed) {
   let a = hash(seed)

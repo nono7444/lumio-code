@@ -9,14 +9,17 @@ const root = path.join(__dirname, '..'), [what = '', many = '24'] = process.argv
   try {
     const p = await b.newPage(); await p.goto(`http://localhost:${PORT}/`); await p.waitForSelector('.board')
     const keys = await p.evaluate(async (w) => { const { courses, lessonsOf } = await import('/src/content/index.js'), m = await import('/src/content/mini.js'), l = w ? w.split(',') : null
-      return courses.flatMap((c) => [...c.chapters.map((_, i) => m.chapterKey(c, i)), ...lessonsOf(c).map((x) => x.id)].filter((k) => (!l || l.includes(c.id) || l.includes(k)) && m.hasMini(k) && m.mini(k, 0).lang !== 'html')) }, what)
+      return courses.flatMap((c) => [...c.chapters.map((_, i) => m.chapterKey(c, i)), ...lessonsOf(c).map((x) => x.id)].filter((k) => (!l || l.includes(c.id) || l.includes(k)) && m.hasMini(k))) }, what)
     let next = 0
     const work = async () => { const q = await b.newPage(); await q.goto(`http://localhost:${PORT}/`); await q.waitForSelector('.board')
       while (next < keys.length) { const key = keys[next++]
         const out = await q.evaluate(async ([key, many]) => {
           const m = await import('/src/content/mini.js'), { prepare, grade, openTerm } = await import('/src/run/mini.js'), { typeTerm } = await import('/src/run/term.js'), out = [], seen = new Set()
           for (let n = 0; n < many; n++) { let job
-            try { job = m.mini(key, n); const want = await prepare(job); let sol = job.sol, vide = job.depart || ''
+            try { job = m.mini(key, n)
+              if (job.lang === 'html') { const { checkPage, typo } = await import('/src/run/page.js'), g = await checkPage(job.sol, job.goals), v = await checkPage('', job.goals), t = typo(job.sol), rate = job.goals.filter((_, i) => !g.tests[i]).map((y) => y.say)
+                if (t || !g.ok || v.ok) out.push({ key, n, x: v.ok ? 'page vide acceptée' : 'solution refusée', sol: job.sol, err: t, rate }); if (out.length > 1) break; continue }
+              const want = await prepare(job); let sol = job.sol, vide = job.depart || ''
               if (job.lang === 'term') { sol = vide = await openTerm(job.start); for (const c of job.sol) sol = await typeTerm(sol, c) }
               const g = await grade(job, sol, want), v = await grade(job, vide, want)
               const say = (x) => out.push({ key, n, x, sol: job.lang === 'term' ? job.sol.join('\n') : job.sol, err: want.err || g.error, rate: want.goals.filter((_, i) => !g.tests[i]).map((y) => y.say), ecart: g.ecart })

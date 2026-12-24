@@ -14,7 +14,7 @@ export function typo(code) {
     const [, end, raw, rest, close] = m, name = raw.toLowerCase(), line = at(m.index)
     if (!close || rest.includes('<')) return { line, msg: `Il manque un > pour finir la balise ${name}, ou un guillemet est resté ouvert.` }
     if (!TAGS.has(name)) return { line, msg: `La balise ${raw} n’existe pas. Vérifie son nom.` }
-    if (!end) { if (!VOID.has(name)) open.push([name, line]); continue }
+    if (!end) { if (!VOID.has(name) && !(/\/\s*$/.test(rest) && /^(path|circle)$/.test(name))) open.push([name, line]); continue }
     if (VOID.has(name)) continue
     const last = open.pop()
     if (!last) return { line, msg: `</${name}> ferme une balise qui n’a pas été ouverte.` }
@@ -36,17 +36,22 @@ export function typo(code) {
   }
   return null
 }
+const DESSIN = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='200'/%3E".replaceAll(' ', '%20')
 const frame = (html) => new Promise((ok, no) => {
   const f = document.createElement('iframe'), t = setTimeout(() => { f.remove(); no(new Error('page')) }, 4000)
   f.sandbox = 'allow-same-origin'; f.tabIndex = -1; f.setAttribute('aria-hidden', 'true')
   f.style.cssText = 'position:fixed;left:-3000px;top:0;width:390px;height:800px;border:0;visibility:hidden'
   f.onload = () => { clearTimeout(t); ok(f) }
   // Les fausses adresses d'images ne sont pas chargées.
-  f.srcdoc = `<!DOCTYPE html><html lang="fr"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><meta name="viewport" content="width=device-width"><style>${BLANK}</style>${html}</html>`
+  f.srcdoc = `<!DOCTYPE html><html lang="fr"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:"><meta name="viewport" content="width=device-width"><style>${BLANK}</style>${html}</html>`
   document.body.append(f)
 })
 export async function checkPage(code, goals) {
   const f = await frame(code), d = f.contentDocument, w = f.contentWindow
+  // Seulement le style écrit dans la page : un fichier relié n'existe pas ici.
+  const feuilles = [...d.styleSheets].slice(1).filter((x) => x.ownerNode?.localName === 'style')
+  // Chaque image reçoit un dessin, sinon le navigateur ignore sa largeur. Son `src` ne change pas.
+  await Promise.all([...d.images].map((i) => { i.srcset = DESSIN; return i.decode().catch(() => {}) }))
   // La page peut avoir été calculée avant que le cadre ait sa taille : on le redimensionne pour que vh et vw soient justes.
   for (const h of [700, 800]) { f.style.height = h + 'px'; void f.offsetHeight; void d.documentElement.offsetHeight; w.getComputedStyle(d.body).height }
   const css = [...code.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]).join('\n').replace(/\/\*[\s\S]*?\*\//g, '')
@@ -56,7 +61,7 @@ export async function checkPage(code, goals) {
   const shape = (v) => { probe.style.cssText = 'display:inline-block;transform:' + v; return cs(probe, 'transform') }
   const rules = [], keys = []
   const walk = (list, cond) => { for (const r of list) { if (r.selectorText) { rules.push({ sel: r.selectorText, style: r.style, cond }); if (r.cssRules?.length) walk([...r.cssRules].map((x) => (x.selectorText ? { selectorText: x.selectorText.replaceAll('&', r.selectorText), style: x.style, cssRules: x.cssRules } : x)), cond) } else if (r.type === 7) keys.push(r); else if (r.cssRules) walk(r.cssRules, cond + ' ' + r.cssText.split('{')[0]) } }
-  for (const s of [...d.styleSheets].slice(1)) walk(s.cssRules, '')
+  for (const s of feuilles) walk(s.cssRules, '')
   const c = {
     code, css, d, all, q: (s) => d.querySelector(s), cs, color, rules,
     has: (s, txt) => all(s).some((e) => flat(e.textContent).includes(flat(txt))),
@@ -70,7 +75,7 @@ export async function checkPage(code, goals) {
     state: (s, etat, p, v) => all(s).length > 0 && all(s).every((e) => rules.some((r) => !r.cond.trim() && r.sel.split(',').some((x) => x.includes(':' + etat) && e.matches(x.replaceAll(':' + etat, '').trim() || '*')) && (p === 'background' ? color(r.style.backgroundColor) === color(v) && r.style.backgroundColor : p === 'transform' ? r.style.transform && c.sameShape(r.style.transform.startsWith('matrix') ? r.style.transform : shape(r.style.transform), v) : +r.style.getPropertyValue(p) === +v && r.style.getPropertyValue(p) !== ''))),
     frames: (name, p, from, to) => { const k = keys.filter((x) => x.name === name).at(-1); const at = (t) => [...(k?.cssRules || [])].filter((x) => x.keyText.split(',').some((y) => y.trim() === t)).map((x) => x.style.getPropertyValue(p)).filter(Boolean).pop(); return !!k && +(at('0%') ?? 1) === +from && +(at('100%') ?? 1) === +to && (at('0%') ?? at('100%')) !== undefined },
     usesVar: (s, p, name) => all(s).some((e) => rules.some((r) => { try { return e.matches(r.sel) && new RegExp(`var\\(\\s*--${name}\\b`).test(r.style.cssText) } catch { return false } })),
-    nests: (s, inner) => { const want = inner.replace(/\s/g, ''), find = (l) => [...l].some((r) => r.selectorText && ((r.selectorText.split(',').some((x) => x.trim() === s) && [...r.cssRules].some((k) => k.selectorText && [want, want.replace('&', '')].includes(k.selectorText.replace(/\s/g, '')))) || find(r.cssRules))); return [...d.styleSheets].slice(1).some((x) => find(x.cssRules)) },
+    nests: (s, inner) => { const want = inner.replace(/\s/g, ''), find = (l) => [...l].some((r) => r.selectorText && ((r.selectorText.split(',').some((x) => x.trim() === s) && [...r.cssRules].some((k) => k.selectorText && [want, want.replace('&', '')].includes(k.selectorText.replace(/\s/g, '')))) || find(r.cssRules))); return feuilles.some((x) => find(x.cssRules)) },
     // Sans les transitions, pour lire tout de suite la couleur d'arrivée.
     still: (fn) => { const s = d.createElement('style'); s.textContent = '*{transition:none!important}'; d.body.append(s); try { return fn() } finally { s.remove() } },
   }

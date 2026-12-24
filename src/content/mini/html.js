@@ -23,6 +23,42 @@ const P = {
   transform: [(v) => (v[0] === 'r' ? `tourne de ${v.match(/-?\d+/)[0]} degrés` : `taille multipliée par ${v.match(/[\d.]+/)[0]}`), '`transform` change la forme : `scale( )` pour la taille, `rotate( )` pour tourner, en `deg`.', (c, s, v) => c.every(s, (e) => c.sameShape(c.cs(e, 'transform'), v))],
   gap: [(v) => `${v} entre les éléments`, '`gap` met de l’espace entre les enfants.', (c, s, v) => c.is(s, 'column-gap', v) && c.is(s, 'row-gap', v)],
 }
+// Même résultat : on pose la valeur demandée sur un élément voisin, et on compare ce que le navigateur en fait.
+export const pareil = (c, s, k, v, lu = k) => c.every(s, (e) => { const i = c.d.createElement('i'); e.parentElement.append(i); i.style.setProperty(k, v); const veut = c.cs(i, lu); i.remove(); return c.cs(e, lu) === veut })
+const lettres = (x) => x.toLowerCase().replace(/["'\s]/g, '')
+const calc = (k, say, hint) => ({ [k]: [say, hint, (c, s, v) => c.is(s, k, v)] })
+Object.assign(P, {
+  ...calc('font-weight', (v) => `épaisseur des lettres à ${v}`, '`font-weight` règle l’épaisseur des lettres, de 100 à 900.'),
+  ...calc('letter-spacing', (v) => `${v} entre les lettres`, '`letter-spacing` écarte ou rapproche les lettres.'),
+  ...calc('text-align', (v) => ({ center: 'texte centré', right: 'texte à droite' })[v], '`text-align` range le texte à gauche, au centre ou à droite.'),
+  ...calc('object-fit', () => 'recadrée sans être écrasée (`cover`)', '`object-fit: cover` recadre la photo sans la déformer.'),
+  ...calc('overflow', () => 'défile si le contenu dépasse (`auto`)', '`overflow: auto` fait défiler ce qui dépasse.'),
+  ...calc('margin-top', (v) => `${v} d’espace au-dessus`, '`margin-top` met de l’espace au-dessus seulement.'),
+  ...calc('margin-bottom', (v) => `${v} d’espace en dessous`, '`margin-bottom` met de l’espace en dessous seulement.'),
+  ...calc('height', (v) => `hauteur de ${v}`, '`height` règle la hauteur.'),
+  ...calc('max-width', (v) => `${v} de large au plus`, '`max-width` fixe la plus grande largeur.'),
+  ...calc('position', (v) => ({ absolute: 'posé par-dessus (`absolute`)', relative: 'sert de repère (`relative`)', sticky: 'se colle quand on défile (`sticky`)', fixed: 'reste fixe à l’écran (`fixed`)' })[v], '`position` dit comment la boîte est posée.'),
+  ...calc('z-index', (v) => `à l’étage ${v}`, '`z-index` donne l’étage : le plus grand passe devant.'),
+  ...calc('flex-wrap', () => 'passe à la ligne s’il n’y a plus de place', '`flex-wrap: wrap` permet de passer à la ligne.'),
+  ...calc('box-sizing', () => 'la largeur compte aussi le bord et le vide du dedans (`border-box`)', '`box-sizing: border-box` compte tout dans la largeur.'),
+  'min-width': [(v) => `au moins ${v} de large`, '`min-width` fixe la plus petite largeur.', (c, s, v) => c.is(s, 'min-width', v)],
+  ...calc('grid-area', (v) => `prend la place \`${v}\` du plan`, '`grid-area` donne le nom de la place.'),
+  ...calc('scroll-snap-align', (v) => (v === 'start' ? 'l’arrêt se fait sur son début (`start`)' : 'l’arrêt se fait sur son milieu (`center`)'), '`scroll-snap-align` dit où le défilement s’arrête.'),
+  ...calc('view-transition-name', (v) => `s’appelle \`${v}\` pendant le passage`, '`view-transition-name` donne un nom à ce qui voyage.'),
+  ...Object.fromEntries([['top', 'du haut'], ['bottom', 'du bas'], ['left', 'de la gauche'], ['right', 'de la droite']].map(([k, x]) => [k, [(v) => `à ${v} ${x}`, `\`${k}\` donne la distance depuis ${x.replace('du ', 'le ').replace('de ', '')}.`, (c, s, v) => c.is(s, k, parseFloat(v) + 'px')]])),
+  'font-family': [(v) => `lettres \`${v}\``, '`font-family` choisit les lettres. Le dernier mot est le secours.', (c, s, v) => c.every(s, (e) => lettres(c.cs(e, 'font-family')) === lettres(v))],
+  'line-height': [(v) => `lignes espacées à ${v}`, '`line-height` règle l’espace entre les lignes.', (c, s, v) => c.every(s, (e) => Math.abs(parseFloat(c.cs(e, 'line-height')) / parseFloat(c.cs(e, 'font-size')) - v) < 0.02)],
+  'text-wrap': [() => 'lignes de longueur équilibrée (`balance`)', '`text-wrap: balance` équilibre les lignes.', (c, s) => c.every(s, (e) => /balance/.test(c.cs(e, 'text-wrap')))],
+  width: [(v) => `largeur de ${v}`, '`width` règle la largeur. Un `%` est une part de la boîte autour.', (c, s, v) => (v.endsWith('%') ? c.every(s, (e) => { const p = e.parentElement; if (c.cs(p, 'display') === 'grid') return c.rules.some((x) => !x.cond.trim() && x.style.width === v && e.matches(x.sel)); const dedans = parseFloat(c.cs(p, 'width')) - (c.cs(p, 'box-sizing') === 'border-box' ? ['padding-left', 'padding-right', 'border-left-width', 'border-right-width'].reduce((t, k) => t + parseFloat(c.cs(p, k)), 0) : 0); return Math.abs(parseFloat(c.cs(e, 'width')) - (dedans * parseFloat(v)) / 100) < 1.5 }) && /%/.test(c.css) : c.is(s, 'width', v))],
+  'box-shadow': [(v) => `une ombre \`${v}\``, '`box-shadow` : décalage à droite, en bas, flou, puis couleur.', (c, s, v) => pareil(c, s, 'box-shadow', v)],
+  inset: [() => 'couvre toute la boîte autour', '`inset: 0` colle les quatre côtés d’un coup.', (c, s) => ['top', 'left', 'bottom', 'right'].every((k) => c.is(s, k, '0px'))],
+  flex: [() => 'prend sa part de la place', '`flex: 1` partage la place qui reste.', (c, s) => c.is(s, 'flex-grow', '1')],
+  'grid-column': [(v) => `large de ${v.match(/\d/)[0]} colonnes`, '`grid-column: span 2` prend deux colonnes.', (c, s, v) => c.every(s, (e) => [c.cs(e, 'grid-column-start'), c.cs(e, 'grid-column-end')].includes(v))],
+  'grid-row': [(v) => `haut de ${v.match(/\d/)[0]} lignes`, '`grid-row: span 2` prend deux lignes.', (c, s, v) => c.every(s, (e) => [c.cs(e, 'grid-row-start'), c.cs(e, 'grid-row-end')].includes(v))],
+  outline: [(v) => { const [w, , k] = v.split(' '); return `contour de ${w}, ${COL[k]} (\`${k}\`)` }, '`outline` dessine un contour : épaisseur, `solid`, couleur.', (c, s, v) => pareil(c, s, 'outline', v)],
+  'backdrop-filter': [(v) => `floute ce qui est derrière, de ${v.match(/\d+px/)[0]}`, '`backdrop-filter: blur(…)` floute ce qu’on voit à travers.', (c, s, v) => pareil(c, s, 'backdrop-filter', v)],
+})
+{ const [dit, aide, vu] = P['font-size']; P['font-size'] = [dit, aide, (c, s, v) => (v.endsWith('rem') ? c.is(s, 'font-size', parseFloat(v) * 16 + 'px') && /\drem/.test(c.css) : vu(c, s, v))] }
 const where = { h1: 'le titre', h2: 'le petit titre', p: 'le paragraphe', body: 'toute la page', ul: 'la liste', li: 'chaque ligne de la liste', button: 'le bouton', header: 'le haut de page', footer: 'le bas de page', article: 'chaque fiche', b: 'chaque case', a: 'chaque lien', main: 'le milieu de la page', nav: 'le menu', section: 'chaque partie', input: 'chaque case', form: 'le formulaire' }
 // `vu` : ce qu'on regarde, si ce n'est pas tout ce que la règle vise.
 const st = (sel, decl, who = where[sel], vu = sel) => ({
@@ -477,3 +513,5 @@ Object.assign(recipes, {
     (t, r) => anim(t, r, 'veut un site complet, avec un formulaire.', (n) => [vars(['page', 'encre'], 'body', 'toute la page', r), nav(L(t, r, 2)), main([carte(h1(t.titre), p(t.p)), form(t, [...inputs(r, 1, ['text']), ...inputs(r, 1, ['email', 'date'])])]), st('.carte', { ...pal(r), padding: px(r, 16, 20, 24), 'border-radius': px(r, 12, 16, 20) }, 'la carte'), story(n, 0, 1), play('.carte', 'la carte', n, r.pick([0.5, 1, 2])), calm('.carte'), clamp('h1', r.pick([30, 34]), 8, r.pick([64, 72])), flex('form', 'le formulaire', { 'flex-direction': 'column', gap: px(r, 8, 12) }), footer(t.p2)]),
   ],
 })
+
+export { G, P, cap, own, COL, st, pal, px, look, bord, INK, h1, h2, p, ul, link, img, button, pad, list, box, cells, rule, page, flex, grid, wider, FIELDS, field, form, id, nav, zones, main, footer, articles, vars, state, slide, story, play, calm, L, one, note, carte, order, say, CLAIR, SOMBRE, inputs }
