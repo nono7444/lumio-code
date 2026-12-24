@@ -11,17 +11,17 @@ const check = async (keys) => {
     const [id, key] = keys.shift(), s = key[1] === ':' ? D.findStep(`${id}#${key}`) : D.sources(id).find((x) => x.key === key), a = await go(s, s.sol)
     if (!a.ok) bad.push([id, key, 'la solution échoue', a.tests, a.error])
     if ((await go(s, s.t === 'term' ? null : s.start)).ok) bad.push([id, key, 'le départ réussit déjà'])
-    if (!s.plan?.length || !s.hint) bad.push([id, key, 'étapes ou indice manquants'])
+    if (s.q && (!s.plan?.length || !s.hint)) bad.push([id, key, 'étapes ou indice manquants'])
   } }))
   return { bad }
 }
 ;(async () => {
   const srv = spawn('node', ['node_modules/vite/bin/vite.js', '--port', PORT, '--strictPort'], { cwd: root, stdio: 'ignore' })
-  await new Promise((r) => setTimeout(r, 3000))
+  for (let i = 0; i < 60; i++) { try { await fetch(`http://localhost:${PORT}/`); break } catch { await new Promise((r) => setTimeout(r, 500)) } }
   const b = await chromium.launch()
   try {
     const open = async () => { const p = await b.newPage(); p.setDefaultTimeout(0); await p.goto(`http://localhost:${PORT}/`); await p.waitForSelector('.board'); return p }
-    const first = await open(), all = await first.evaluate(async () => { const D = await import('/src/content/drills.js'), I = await import('/src/content/index.js'); return I.courses.flatMap((c) => I.lessonsOf(c).filter((l) => l.key !== 'projet' || c.id === 'html').flatMap((l) => (l.plus ? D.sources(l.id).filter((s) => s.q) : D.more(l.id)).map((s) => [l.id, s.key]))) })
+    const first = await open(), all = await first.evaluate(async () => { const D = await import('/src/content/drills.js'), I = await import('/src/content/index.js'); return I.courses.flatMap((c) => I.lessonsOf(c).filter((l) => l.key !== 'projet' || c.chapters[0].lessons[0].neuf).flatMap((l) => (l.plus ? D.sources(l.id) : D.more(l.id)).map((s) => [l.id, s.key]))) })
     if (mode === 'reparer') all.splice(0, all.length, ...await first.evaluate(async () => (await import('/src/content/drills.js')).allRefs().filter((r) => r.includes('#c:')).map((r) => r.split('#'))))
     const keys = all.filter(([id]) => !only.length || only.some((o) => o === id || (o.endsWith('*') && id.startsWith(o.slice(0, -1))))), pages = [first, await open(), await open()], share = pages.map((_, n) => keys.filter((_, i) => i % 3 === n))
     const fn = mode === 'fabriquer' ? fs.readFileSync(path.join(__dirname, 'fabrique.js'), 'utf8').replace(/^\/\/.*\n/, '').trim() : check.toString()

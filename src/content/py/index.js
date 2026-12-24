@@ -1,0 +1,26 @@
+// Le cours Python, chapitre par chapitre. L'identifiant d'un chapitre ne change jamais.
+import { chapitres } from '../outils.js'
+import bases from './bases.js'
+import listes from './listes.js'
+import commandes from './commandes.js'
+import fiches from './fiches.js'
+import fichiers from './fichiers.js'
+import erreurs from './erreurs.js'
+import raccourcis from './raccourcis.js'
+import gestes from './gestes.js'
+import moules from './moules.js'
+import emballer from './emballer.js'
+import projet from './projet.js'
+export default chapitres('py',
+  ['bases', 'Premiers pas', 'Débutant', bases],
+  ['listes', 'Listes et boucles', 'Débutant', listes],
+  ['commandes', 'Textes et commandes', 'Débutant', commandes],
+  ['fiches', 'Fiches et JSON', 'Intermédiaire', fiches],
+  ['fichiers', 'Les fichiers', 'Intermédiaire', fichiers],
+  ['erreurs', 'Quand ça casse', 'Intermédiaire', erreurs],
+  ['raccourcis', 'Raccourcis et tris', 'Avancé', raccourcis],
+  ['gestes', 'Machines plus souples', 'Avancé', gestes],
+  ['moules', 'Des moules à objets', 'Avancé', moules],
+  ['emballer', 'Emballer une machine', 'Expert', emballer],
+  ['projet', 'Ranger les vidéos', 'Projet final', projet],
+)

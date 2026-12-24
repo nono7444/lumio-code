@@ -1,0 +1,88 @@
+import { L, N, NA, Q, F, B, O, E, R, X, M } from './outils.js'
+// Chapitre « Décider ».
+export default [
+  L('js-3', 'if', 'Poser une question', ['if', '>'], [
+    N('Seulement si…', 'if veut dire « si ».', 'Si la valise est trop lourde, on paie. Sinon, on ne fait rien.\n\nLa question va entre parenthèses ( ). Ce qu’il faut faire va entre accolades { }. Le signe `>` veut dire « plus grand que ».', 'const poids = 30\nif (poids > 23) {\n  console.log("Trop lourd")\n}', 'Trop lourd', '`if (poids > 23)` : est-ce que 30 est plus grand que 23 ? Oui.', 'Donc le code entre accolades est lancé.'),
+    Q('Et si le poids vaut 10 ? Qu’affiche ce code ?', ['Trop lourd', 'Rien du tout', '10'], 1, '10 n’est pas plus grand que 23. Le code entre accolades est ignoré.', 'const poids = 10\nif (poids > 23) {\n  console.log("Trop lourd")\n}'),
+    F('Affiche « Il fait chaud » si la température dépasse 30.', 'const degres = 35\n[[if]] (degres [[>]] 30) {\n  console.log("Il fait chaud")\n}', ['let', '='], 'if pose la question, > veut dire « plus grand que ».'),
+    N('Ce qui est après les accolades', 'Le code après l’accolade } est toujours lancé.', 'Les accolades sont comme une pièce fermée : on y entre seulement si la réponse est oui. Le couloir, lui, est pour tout le monde.', 'const age = 8\nif (age > 17) {\n  console.log("Adulte")\n}\nconsole.log("Bienvenue")', 'Bienvenue', '8 n’est pas plus grand que 17 : Adulte n’est pas affiché.', 'La dernière ligne est après l’accolade : elle est toujours lancée.'),
+    O('Range le code : une boîte de 50 points, et le message Bravo si elle dépasse 40.', 'const points = 50\nif (points > 40) {\n  console.log("Bravo")\n}', 'On crée points avant de s’en servir, puis on ouvre et on ferme le bloc.', 'Bravo'),
+    E('Si vitesse est plus grand que 50, affiche "Trop vite".', ['Écris la question avec `if`.', 'Mets le message entre accolades.'], 'const vitesse = 70\n', 'if (vitesse > 50) {\n  console.log("Trop vite")\n}', 'if (vitesse > 50) { … }', ['Trop vite', ['Avec if', /if\s*\(\s*vitesse\s*>\s*50/]]),
+  ], [
+    E('Si le panier dépasse 60 €, affiche "Livraison gratuite". Affiche toujours "Merci" à la fin.', ['Pose la question avec `if`.', 'Écris Merci après l’accolade.'], 'const panier = 75\n', 'if (panier > 60) {\n  console.log("Livraison gratuite")\n}\nconsole.log("Merci")', 'Merci est en dehors des accolades.', ['Livraison gratuite\nMerci', ['Avec if', /if\s*\(\s*panier\s*>/]]),
+    R('Ce code s’arrête : une accolade n’est pas fermée. Répare-le.', ['Compte les accolades.', 'Ajoute celle qui manque à la fin.'], 'const pages = 300\nif (pages > 200) {\n  console.log("Gros livre")\n', 'const pages = 300\nif (pages > 200) {\n  console.log("Gros livre")\n}', 'Une accolade ouverte doit être fermée.', 'Gros livre', { but: 'afficher « Gros livre » au-dessus de 200 pages' }),
+    E('Si la somme de a et b dépasse 10, affiche "Grand".', ['Mets le calcul dans la question.'], 'const a = 7\nconst b = 6\n', 'if (a + b > 10) {\n  console.log("Grand")\n}', 'if (a + b > 10)', ['Grand', ['La somme est dans la question', /if\s*\(\s*[ab]\s*\+\s*[ab]\s*>/]]),
+  ]),
+  L('js-3b', 'else', 'Sinon', ['else', '<'], [
+    N('Prévoir l’autre cas', 'else veut dire « sinon ».', 'S’il pleut, je prends un parapluie. Sinon, je prends mes lunettes. Un seul des deux arrive, jamais les deux.', 'const poids = 10\nif (poids > 23) {\n  console.log("Trop lourd")\n} else {\n  console.log("C’est bon")\n}', 'C’est bon', 'La réponse à la question est non.', 'Donc c’est le bloc de `else` qui est lancé.'),
+    'js-3#5',
+    N('Plus petit que', 'Le signe < veut dire « plus petit que ».', 'Pour t’en souvenir : la pointe montre toujours le plus petit.', 'const place = 12\nif (place < 20) {\n  console.log("Disque presque plein")\n} else {\n  console.log("Tout va bien")\n}', 'Disque presque plein', '12 est plus petit que 20 : la réponse est oui.', 'Ce qui est dans `else` est ignoré.'),
+    Q('Qu’affiche ce code ?', ['Petit', 'Grand', 'Petit puis Grand'], 1, '160 n’est pas plus petit que 140, donc on passe à else.', 'const taille = 160\nif (taille < 140) {\n  console.log("Petit")\n} else {\n  console.log("Grand")\n}'),
+    B('Une ligne empêche de prévoir le deuxième cas. Laquelle ?', 'const heure = 9\nif (heure < 12) {\n  console.log("Matin")\n} else {\n  console.log("Après-midi")\n}', '} else {', 'else {', 'Il manque l’accolade } qui ferme le premier bloc.'),
+    'js-3#y0',
+  ], [
+    E('Si le stock est plus petit que 5, affiche "Bientôt fini". Sinon, affiche "En stock".', ['Pose la question avec `<`.', 'Prévois les deux cas.'], 'const stock = 12\n', 'if (stock < 5) {\n  console.log("Bientôt fini")\n} else {\n  console.log("En stock")\n}', 'if (stock < 5) { … } else { … }', ['En stock', ['La bonne question', /stock\s*<\s*5|5\s*>\s*stock/], ['Bientôt fini est prévu', /Bientôt fini/]]),
+    R('Les deux messages sont échangés : avec 80 % de batterie, on doit lire "Ça va". Répare.', ['Lis la question.', 'Échange les deux messages.'], 'const batterie = 80\nif (batterie < 20) {\n  console.log("Ça va")\n} else {\n  console.log("Branche-moi")\n}', 'const batterie = 80\nif (batterie < 20) {\n  console.log("Branche-moi")\n} else {\n  console.log("Ça va")\n}', 'Sous 20 %, il faut brancher.', ['Ça va', ['La question n’a pas changé', /batterie\s*<\s*20/]], { but: 'afficher « Branche-moi » sous 20 %, sinon « Ça va »' }),
+  ]),
+  L('js-3c', '===', 'Est-ce pareil ?', ['===', 'true'], [
+    N('Comparer deux choses', 'Trois signes = posent la question « est-ce pareil ? ».', 'Un seul `=` range une valeur dans une boîte. Trois `===` comparent, sans rien changer.', 'const jour = "samedi"\nif (jour === "samedi") {\n  console.log("Grasse matinée")\n}', 'Grasse matinée', '`jour === "samedi"` : est-ce que la boîte contient samedi ? Oui.'),
+    'js-3#1',
+    N('Oui et non, pour l’ordinateur', 'true veut dire « vrai ». false veut dire « faux ».', 'C’est comme un interrupteur : allumé ou éteint, rien d’autre. Ces deux mots s’écrivent sans guillemets.\n\nUne comparaison donne toujours l’un des deux.', 'console.log(5 > 3)\nconst pluie = false\nif (pluie) {\n  console.log("Parapluie")\n} else {\n  console.log("Lunettes")\n}', 'true\nLunettes', '`5 > 3` est vrai : on voit true.', '`if (pluie)` : la boîte contient false, donc c’est non.', 'On passe à else.'),
+    'js-3#3',
+    F('Complète : on affiche « Allumé » quand la lampe est vraie.', 'const lampe = [[true]]\n[[if]] (lampe) {\n  console.log("Allumé")\n}', ['else', 'false'], 'true veut dire vrai, et if pose la question.'),
+    'js-3#y1',
+  ], ['js-3#y5',
+    E('Crée connecte à true. S’il est vrai, affiche "Bienvenue". Sinon, affiche "Connecte-toi".', ['Crée la boîte, sans guillemets.', 'Mets-la dans la question.'], '', 'const connecte = true\nif (connecte) {\n  console.log("Bienvenue")\n} else {\n  console.log("Connecte-toi")\n}', 'if (connecte) suffit.', ['Bienvenue', ['connecte est vrai', 'connecte === true'], ['L’autre cas est prévu', /else[\s\S]*Connecte-toi/]]),
+    E('Affiche si 7 fois 8 est égal à 56 : l’ordinateur doit répondre true.', ['Écris la comparaison dans `console.log`.'], '', 'console.log(7 * 8 === 56)', '7 * 8 === 56', ['true', ['Une vraie comparaison', /===/]]),
+  ]),
+  L('js-3d', '>= <=', 'À partir de, jusqu’à', ['>=', '<='], [
+    N('À partir de', '>= veut dire « plus grand, ou pareil ».', 'Pour voter, il faut 18 ans ou plus. À 18 ans pile, on a le droit. Avec `>` tout seul, 18 ne compterait pas.', 'const age = 18\nif (age >= 18) {\n  console.log("Tu peux voter")\n}', 'Tu peux voter', '18 n’est pas plus grand que 18, mais il est pareil.', '`>=` accepte les deux.'),
+    'js-3#2', 'js-3#x0',
+    N('Jusqu’à', '<= veut dire « plus petit, ou pareil ».', 'Un ascenseur porte 6 personnes au maximum. À 6, il part encore.', 'const personnes = 6\nif (personnes <= 6) {\n  console.log("On monte")\n} else {\n  console.log("Trop de monde")\n}', 'On monte', '6 est pareil que 6 : la réponse est oui.'),
+    M('Associe chaque signe à ce qu’il veut dire.', ['>', 'Plus grand'], ['>=', 'Plus grand ou pareil'], ['<', 'Plus petit'], ['<=', 'Plus petit ou pareil']),
+    E('Le menu enfant va jusqu’à 10 ans compris. Affiche "Menu enfant" ou "Menu adulte".', ['« Jusqu’à » s’écrit `<=`.', 'Prévois les deux cas.'], 'const age = 10\n', 'if (age <= 10) {\n  console.log("Menu enfant")\n} else {\n  console.log("Menu adulte")\n}', '10 compte aussi : <=', ['Menu enfant', ['Jusqu’à 10 compris', /<=\s*10|<\s*11/], ['L’autre cas est prévu', /Menu adulte/]]),
+  ], ['js-3#y4',
+    E('On gagne un café à partir de 10 tampons. Affiche "Café offert" ou "Continue".', ['« À partir de » s’écrit `>=`.', 'Prévois les deux cas.'], 'const tampons = 10\n', 'if (tampons >= 10) {\n  console.log("Café offert")\n} else {\n  console.log("Continue")\n}', 'tampons >= 10', ['Café offert', ['À partir de 10', />=\s*10|>\s*9/], ['L’autre cas est prévu', /Continue/]]),
+  ]),
+  L('js-3e', 'else if', 'Plus de deux choix', ['else if'], [
+    N('Une deuxième question', 'else if veut dire « sinon, est-ce que… ».', 'Un thermomètre : au-dessus de 25, il fait chaud. Sinon, au-dessus de 10, il fait doux. Sinon, il fait froid.\n\nL’ordinateur s’arrête à la première réponse « oui ».', 'const degres = 15\nif (degres > 25) {\n  console.log("Chaud")\n} else if (degres > 10) {\n  console.log("Doux")\n} else {\n  console.log("Froid")\n}', 'Doux', 'Première question : 15 plus grand que 25 ? Non.', 'Deuxième question : 15 plus grand que 10 ? Oui, on affiche Doux.', 'Le reste est ignoré.'),
+    Q('Et si degres vaut 30 ?', ['Chaud', 'Doux', 'Chaud, puis Doux'], 0, 'La première réponse est oui, donc on ne lit pas les autres.', 'const degres = 30\nif (degres > 25) {\n  console.log("Chaud")\n} else if (degres > 10) {\n  console.log("Doux")\n}'),
+    O('Range le code : Or à partir de 90, Argent à partir de 70.', 'const note = 75\nif (note >= 90) {\n  console.log("Or")\n} else if (note >= 70) {\n  console.log("Argent")\n}', 'On commence par la question la plus difficile.'),
+    'js-3#y2',
+  ], [
+    E('Affiche "Bébé" avant 3 ans, "Enfant" avant 12 ans, sinon "Grand".', ['Première question : `age < 3`.', 'Deuxième, avec `else if` : `age < 12`.', 'Le reste va dans `else`.'], 'const age = 7\n', 'if (age < 3) {\n  console.log("Bébé")\n} else if (age < 12) {\n  console.log("Enfant")\n} else {\n  console.log("Grand")\n}', 'if, else if, else', ['Enfant', ['Trois cas', /else\s+if[\s\S]*else/], ['Bébé et Grand sont prévus', /Bébé[\s\S]*Grand|Grand[\s\S]*Bébé/]]),
+    E('Compare moi et toi : affiche "Je gagne", "Tu gagnes" ou "Égalité".', ['Teste si `moi` est plus grand.', 'Puis si `moi` est plus petit.', 'Sinon, c’est égal.'], 'const moi = 12\nconst toi = 12\n', 'if (moi > toi) {\n  console.log("Je gagne")\n} else if (moi < toi) {\n  console.log("Tu gagnes")\n} else {\n  console.log("Égalité")\n}', 'Le dernier cas va dans else.', ['Égalité', ['Trois cas', /else\s+if/], ['Les autres messages sont prévus', /Je gagne[\s\S]*Tu gagnes|Tu gagnes[\s\S]*Je gagne/]]),
+    R('Avec 95, ce code affiche "Bien" au lieu de "Super". Les questions sont dans le mauvais ordre. Répare.', ['La première réponse « oui » gagne.', 'Mets la question la plus difficile en premier.'], 'const note = 95\nif (note >= 50) {\n  console.log("Bien")\n} else if (note >= 90) {\n  console.log("Super")\n}', 'const note = 95\nif (note >= 90) {\n  console.log("Super")\n} else if (note >= 50) {\n  console.log("Bien")\n}', 'Commence par 90.', ['Super', ['Bien est toujours prévu', /Bien/]], { but: 'afficher « Super » à partir de 90, « Bien » à partir de 50' }),
+  ]),
+  L('js-3f', '&& ||', 'Et, ou', ['&&', '||'], [
+    N('Les deux à la fois', '&& veut dire « et ».', 'Pour partir en voiture, il faut les clés et l’essence. S’il manque l’un des deux, on ne part pas.', 'const cles = true\nconst essence = false\nif (cles && essence) {\n  console.log("On part")\n} else {\n  console.log("On reste")\n}', 'On reste', 'cles est vrai, mais essence est faux.', 'Avec `&&`, il faut que les deux soient vrais.'),
+    'js-3#x1',
+    N('L’un ou l’autre', '|| veut dire « ou ».', 'On peut payer en carte ou en espèces. Un seul suffit.\n\nLe signe est une barre droite, écrite deux fois.', 'const carte = false\nconst especes = true\nif (carte || especes) {\n  console.log("Payé")\n}', 'Payé', 'carte est faux, especes est vrai.', 'Avec `||`, un seul vrai suffit.'),
+    'js-3#4',
+    Q('Que vaut true && false ?', ['true', 'false'], 1, 'Avec « et », il faut que les deux soient vrais.'),
+    'js-3#y3',
+  ], [
+    E('Le magasin est ouvert entre 9 h et 19 h. Affiche "Ouvert" si l’heure est entre les deux, sinon "Fermé".', ['Deux conditions : au moins 9, et moins de 19.', 'Relie-les avec `&&`.'], 'const heure = 14\n', 'if (heure >= 9 && heure < 19) {\n  console.log("Ouvert")\n} else {\n  console.log("Fermé")\n}', 'heure >= 9 && heure < 19', ['Ouvert', ['Avec &&', /&&/], ['Fermé est prévu', /Fermé/]]),
+    E('C’est le week-end si jour vaut "samedi" ou "dimanche". Affiche "Repos" ou "Travail".', ['Écris deux comparaisons complètes.', 'Relie-les avec `||`.'], 'const jour = "dimanche"\n', 'if (jour === "samedi" || jour === "dimanche") {\n  console.log("Repos")\n} else {\n  console.log("Travail")\n}', 'Il faut réécrire jour === des deux côtés.', ['Repos', ['Avec ||', /\|\|/], ['Travail est prévu', /Travail/]]),
+  ]),
+  L('js-3g', '!', 'Le contraire', ['!', '!=='], [
+    N('Dire l’inverse', 'Le signe ! veut dire « pas ».', 'Il change oui en non, et non en oui. `!fini` se lit « pas fini ».', 'const fini = false\nconsole.log(!fini)\nif (!fini) {\n  console.log("Continue")\n}', 'true\nContinue', 'fini vaut false.', '`!fini` donne le contraire : true.', 'Donc on affiche Continue.'),
+    Q('ouvert vaut true. Que vaut !ouvert ?', ['true', 'false'], 1, '! donne toujours le contraire.'),
+    N('Est-ce différent ?', '!== pose la question « est-ce différent ? ».', 'C’est le contraire de `===`. Un code secret différent du bon : la porte reste fermée.', 'const code = "1234"\nif (code !== "9999") {\n  console.log("Mauvais code")\n}', 'Mauvais code', '1234 et 9999 sont différents : la réponse est oui.'),
+    F('Complète : on prévient si la lumière n’est pas verte.', 'const feu = "rouge"\nif (feu [[!==]] "vert") {\n  console.log("Attends")\n}', ['===', '=', '!'], '!== veut dire « différent de ».'),
+    E('Si colis n’est pas livré, affiche "En route". Sinon, affiche "Arrivé".', ['Écris « pas livré » avec `!`.', 'Prévois les deux cas.'], 'const livre = false\n', 'if (!livre) {\n  console.log("En route")\n} else {\n  console.log("Arrivé")\n}', 'if (!livre)', ['En route', ['Avec if', /if\s*\(/], ['Arrivé est prévu', /Arrivé/]]),
+  ], [
+    E('Affiche "Vote compté" si choix est différent de "blanc".', ['Compare avec `!==`.'], 'const choix = "oui"\n', 'if (choix !== "blanc") {\n  console.log("Vote compté")\n}', 'choix !== "blanc"', ['Vote compté', ['Avec !==', /!==/]]),
+    R('Ce code affiche "Dors" alors que la personne n’est pas fatiguée. Il manque un signe. Répare.', ['Lis la question.', 'Il faut « pas fatigué ».'], 'const fatigue = false\nif (fatigue) {\n  console.log("On joue")\n} else {\n  console.log("Dors")\n}', 'const fatigue = false\nif (!fatigue) {\n  console.log("On joue")\n} else {\n  console.log("Dors")\n}', 'Le signe ! veut dire « pas ».', ['On joue', ['fatigue vaut toujours false', 'fatigue === false']], { but: 'afficher « On joue » si on n’est pas fatigué' }),
+    E('nombre est impair si son reste par 2 est différent de 0. Affiche "Impair" ou "Pair".', ['Calcule le reste par 2.', 'Compare avec `!==`.'], 'const nombre = 7\n', 'if (nombre % 2 !== 0) {\n  console.log("Impair")\n} else {\n  console.log("Pair")\n}', 'nombre % 2 !== 0', ['Impair', ['Avec !==', /!==/], ['Pair est prévu', /"Pair"/]]),
+  ]),
+  L('js-3h', '? :', 'Choisir en une ligne', ['? :'], [
+    NA('Un petit si, sinon', 'question ? réponse si oui : réponse si non', 'Parfois, `if` et `else` prennent cinq lignes pour choisir entre deux mots. `? :` fait la même chose en une seule.\n\nLis-le comme une vraie question : « nuit ? Dors, sinon Joue ».', ['const nuit = true\nlet conseil = "Joue"\nif (nuit) {\n  conseil = "Dors"\n}\nconsole.log(conseil)', 'Dors'], 'const nuit = true\nconst conseil = nuit ? "Dors" : "Joue"\nconsole.log(conseil)', 'Dors', '`nuit ?` : la question.', '`"Dors"` : la valeur si c’est oui.', '`: "Joue"` : la valeur si c’est non.'),
+    Q('Que s’affiche-t-il ?', ['Plein', 'Vide', 'true'], 1, '0 n’est pas plus grand que 0, donc on prend ce qui suit les deux-points.', 'const eau = 0\nconsole.log(eau > 0 ? "Plein" : "Vide")'),
+    F('Complète : tarif vaut 5 avant 12 ans, sinon 10.', 'const age = 9\nconst tarif = age < 12 [[?]] 5 [[:]] 10\nconsole.log(tarif)', ['else', '='], '? pose la question, : sépare les deux réponses.'),
+    E('Range "Gagné" dans message si score dépasse 100, sinon "Perdu". Affiche-le.', ['Écris la question, puis `?`.', 'La réponse « oui », puis `:`.', 'La réponse « non ».'], 'const score = 120\n', 'const message = score > 100 ? "Gagné" : "Perdu"\nconsole.log(message)', 'score > 100 ? "Gagné" : "Perdu"', ['Gagné', ['En une ligne', /\?[\s\S]*:/], ['Perdu est prévu', /Perdu/]]),
+  ], [
+    E('Affiche : 3 films, avec un s seulement s’il y en a plus d’un.', ['Choisis entre "s" et "" avec `? :`.', 'Mets-le dans la phrase.'], 'const n = 3\n', 'console.log(`${n} film${n > 1 ? "s" : ""}`)', 'n > 1 ? "s" : ""', ['3 films', ['Avec ? :', /\?[\s\S]*:/]]),
+    E('Range le plus grand des deux nombres dans max, puis affiche-le.', ['Pose la question : a est-il plus grand que b ?', 'Si oui a, sinon b.'], 'const a = 14\nconst b = 31\n', 'const max = a > b ? a : b\nconsole.log(max)', 'a > b ? a : b', ['31', ['max vaut 31', 'max === 31']]),
+  ]),
+]

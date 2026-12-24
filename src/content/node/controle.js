@@ -1,0 +1,32 @@
+import { L, N, S, SA, Q, F, B, O, E, R, X, M, rep, APP } from './outils.js'
+// Chapitre « Contrôler l’entrée ».
+export default [
+  L('node-4', 'next', 'Un portique', ['app.use', 'next( )'], [
+    S('Avant chaque réponse', 'app.use fait quelque chose pour toutes les demandes.', 'Un portique dans une gare : tout le monde y passe, quel que soit son train. On appelle ce portique un middleware.\n\n`next( )` veut dire « c’est bon, passe ».', 'let visites = 0\napp.use((req, res, next) => {\n  visites++\n  next()\n})\napp.get("/a", (req, res) => res.json(visites))\napp.get("/b", (req, res) => res.json(visites))', ['GET /a', 'GET /b'], 'GET /a\n1\nGET /b\n2', '`app.use` : fait pour chaque demande, avant la route.', '`visites++` : on compte.', '`next()` : laisse passer vers la route.'),
+    'node-4#x0',
+    S('Ne pas oublier de laisser passer', 'Sans next( ), la demande reste bloquée au portique.', 'La barrière reste baissée. Personne n’arrive au train, et personne n’a de réponse.\n\nLe portique peut aussi répondre lui-même, pour refuser.', 'app.use((req, res, next) => {\n  if (req.query.age < 18) return res.json("Trop jeune")\n  next()\n})\napp.get("/film", (req, res) => res.json("Bon film"))', ['GET /film?age=12', 'GET /film?age=30'], 'GET /film?age=12\n"Trop jeune"\nGET /film?age=30\n"Bon film"', '12 ans : le portique répond, on n’arrive pas à la route.', '30 ans : `next()`, on passe.'),
+    X('node-4#1', { code: 'app.use((req, res, next) => {\n  req.heure = 12\n  next\n})' }),
+    'node-4#y0',
+  ]),
+  L('node-4b', '/api', 'Contrôler seulement certains', ['app.use("/api", …)', 'un contrôle dans une route'], [
+    S('Un seul couloir', 'app.use("/api", controle) s’occupe des adresses qui commencent par /api.', 'Le portique est au bout d’un seul couloir. Ailleurs, on entre librement.', 'const fermer = (req, res, next) => res.json("Fermé")\napp.use("/api", fermer)\napp.get("/api/films", (req, res) => res.json("Les films"))\napp.get("/accueil", (req, res) => res.json("Entrez"))', ['GET /api/films', 'GET /accueil'], 'GET /api/films\n"Fermé"\nGET /accueil\n"Entrez"', '`/api/films` : passe par le portique.', '`/accueil` : non.'),
+    'node-4#2',
+    S('Une seule porte', 'Un contrôle peut se mettre dans une route, juste avant la réponse.', 'Cette fois, le gardien est devant une seule porte.', 'const pair = (req, res, next) => {\n  if (req.params.n % 2 !== 0) return res.json("Refusé")\n  next()\n}\napp.get("/porte/:n", pair, (req, res) => res.json("Ouvert"))', ['GET /porte/4', 'GET /porte/5'], 'GET /porte/4\n"Ouvert"\nGET /porte/5\n"Refusé"', '`pair` : placé entre l’adresse et la réponse.', '4 est pair : il laisse passer.'),
+    F('Complète : le gardien surveille seulement /coffre.', 'app.get("/coffre", [[gardien]], (req, res) => res.json("Trésor"))\napp.get("/jardin", (req, res) => res.json("Fleurs"))\n\nfunction gardien(req, res, [[next]]) { /* … */ }', ['req', 'json'], 'Le contrôle est placé entre l’adresse et la réponse.'),
+    E('Écris le contrôle avecNom : sans ?nom= dans l’adresse, il répond 400. Il protège /salut, qui répond « Bonjour » suivi du nom.', ['Lis `req.query.nom`.', 'S’il manque, réponds 400 et arrête-toi.', 'Sinon, `next()`.', 'Place avecNom dans la route /salut.'], '', 'function avecNom(req, res, next) {\n  if (!req.query.nom) return res.status(400).json("Et ton nom ?")\n  next()\n}\n\napp.get("/salut", avecNom, (req, res) => res.json(`Bonjour ${req.query.nom}`))', 'app.get("/salut", avecNom, …)', [['Avec un nom', `${rep('GET', '/salut?nom=Ana')}.body === "Bonjour Ana"`], ['Sans nom : 400', `${rep('GET', '/salut')}.status === 400`]]),
+  ]),
+  L('node-4c', '401', 'Montrer sa clé', ['req.headers', 'code 401'], [
+    S('Le petit mot avec la demande', 'req.headers contient les notes jointes à la demande.', 'Sur une enveloppe, il y a l’adresse, mais aussi un timbre et un cachet. Ces notes ne sont pas dans la lettre.\n\nOn y met sa clé, dans la note `authorization`.', 'app.get("/note", (req, res) => {\n  res.json(req.headers.authorization ?? "Pas de note")\n})', [['GET /note', { headers: { authorization: 'coucou' } }], 'GET /note'], 'GET /note (authorization: coucou)\n"coucou"\nGET /note\n"Pas de note"', '`req.headers.authorization` : lit la note.', 'Sans note, on obtient la valeur de secours.'),
+    'node-2#1',
+    S('Je ne te connais pas', '401 veut dire « je ne sais pas qui tu es ».', 'Le gardien demande ton badge. Pas de badge : tu restes dehors.', 'app.get("/coffre", (req, res) => {\n  if (req.headers.authorization !== "sesame") return res.status(401).json("Qui es-tu ?")\n  res.json("Trésor")\n})', ['GET /coffre', ['GET /coffre', { headers: { authorization: 'sesame' } }]], 'GET /coffre\n401 "Qui es-tu ?"\nGET /coffre (authorization: sesame)\n"Trésor"', 'Sans la bonne note : 401.', 'Avec « sesame » : on entre.'),
+    Q('Quel numéro pour « tu as oublié ta clé » ?', ['404', '401', '201'], 1, '404 : ça n’existe pas. 401 : je ne sais pas qui tu es.'),
+    'node-4#4',
+  ]),
+  L('node-4d', '.env', 'Cacher les mots de passe', ['process.env', 'le fichier .env'], [
+    N('Lire un réglage caché', 'process.env.PORT va lire PORT en dehors du code.', 'Le code est sur la table, tout le monde peut le lire. Les secrets sont dans un tiroir fermé, à côté. Dans le code, tu écris seulement « regarde dans le tiroir ».', 'const port = process.env.PORT ?? 3000\nconsole.log("Port", port)', 'Port 3456', '`process.env.PORT` : ici, le tiroir contient 3456.', '`?? 3000` : si le tiroir est vide, prends 3000.'),
+    F('Complète : lis CLE dans le tiroir, ou affiche « Aucune clé ».', 'const cle = process.[[env]].CLE [[??]] "Aucune clé"\nconsole.log(cle)', ['use', '&&'], 'Le tiroir s’appelle process.env, et ?? donne une valeur de secours.'),
+    { ...N('Le tiroir', 'Le fichier .env contient les réglages secrets.', 'Une ligne par secret : le nom, le signe =, la valeur. Il reste sur ton serveur. On l’écrit dans `.gitignore` pour ne jamais l’envoyer sur GitHub.', 'PORT=3456\nRADARR_KEY=abc123', 'Deux réglages, hors du code', '`PORT=3456` : lu par process.env.PORT.', '`RADARR_KEY` : une fausse clé, pour l’exemple.'), lang: 'yaml' },
+    'node-5#1',
+    R('Affiche « Serveur de » suivi du réglage NOM, ou de « personne » s’il n’existe pas.', ['Lis `process.env.NOM`.', 'Donne une valeur de secours avec `??`.', 'Affiche avec une phrase à trous.'], '', 'const nom = process.env.NOM ?? "personne"\nconsole.log(`Serveur de ${nom}`)', 'process.env.NOM ?? "personne"', ['Serveur de personne', ['Lu dans process.env', /process\.env\.NOM/]]),
+  ]),
+]

@@ -1,0 +1,53 @@
+import { L, N, NA, Q, F, B, O, E, R, X, M } from './outils.js'
+// Chapitre « Transformer une liste ».
+export default [
+  L('js-5', '.map', 'Changer chaque chose', ['.map'], [
+    NA('Une nouvelle liste, chose par chose', 'map applique la même recette à chaque chose de la liste.', 'Tu as des oranges. `map`, c’est les presser toutes : autant de jus que d’oranges. La liste de départ ne change pas.\n\nLa recette s’écrit avec une flèche.', ['const prix = [1, 2, 3]\nconst doubles = []\nfor (const p of prix) {\n  doubles.push(p * 2)\n}\nconsole.log(doubles)', '[2,4,6]'], 'const prix = [1, 2, 3]\nconst doubles = prix.map(p => p * 2)\nconsole.log(doubles)', '[2,4,6]', '`prix.map( )` : pour chaque prix…', '`p => p * 2` : … donne son double.', 'On range la nouvelle liste dans doubles.'),
+    Q('La liste a 4 choses. Combien y en a-t-il après un map ?', ['1', '4', 'Ça dépend'], 1, 'map rend toujours autant de choses qu’il en reçoit.'),
+    'js-5#x0',
+    N('Sortir une info de chaque fiche', 'Avec des fiches, map peut garder une seule info.', 'Tu as une pile de cartes d’identité, et tu recopies seulement les prénoms sur une feuille.', 'const eleves = [{ nom: "Ana", age: 9 }, { nom: "Tom", age: 10 }]\nconst noms = eleves.map(e => e.nom)\nconsole.log(noms)', '["Ana","Tom"]', '`e` : la fiche en cours.', '`e.nom` : seulement son nom.'),
+    F('Complète pour obtenir la liste des titres.', 'const films = [{ titre: "Sintel" }, { titre: "Cosmos" }]\nconst titres = films[[.map]](f [[=>]] f.titre)\nconsole.log(titres)', ['.push', '='], 'map passe sur chaque fiche, la flèche dit quoi garder.'),
+    'js-5#y0',
+  ], ['js-5#y3']),
+  L('js-5b', '.filter', 'Garder ce qu’il faut', ['.filter'], [
+    N('Trier avec une passoire', 'filter garde seulement les choses pour qui la réponse est oui.', 'Une passoire laisse passer l’eau et garde les pâtes. Ici, la question joue le rôle des trous.', 'const notes = [4, 9, 7]\nconst bonnes = notes.filter(n => n >= 7)\nconsole.log(bonnes)', '[9,7]', '`n >= 7` : la question posée à chaque note.', '4 répond non : il n’est pas gardé.'),
+    Q('Que donne ce code ?', ['[1,2]', '[5,8]', '[true,true]'], 1, 'On garde les nombres eux-mêmes, quand ils sont plus grands que 3.', 'console.log([1, 5, 2, 8].filter(n => n > 3))'),
+    'js-5#x1',
+    N('L’un après l’autre', 'On peut enchaîner filter, puis map.', 'D’abord tu tries le linge, ensuite tu le plies. Chaque étape reçoit le résultat de celle d’avant.', 'const joueurs = [{ nom: "Ana", buts: 2 }, { nom: "Tom", buts: 0 }]\nconst buteurs = joueurs\n  .filter(j => j.buts > 0)\n  .map(j => j.nom)\nconsole.log(buteurs)', '["Ana"]', '`.filter( )` garde ceux qui ont marqué.', '`.map( )` prend leur nom.'),
+    'js-5#2', 'js-5#4',
+  ], ['js-5#y1', 'js-5#y4',
+    B('On veut les nombres pairs, mais ce code affiche [false,true]. Quelle ligne corriger ?', 'const nombres = [3, 4]\nconst pairs = nombres.filter(n => n % 2 === 0)\nconsole.log(pairs)', 'const pairs = nombres.filter(n => n % 2 === 0)', 'const pairs = nombres.map(n => n % 2 === 0)', 'map transforme chaque nombre en réponse. Pour garder, il faut filter.'),
+  ]),
+  L('js-5c', '.find', 'Chercher dans une liste', ['.find', '.some'], [
+    N('Trouver le premier', 'find rend la première chose qui convient.', 'Tu cherches une chemise bleue dans l’armoire : dès que tu en trouves une, tu t’arrêtes.\n\nS’il n’y en a pas, tu reçois undefined.', 'const notes = [4, 9, 7]\nconsole.log(notes.find(n => n > 5))\nconsole.log(notes.find(n => n > 10))', '9\nundefined', '9 est la première note au-dessus de 5.', 'Aucune ne dépasse 10 : undefined.'),
+    'js-5#3', 'js-5#y2',
+    N('Est-ce qu’il y en a au moins un ?', 'some répond true dès qu’une seule chose convient.', '« Y a-t-il quelqu’un qui a froid ? » Une main levée suffit.', 'const notes = [4, 9, 7]\nconsole.log(notes.some(n => n > 8))\nconsole.log(notes.some(n => n > 10))', 'true\nfalse', 'Une note dépasse 8 : true.', 'Aucune ne dépasse 10 : false.'),
+    'js-5#1',
+    'js-5#y5',
+  ], [
+    E('Affiche le prix du miel, trouvé dans la liste.', ['Cherche la fiche dont le nom est "miel".', 'Lis son prix.'], 'const rayon = [{ nom: "pain", prix: 2 }, { nom: "miel", prix: 7 }]\n', 'const miel = rayon.find(r => r.nom === "miel")\nconsole.log(miel.prix)', 'rayon.find(r => r.nom === "miel")', ['7', ['Avec find', /\.find\(/]]),
+    E('Écris complet(places) : true s’il n’y a plus aucune place libre. Chaque place est une fiche { libre }.', ['Demande s’il y a au moins une place libre, avec `some`.', 'Prends le contraire avec `!`.'], '', 'const complet = places => !places.some(p => p.libre)\nconsole.log(complet([{ libre: false }]))', '!places.some(p => p.libre)', [['Aucune libre : true', 'complet([{ libre: false }]) === true'], ['Une libre : false', 'complet([{ libre: false }, { libre: true }]) === false']]),
+  ]),
+  L('js-5d', '.includes', 'Est-ce que ça contient… ?', ['.includes', '.toLowerCase'], [
+    N('Chercher un morceau', 'includes répond true si le texte contient ce morceau.', 'Comme chercher un mot dans une page. Ça marche aussi avec une liste.', 'console.log("Big Buck Bunny".includes("Buck"))\nconsole.log(["pain", "lait"].includes("miel"))', 'true\nfalse', 'Buck est dans le titre : true.', 'miel n’est pas dans la liste : false.'),
+    Q('Que vaut "Bonjour".includes("bon") ?', ['true', 'false'], 1, 'B et b sont deux lettres différentes pour l’ordinateur.'),
+    N('Tout mettre en petites lettres', '.toLowerCase( ) rend le texte en minuscules.', 'Pour comparer sans se soucier des majuscules, on met les deux textes en petites lettres d’abord.', 'const titre = "Big Buck Bunny"\nconsole.log(titre.toLowerCase())\nconsole.log(titre.toLowerCase().includes("buck"))', 'big buck bunny\ntrue', '`toLowerCase()` : une copie en minuscules.', 'Maintenant, « buck » est trouvé.'),
+    F('Complète pour trouver « chat » même avec une majuscule.', 'const phrase = "Chat perdu"\nconsole.log(phrase[[.toLowerCase]]()[[.includes]]("chat"))', ['.push', '.split'], 'On met en minuscules, puis on cherche.'),
+    E('Garde les films qui contiennent "big", majuscule ou pas, et range-les dans trouves.', ['Garde avec `filter`.', 'Mets chaque titre en minuscules.', 'Cherche avec `includes`.'], 'const films = ["Big Buck Bunny", "Sintel", "The big one"]\n', 'const trouves = films.filter(f => f.toLowerCase().includes("big"))\nconsole.log(trouves.length)', 'f.toLowerCase().includes("big")', ['2', ['Les deux bons films', 'trouves[0] === "Big Buck Bunny" && trouves[1] === "The big one"']]),
+  ], [
+    E('Écris estVideo(nom) : true si le nom contient ".mkv" ou ".mp4".', ['Deux questions avec `includes`.', 'Relie-les avec `||`.'], '', 'const estVideo = nom => nom.includes(".mkv") || nom.includes(".mp4")\nconsole.log(estVideo("sintel.mkv"))', 'nom.includes(".mkv") || …', [['sintel.mkv : oui', 'estVideo("sintel.mkv") === true'], ['film.mp4 : oui', 'estVideo("film.mp4") === true'], ['photo.jpg : non', 'estVideo("photo.jpg") === false']]),
+    E('Écris pareil(a, b) : true si les deux textes sont les mêmes, sans compter les majuscules.', ['Mets les deux en minuscules.', 'Compare-les.'], '', 'const pareil = (a, b) => a.toLowerCase() === b.toLowerCase()\nconsole.log(pareil("OUI", "oui"))', 'a.toLowerCase() === b.toLowerCase()', [['OUI et oui', 'pareil("OUI", "oui") === true'], ['oui et non', 'pareil("oui", "non") === false']]),
+  ]),
+  L('js-5e', '.sort', 'Mettre dans l’ordre', ['.sort', '.trim'], [
+    N('Ranger des nombres', 'sort remet la liste dans l’ordre.', 'Il compare les choses deux par deux, comme quand tu ranges des cartes. `a - b` range du plus petit au plus grand. `b - a` fait l’inverse.\n\nAttention : sort change la liste. On trie donc une copie, avec `...`.', 'const notes = [12, 5, 9]\nconsole.log([...notes].sort((a, b) => a - b))\nconsole.log([...notes].sort((a, b) => b - a))', '[5,9,12]\n[12,9,5]', '`[...notes]` : une copie de la liste.', '`a - b` : le plus petit d’abord.', '`b - a` : le plus grand d’abord.'),
+    Q('Comment mettre les meilleures notes en premier ?', ['(a, b) => a - b', '(a, b) => b - a'], 1, 'b - a met le plus grand devant.'),
+    E('Range les films du mieux noté au moins bien noté, dans une copie nommée tri.', ['Copie la liste avec `...`.', 'Trie avec `b.note - a.note`.'], 'const films = [{ titre: "A", note: 6 }, { titre: "B", note: 9 }]\n', 'const tri = [...films].sort((a, b) => b.note - a.note)\nconsole.log(tri[0].titre)', '[...films].sort((a, b) => b.note - a.note)', ['B', ['films n’a pas bougé', 'films[0].titre === "A"']]),
+    N('Enlever les espaces au bord', '.trim( ) coupe les espaces au début et à la fin.', 'Quand on tape vite sur un téléphone, un espace se glisse souvent à la fin. Comme les bords d’une feuille qui dépassent, on les coupe.', 'const saisie = "  Ana "\nconsole.log(saisie.length)\nconsole.log(saisie.trim().length)', '6\n3', 'Avec les espaces, il y a 6 signes.', 'Après `trim()`, il reste les 3 lettres de Ana.'),
+    B('Ce code affiche false à cause d’un espace en trop. Quelle ligne corriger ?', 'const saisie = "oui "\nconst propre = saisie.trim()\nconsole.log(propre === "oui")', 'const propre = saisie.trim()', 'const propre = saisie', 'Sans trim, l’espace à la fin reste, et les textes sont différents.'),
+    E('Écris nettoyer(texte) : sans espaces au bord, et en minuscules. "  Lyon " donne "lyon".', ['Enlève les espaces.', 'Mets en minuscules.'], '', 'const nettoyer = texte => texte.trim().toLowerCase()\nconsole.log(nettoyer("  Lyon "))', 'texte.trim().toLowerCase()', [['Lyon devient lyon', 'nettoyer("  Lyon ") === "lyon"'], ['BREST devient brest', 'nettoyer("BREST") === "brest"']]),
+  ], [
+    E('Range les prix du moins cher au plus cher, puis affiche seulement le moins cher.', ['Trie une copie avec `a - b`.', 'Prends le numéro 0.'], 'const prix = [30, 8, 15]\n', 'const tri = [...prix].sort((a, b) => a - b)\nconsole.log(tri[0])', 'a - b', ['8', ['prix n’a pas bougé', 'prix[0] === 30']]),
+    E('Écris podium(joueurs) : le nom des joueurs, du plus de points au moins de points.', ['Trie une copie.', 'Prends les noms avec `map`.'], 'const joueurs = [{ nom: "Ana", pts: 4 }, { nom: "Tom", pts: 9 }]\n', 'const podium = l => [...l].sort((a, b) => b.pts - a.pts).map(j => j.nom)\nconsole.log(podium(joueurs))', 'sort, puis map', ['["Tom","Ana"]', ['joueurs n’a pas bougé', 'podium(joueurs) && joueurs[0].nom === "Ana"']]),
+    E('Coupe la liste aux virgules et enlève les espaces de chaque mot. Range le tout dans mots.', ['Coupe avec `split`.', 'Nettoie chaque morceau avec `map` et `trim`.'], 'const texte = "pain, lait , miel"\n', 'const mots = texte.split(",").map(m => m.trim())\nconsole.log(mots)', 'texte.split(",").map(m => m.trim())', '["pain","lait","miel"]'),
+  ]),
+]
