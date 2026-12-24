@@ -62,7 +62,7 @@ export function notions(code, lang = 'js', avec = '') {
       case K.ThisKeyword: add('this'); break
       case K.RegularExpressionLiteral: add('/ /'); break
       case K.TypeOfExpression: add('typeof'); break
-      case K.ImportDeclaration: add('import'); break
+      case K.ImportDeclaration: add(n.importClause?.isTypeOnly || n.importClause?.namedBindings?.elements?.some((e) => e.isTypeOnly) ? 'import type' : 'import'); break
       case K.ExportAssignment: case K.ExportKeyword: add('export'); break
       case K.DeleteExpression: add('delete'); break
       case K.StringKeyword: case K.NumberKeyword: case K.BooleanKeyword: case K.AnyKeyword: case K.UnknownKeyword: case K.NeverKeyword: case K.VoidKeyword: add(mot[n.kind]); break
@@ -70,7 +70,7 @@ export function notions(code, lang = 'js', avec = '') {
       case K.FunctionType: add('(x: T) => …'); break
       case K.UndefinedKeyword: add('undefined en type'); break
       case K.TemplateLiteralType: add('renommer avec as'); break
-      case K.InterfaceDeclaration: add('interface'); break
+      case K.InterfaceDeclaration: add('interface'); if (n.heritageClauses) add('interface extends'); break
       case K.PropertySignature: if (n.questionToken) add('?:'); break
       case K.TypeLiteral: add('type { }'); break
       case K.ArrayType: add('type[]'); break
@@ -79,7 +79,7 @@ export function notions(code, lang = 'js', avec = '') {
       case K.IntersectionType: add('&'); break
       case K.LiteralType: add(n.literal.kind === K.NullKeyword ? 'null' : '"valeur" en type'); break
       case K.TypeParameter: add('<T>'); if (n.constraint && n.parent.kind !== K.MappedType) add('extends en type'); break
-      case K.TypeReference: { const t = n.typeName.getText(); if (/^(Record|Partial|Pick|Omit|Promise|Readonly|Required|ReturnType|Capitalize|Awaited|Map|Set|Error|Parameters|Exclude|Extract|NonNullable)$/.test(t)) add(t + '<>'); break }
+      case K.TypeReference: { const t = n.typeName.getText(); if (/^HTML\w+$/.test(t)) add('HTMLInputElement'); if (/^(Keyboard)?Event$/.test(t)) add('Event'); if (t === 'z.infer') add('z.infer'); if (/^(Record|Partial|Pick|Omit|Promise|Readonly|Required|ReturnType|Capitalize|Awaited|Map|Set|Error|Parameters|Exclude|Extract|NonNullable)$/.test(t)) add(t + '<>'); break }
       case K.TypePredicate: add('is'); break
       case K.AsExpression: add(n.type.getText() === 'const' ? 'as const' : 'as'); break
       case K.SatisfiesExpression: add('satisfies'); break
@@ -94,6 +94,7 @@ export function notions(code, lang = 'js', avec = '') {
     if (lang === 'ts' && n.type && [K.FunctionDeclaration, K.ArrowFunction, K.MethodDeclaration].includes(n.kind)) add('type du résultat')
     if (n.modifiers?.some((m) => m.kind === K.AsyncKeyword)) add('async')
     if (n.modifiers?.some((m) => m.kind === K.StaticKeyword)) add('static')
+    if (n.modifiers?.some((m) => m.kind === K.DeclareKeyword)) add('declare')
     if (n.modifiers?.some((m) => m.kind === K.ReadonlyKeyword)) add('readonly')
     tsc.forEachChild(n, visit)
   }
@@ -109,7 +110,12 @@ const PY = [
   ['import', /\bimport\b/], ['json.loads', /json\.loads/], ['json.dumps', /json\.dumps/], ['os.listdir', /os\.listdir/], ['os.rename', /os\.rename/], ['with open', /\bopen\(/], ['int', /\bint\(/], ['str', /\bstr\(/], ['try', /\btry:/], ['le nom de l’erreur', /\bexcept (?!ValueError)\w+/], ['pass', /\bpass\b/],
   ['raise', /\braise \w/], ['raise tout seul', /\braise\s*(?:\n|$)/], ['as e', /\bas e\b/], ['finally', /\bfinally\b/], ['[… for …]', /\[[^\]\n]*\bfor\b/], ['{… for …}', /\{[^}\n]*\bfor\b/], ['[… if …]', /\bfor\b[^\]\n]*\bif\b[^\]\n]*[\]}]/], ['x if … else y', /\S[^\n]*\bif\b[^\n]*\belse\b/],
   ['(a, b)', /(?:(?<![\w)\]])\([^()\n]+,[^()\n]*\))|(?:\n|^)\s*\w+\s*,\s*\w+[^\n]*[^=]=[^=]/], ['enumerate', /\benumerate\(/], ['sorted', /\bsorted\(/], ['reverse=True', /\breverse=/], ['key=', /\bkey=/], ['lambda', /\blambda\b/], ['while', /\bwhile\b/], ['yield', /\byield\b/], ['list', /\blist\(/],
-  ['*nombres', /[(,]\s*\*\w/], ['**infos', /[(,]\s*\*\*\w/], ['sum', /\bsum\(/], ['class', /\bclass\b/], ['class B(A)', /\bclass \w+\(/], ['self', /\bself\b/], ['__init__', /__init__/], ['__str__', /__str__/], ['@property', /@property/], ['@journal', /@(?!property)\w/], ['@essais(3)', /@\w+\(/], ['une machine qui rend une machine', /def [^\n]+\n(\s+)def /], ['global', /\bglobal\b/], ['__enter__', /__enter__/], ['__exit__', /__exit__/], ['re.search', /re\.search/], ['re.match', /re\.match/],
+  ['*nombres', /[(,]\s*\*\w/], ['**infos', /[(,]\s*\*\*\w/], ['sum', /\bsum\(/], ['class', /\bclass\b/], ['class B(A)', /\bclass \w+\(/], ['self', /\bself\b/], ['__init__', /__init__/], ['__str__', /__str__/], ['@property', /@property/], ['@journal', /@(?!property|dataclass|app)\w/], ['@essais(3)', /@(?!app)\w+\(/], ['une machine qui rend une machine', /def [^\n]+\n(\s+)def /], ['global', /\bglobal\b/], ['__enter__', /__enter__/], ['__exit__', /__exit__/], ['re.search', /re\.search/], ['re.match', /re\.match/],
+  ['set', /\bset\(/], ['&', /&/], ['zip', /\bzip\(/], ['max et min', /\b(?:max|min)\(/], ['any', /\bany\(/], ['all', /\ball\(/], ['Counter', /\bCounter\b/], ['random', /\brandom\./],
+  ['date', /\bdate\(/], ['date.today', /date\.today/], ['timedelta', /\btimedelta\b/], ['Path', /\bPath\b/], ['csv.DictReader', /DictReader/], ['csv.writer', /csv\.writer/],
+  ['nom: str', /def \w+\([^)\n]*\w: \w/], ['-> str', /\) ->/], ['list[str]', /\b(?:list|dict)\[/], ['| None', /\| None/], ['@dataclass', /@dataclass/], ['from … import', /\bfrom \w+(?:\.\w+)? import/], ['__name__', /__name__/],
+  ['def test_…', /def test_/], ['assert', /\bassert\b/], ['pytest.raises', /pytest\.raises/], ['requests.get', /requests\.get/], ['requests.post', /requests\.post/], ['timeout=', /timeout=/], ['os.environ', /os\.environ/],
+  ['FastAPI', /\bFastAPI\b/], ['@app.get', /@app\.get/], ['@app.post', /@app\.post/], ['HTTPException', /HTTPException/], ['BaseModel', /BaseModel/], ['async def', /\basync def/], ['await', /\bawait\b/], ['asyncio.gather', /asyncio\.gather/],
   ['la liste partagée', /def \w+\([^)]*=\[/],
 ]
 export function notionsPy(code, avec = '') {
@@ -126,7 +132,7 @@ export function notionsPy(code, avec = '') {
   for (const [n, re] of PY) if (re.test(c)) T.add(n)
   if (/\{[^}]*:|\{\}/.test(c)) T.add('{ }')
   if (/\bin\b/.test(c.replace(/\bfor\b[^\n]*?\bin\b/g, ''))) T.add('in')
-  for (const m of c.matchAll(/\.([a-z_]\w*)\(/g)) if (!miens.has(m[1]) && !/^(loads|listdir|rename|dumps|search|match|sqrt)$/.test(m[1])) T.add('.' + m[1])
+  for (const m of c.matchAll(/\.([a-z_]\w*)\(/g)) if (!miens.has(m[1]) && !/^(loads|listdir|rename|dumps|search|match|sqrt|writer|DictReader|gather|run|today|choice|randint|raises|post)$/.test(m[1])) T.add('.' + m[1])
   for (const t of textes) { if (/\\d/.test(t)) T.add('\\d'); if (/\.\+/.test(t)) T.add('.+'); if (/\|/.test(t)) T.add('(19|20)') }
   return T
 }
@@ -139,12 +145,20 @@ export function notionsSh(code) {
     // Le texte entre guillemets n'est pas une commande, sauf quand on écrit un script.
     let t = l; const q = [...l.matchAll(/(["'])(.*?)\1/g)].map((m) => m[2])
     if (/>\s*\S+\.sh\s*$/.test(l)) for (const x of q) notionsSh(x).forEach(add)
-    t = t.replace(/(["'])(.*?)\1/g, (m) => (/^.\*\./.test(m) ? (add('*.log'), '_') : '_'))
+    t = t.replace(/(["'])(.*?)\1/g, (m) => (/^.\*\./.test(m) && !/\bfind /.test(l) ? (add('*.log'), '_') : '_'))
     if (/>>/.test(t)) add('>>'); else if (/>/.test(t)) add('>'); if (/&&/.test(t)) add('&&'); if (/\|/.test(t)) add('|')
+    for (const m of l.matchAll(/\$([A-Za-z]\w*)/g)) add(/^[A-Z]/.test(m[1]) ? '$NOM' : '"$f"')
     if (/\.gitignore/.test(t)) add('.gitignore'); if (/(^|\s)~/.test(t)) add('~'); if (/\.\.\//.test(t)) add('../..')
     for (let c of t.split(/&&|\|/)) {
       c = c.trim(); if (/^sudo /.test(c)) { add('sudo'); c = c.slice(5) }
       const [cmd, a = '', b = ''] = c.split(/\s+/); if (!cmd) continue
+      if (/^(then|do|fi|done|else|exit)$/.test(cmd) && cmd !== 'exit') { if (cmd === 'else') add('else … fi'); continue }
+      if (cmd === 'if') { add('if [ … ]'); if (a !== '[' && a !== '!') add(a); continue }
+      if (cmd === 'for') { add('for … in'); continue }
+      if (cmd === 'find') { add('find'); if (/-name/.test(c)) add('-name'); continue }
+      if (cmd === 'ps') { add('ps aux'); continue }
+      if (cmd === 'tar') { add(`tar ${a}`); continue }
+      if (cmd === 'git' && a === 'stash') { add(b === 'pop' ? 'git stash pop' : 'git stash'); continue }
       if (cmd.startsWith('./')) add('./')
       else if (cmd === 'git') add(a === 'switch' && b === '-c' ? 'git switch -c' : a === 'branch' && /^-d$/i.test(b) ? 'git branch -d' : a === 'commit' ? 'git commit -m' : a === 'add' && b === '.' ? 'git add .' : `git ${a}`)
       else if (cmd === 'docker') add(a === 'compose' ? `docker compose ${b}` : `docker ${a}`)

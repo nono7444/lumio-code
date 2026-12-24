@@ -72,6 +72,12 @@ for (const c of courses.filter((c) => c.id === 'html' && (!process.argv[2] || c.
 }
 // Les cours de code : les notions sont lues dans la structure du code.
 const MEME = { __proto__: null,
+  // Terminal, chapitres ajoutés
+  'les cinq repères': [], 'envoyer une branche': [], 'la demande de fusion': [], '<<<<<<< et >>>>>>>': [], 'terminer la fusion': [],
+  // Python, chapitres ajoutés
+  Counter: ['Counter', 'from … import', '.most_common'], date: ['date', '.weekday'], Path: ['Path'], '.read_text': ['.read_text', '.write_text', '.exists'], 'csv.writer': ['csv.writer', '.writerow'], 'from … import': [], 'python -m venv': ['python', 'source'], 'pip install': ['pip', 'cat', '>'], '{n}': [], 'requests.get': ['requests.get'], 'async def': ['async def'], await: ['await', '.sleep'], '@app.post': ['@app.post'], BaseModel: ['BaseModel'],
+  // TypeScript, chapitres ajoutés
+  'querySelector<…>': ['document.querySelector', '.value'], 'export type': ['export'], 'une réponse inconnue': ['fetch', '.json'], 'demander<T>': [], Event: ['Event', '.click'], '.safeParse': ['.safeParse', '.min'], 'z.object': ['.object', '.string', '.number', '.boolean', '.array', 'import'], '@types': [], '.d.ts': [], 'e.target': ['.target', '.addEventListener'],
   // JavaScript, chapitres ajoutés
   switch: ['switch'], 'localStorage.getItem': ['localStorage.getItem', 'null'], export: ['export'], '"input"': [], 'fetch( )': ['fetch'], 'method: "POST"': [], import: ['import'], 'export default': [], 'new Date': ['Date'], '.getFullYear': ['.getFullYear', '.getMonth', '.getDate'], 'lire l’erreur': [], 'suivre les valeurs': ['{ titre }'], 'les cas limites': [], '.test': ['.test', '/ /'], '\\d et +': [], 'les parenthèses du motif': [],
   getContext: ['.getContext', '.fillText'], '.fillRect': ['.fillRect'], requestAnimationFrame: ['requestAnimationFrame', '.clearRect'], '"keydown"': ['document.addEventListener'], 'une grille': [], 'les murs': [], 'Math.max et Math.min': ['Math.max', 'Math.min'], 'à qui le tour': [], 'les points d’action': [], 'la recherche en vagues': ['continue'],
@@ -104,7 +110,7 @@ const REACT = { __proto__: null,
 const texte = (s) => s.lang === 'sh' && s.t === 'info' && /^npx/.test(s.code) ? [] : [s.code, Array.isArray(s.avant) ? s.avant[0] : s.avant, s.start, [].concat(s.sol ?? []).join('\n'), s.lines?.join('\n')].filter((x) => typeof x === 'string' && x)
 const plein = (s) => (s.t === 'fill' ? { ...s, code: s.a.reduce((c, a) => c.replace('___', () => a), s.code) } : s)
 // Les lignes qui préparent le serveur sont données partout : elles ne comptent pas dans les exercices.
-const lire = (code, lang, s) => (s?.t !== 'info' && code.includes('app.use(express.json())\n') ? lire(code.replace('app.use(express.json())\n', ''), lang, s) : lang === 'sh' ? notionsSh(code) : lang === 'yaml' ? notionsYaml(code) : lang === 'sql' ? notionsSql(code) : lang === 'docker' ? notionsDocker(code) : lang === 'react' ? notionsReact(code) : lang === 'py' ? notionsPy(code, typeof s?.sol === 'string' ? s.sol : '') : lang === 'html' ? notions([...code.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).join('\n')) : notions(code, lang, typeof s?.sol === 'string' ? s.sol : ''))
+const lire = (code, lang, s) => (s?.t !== 'info' && code.includes('app.use(express.json())\n') ? lire(code.replace('app.use(express.json())\n', ''), lang, s) : lang === 'sh' ? notionsSh(code) : lang === 'yaml' ? notionsYaml(code) : lang === 'sql' ? notionsSql(code) : lang === 'docker' ? notionsDocker(code) : lang === 'json' ? new Set([...code.matchAll(/"(strict|include|noEmit|noUncheckedIndexedAccess)"/g)].map((m) => m[0])) : lang === 'react' ? notionsReact(code) : lang === 'py' ? notionsPy(code, typeof s?.sol === 'string' ? s.sol : '') : lang === 'html' ? notions([...code.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).join('\n')) : notions(code, lang, typeof s?.sol === 'string' ? s.sol : ''))
 // --nettoyer : retire de drills2.json les exercices fabriqués qui se servent d'un mot pas encore vu.
 const sus = {}, jeter = new Set()
 for (const c of courses.filter((c) => c.id !== 'html' && c.chapters[0].lessons[0].neuf)) {
