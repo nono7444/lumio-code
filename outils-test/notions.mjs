@@ -99,3 +99,33 @@ export function notions(code, lang = 'js', avec = '') {
   visit(src)
   return T
 }
+// Python : pas de lecteur de structure ici, on retire les textes puis on lit les mots.
+const PY = [
+  ['=', /(?:^|\n)\s*\w+(?:\s*,\s*\w+)*\s*=(?!=)/], ['calculer', /[\w)\]"]\s*(?:[*+]|\/(?!\/)|-)\s*[\w("'[]/], ['+=', /\+=/], ['-=', /-=/], ['//', /\/\//], ['%', /%/],
+  ['[ ]', /(?<![\w\])])\[/], ['films[0]', /[\w\])]\[(?:\d+|i)\]/], ['liste[-1]', /\[-\d\]/], ['liste[a:b]', /[\w)\]]\[[^\][{\n]*:[^\][\n]*\]/], ['film["titre"]', /[\w\])]\[(?:_|[a-z]\w*)\]/],
+  ['len', /\blen\(/], ['for … in', /\bfor\b/], ['range', /\brange\(/], ['range avec un pas', /\brange\([^()]*(?:\([^()]*\))?[^()]*,[^()]*,/], ['if', /(?:^|\n)\s*if\b/], ['else', /(?:^|\n)\s*else\b/], ['elif', /\belif\b/], ['==', /[=!]=/],
+  ['def', /\bdef\b/], ['return', /\breturn\b/], ['valeur de secours', /def \w+\([^)]*=/], ['or', /\bor\b/], ['and', /\band\b/], ['not', /\bnot\b/], ['True', /\b(?:True|False)\b/], ['None', /\bNone\b/], ['is None', /\bis (?:not )?None\b/],
+  ['import', /\bimport\b/], ['json.loads', /json\.loads/], ['json.dumps', /json\.dumps/], ['os.listdir', /os\.listdir/], ['os.rename', /os\.rename/], ['with open', /\bopen\(/], ['int', /\bint\(/], ['str', /\bstr\(/], ['try', /\btry:/], ['le nom de l’erreur', /\bexcept (?!ValueError)\w+/], ['pass', /\bpass\b/],
+  ['raise', /\braise \w/], ['raise tout seul', /\braise\s*(?:\n|$)/], ['as e', /\bas e\b/], ['finally', /\bfinally\b/], ['[… for …]', /\[[^\]\n]*\bfor\b/], ['{… for …}', /\{[^}\n]*\bfor\b/], ['[… if …]', /\bfor\b[^\]\n]*\bif\b[^\]\n]*[\]}]/], ['x if … else y', /\S[^\n]*\bif\b[^\n]*\belse\b/],
+  ['(a, b)', /(?:(?<![\w)\]])\([^()\n]+,[^()\n]*\))|(?:\n|^)\s*\w+\s*,\s*\w+[^\n]*[^=]=[^=]/], ['enumerate', /\benumerate\(/], ['sorted', /\bsorted\(/], ['reverse=True', /\breverse=/], ['key=', /\bkey=/], ['lambda', /\blambda\b/], ['while', /\bwhile\b/], ['yield', /\byield\b/], ['list', /\blist\(/],
+  ['*nombres', /[(,]\s*\*\w/], ['**infos', /[(,]\s*\*\*\w/], ['sum', /\bsum\(/], ['class', /\bclass\b/], ['class B(A)', /\bclass \w+\(/], ['self', /\bself\b/], ['__init__', /__init__/], ['__str__', /__str__/], ['@property', /@property/], ['@journal', /@(?!property)\w/], ['@essais(3)', /@\w+\(/], ['une machine qui rend une machine', /def [^\n]+\n(\s+)def /], ['global', /\bglobal\b/], ['__enter__', /__enter__/], ['__exit__', /__exit__/], ['re.search', /re\.search/], ['re.match', /re\.match/],
+  ['la liste partagée', /def \w+\([^)]*=\[/],
+]
+export function notionsPy(code, avec = '') {
+  const T = new Set(), miens = new Set([...(code + avec).matchAll(/def (\w+)/g)].map((m) => m[1])), textes = []
+  if (/\bprint\(/.test(code)) T.add('print')
+  let c = code.replace(/#.*/g, '')
+  if (/"a"\)/.test(c)) T.add('"a"')
+  // Les textes : on garde seulement ce qui est entre accolades dans un f" ".
+  c = c.replace(/([rf]?)("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')/g, (_, p, t) => {
+    if (p === 'r') textes.push(t); else if (/\\n/.test(t)) T.add('\\n')
+    if (p !== 'f') return '_'
+    T.add('f" "'); return `(${[...t.matchAll(/\{([^}]*)\}/g)].map((m) => { const x = m[1].split(':'); if (/02d/.test(x[1])) T.add(':02d'); return '(' + x[0].replace(/'[^']*'/g, '_') + ')' }).join('+0+')})`.replace(/\+0\+/g, ' ')
+  })
+  for (const [n, re] of PY) if (re.test(c)) T.add(n)
+  if (/\{[^}]*:|\{\}/.test(c)) T.add('{ }')
+  if (/\bin\b/.test(c.replace(/\bfor\b[^\n]*?\bin\b/g, ''))) T.add('in')
+  for (const m of c.matchAll(/\.([a-z_]\w*)\(/g)) if (!miens.has(m[1]) && !/^(loads|listdir|rename|dumps|search|match|sqrt)$/.test(m[1])) T.add('.' + m[1])
+  for (const t of textes) { if (/\\d/.test(t)) T.add('\\d'); if (/\.\+/.test(t)) T.add('.+'); if (/\|/.test(t)) T.add('(19|20)') }
+  return T
+}
