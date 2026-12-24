@@ -1,6 +1,6 @@
 // Fabrique les exercices courts tirés du dossier encore : trous, ligne fausse, ordre. Chaque mauvaise réponse est essayée pour de vrai.
 async (keys)=>{
- const D=await import('/src/content/drills.js'),L=await import('/src/content/lexique.js'),{run}=await import('/src/run/index.js'),T=await import('/src/run/term.js')
+ const D=await import('/src/content/drills.js'),{findLesson}=await import('/src/content/index.js'),L=await import('/src/content/lexique.js'),{run}=await import('/src/run/index.js'),T=await import('/src/run/term.js')
  const out={},bad=[];const sh=a=>{const o=[...a];for(let i=o.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[o[i],o[j]]=[o[j],o[i]]}return o}
  const kind=w=>/^\./.test(w)?'m':/^<\w/.test(w)?'tag':/^\W+$/.test(w)?'op':/^[A-Z ]+$/.test(w)?'K':'k'
  const M=[[/\breturn (?!\(?$)/,'','js ts react','Il manque return : le résultat n’est pas rendu.'],[/===/,'=','js ts react','Un seul = range une valeur. Pour comparer, il faut ===.'],[/\bawait /,'','js ts','Il manque await : on obtient la promesse, pas le résultat.'],[/&&/,'||','js ts react','|| veut dire « ou ». Ici, il faut « et ».'],[/\|\|/,'&&','js ts','&& veut dire « et ». Ici, il faut « ou ».'],[/>=/,'<','js ts py sql react','La comparaison est à l’envers.'],[/ > /,' < ','js ts py sql react','La comparaison est à l’envers.'],[/ < /,' > ','js ts py sql react','La comparaison est à l’envers.'],[/\+=/,'=','js ts py','= remplace le total. Il faut += pour ajouter.'],[/\.filter\(/,'.map(','js ts react','map transforme. Pour garder certains éléments, il faut filter.'],[/\.map\(/,'.filter(','js ts','filter garde ou enlève. Pour transformer, il faut map.'],[/`([^`]*)\$\{/,'`$1{','js ts','Il manque le $ devant l’accolade : la variable n’est pas insérée.'],[/\bnext\(\)/,'next','js','Sans parenthèses, next n’est pas appelé : la requête reste bloquée.'],[/!r\.ok/,'r.ok','js react','Le ! est important : on lance l’erreur quand la réponse n’est pas bonne.'],[/ \* /,' + ','js ts py react','Il faut multiplier, pas additionner.'],[/ - /,' + ','js ts react','Il faut soustraire, pas additionner.'],
@@ -21,7 +21,7 @@ async (keys)=>{
      let w=x.w,i=x.i;if(/^<\w/.test(w)){w=w.slice(1).replace('>','');i++}
      if(good.some(g=>g.w===w))continue
      const KW=/^(if|else|for|of|in|while|const|let|var|return|function|async|await|try|catch|finally|throw|new|class|def|import|from|as|with|not|and|or|is|lambda|yield|elif|except|raise|interface|type|extends|implements|break|continue|typeof|export|default|switch|case|this|self|pass)$/,sc=k=>(k.includes('.')!==w.includes('.')?3:0)+(KW.test(k)!==KW.test(w)?4:0)+(/^[A-Z]/.test(k)!==/^[A-Z]/.test(w)?2:0)+Math.abs(k.length-w.length)/4+Math.random()*2
-     const met=lang==='html'&&D.known(id),ok=k=>!met||met.has(k),faux=met?(/^<\w/.test(x.w)?['titre','texte','ligne','page']:/^\W/.test(x.w)?[]:['taille','couleur','bord','ligne']):[]
+     const met=findLesson(id).lesson.neuf&&D.known(id),ok=k=>!met||met.has(k),faux=met?(/^<\w/.test(x.w)?['titre','texte','ligne','page']:/^\W/.test(x.w)?[]:lang==='html'?['taille','couleur','bord','ligne']:[]):[]
      const cand=[...new Set(sh(L.domWords(x.dom).map(e=>e.k).concat(L.spans(code,lang).filter(y=>y.dom===x.dom).map(y=>y.w))).filter(k=>ok(k)&&kind(k)===kind(x.w)&&k!==x.w&&k!==x.w+'>'&&k.length<18).map(k=>/^<\w/.test(k)?k.replace(/[<>]/g,''):k))].filter(k=>k!==w).concat(faux)
      const ds=[];for(const d of cand.slice(0,12)){if(ds.length===3)break;if(!(await works(code.slice(0,i)+d+code.slice(i+w.length))))ds.push(d)}
      if(ds.length===3)good.push({i,w,ds})}
@@ -32,7 +32,7 @@ async (keys)=>{
     // bug
     if(!term&&real.length>1){let k=0;for(const [re,to,ls,why] of sh(M)){if(k>=2)break;if(!ls.split(' ').includes(lang))continue
      const at=sh(lines.map((l,i)=>i).filter(i=>re.test(lines[i])));if(!at.length)continue;const i=at[0],b=lines[i].replace(re,to);if(!b.trim()||b===lines[i])continue
-     if(lang==='html'&&L.codeWords(b,'html').some(w=>!D.known(id).has(w.k)))continue
+     if(findLesson(id).lesson.neuf&&L.codeWords(b,lang).some(w=>!D.known(id).has(w.k)))continue
      if(res.some(r=>r.t==='bug'&&r.s===s.key&&r.line===i+1))continue
      if(!(await works(lines.map((l,j)=>j===i?b:l).join('\n')))){res.push({k:'n'+s.key+'b'+n.b++,s:s.key,t:'bug',line:i+1,bad:b,why});k++}}}
    }

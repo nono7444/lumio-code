@@ -1,10 +1,12 @@
 // Quand un cours est redécoupé, la progression gardée sur l'appareil suit : rien n'est perdu, et rien de déjà ouvert ne se referme.
-// Chaque exercice repris d'une ancienne leçon porte `was`, son ancienne adresse. Version 2 : HTML et CSS, 12 leçons devenues 42.
+// Chaque exercice repris d'une ancienne leçon porte `was`, son ancienne adresse. Une version par cours redécoupé.
 import { byId, lessonsOf, findLesson } from './index.js'
 import { findStep } from './drills.js'
 
-export const VERSION = 2
-const COURS = { 2: 'html' }
+const COURS = { 2: 'html', 3: 'js' }
+export const VERSION = Math.max(...Object.keys(COURS))
+// L'ordre des leçons avant le découpage, quand il ne suivait pas les numéros.
+const AVANT = {}
 const cut = (r) => { const i = r.indexOf('#'); return [r.slice(0, i), r.slice(i + 1)] }
 function moves(course) {
   const all = lessonsOf(byId(course)), to = {}
@@ -30,7 +32,7 @@ function step(s, course) {
     if (refs?.every(Boolean)) pauses[id] = { ...p, refs }
   }
   // Les leçons que l'ancien découpage avait déjà ouvertes le restent.
-  const old = lessonsOf(byId(course)).filter((l) => /-\d+$/.test(l.id))
+  const n = (l) => +l.id.split('-')[1], old = lessonsOf(byId(course)).filter((l) => /-\d+$/.test(l.id)).sort((a, b) => (AVANT[course] ? AVANT[course].indexOf(n(a)) - AVANT[course].indexOf(n(b)) : n(a) - n(b)))
   old.forEach((l, i) => { if (i && done[old[i - 1].id]) open[l.id] = 1 })
   return { ...s, seen, recent, pauses, open, weak: list(s.weak) }
 }

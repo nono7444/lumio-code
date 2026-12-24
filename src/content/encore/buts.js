@@ -1,12 +1,5 @@
 // Quand la consigne parle d'un code cassé, voici le but à montrer dans les exercices tirés de sa solution.
 export default {
-  'js-1#y3': 'changer le score de 10 à 20, puis l’afficher',
-  'js-1#y4': 'afficher « Bonne nuit »',
-  'js-2#y4': 'additionner 10 et 10, et afficher 20',
-  'js-3#y4': 'afficher « Gagné » à partir de 10 points, sinon « Encore un effort »',
-  'js-6#y4': 'moyenne(4, 8) rend 6',
-  'js-8#y2': 'vider le message quand on touche le bouton',
-  'js-9#y4': 'attendre la réponse, puis afficher « 9 ans »',
   'ts-1#4': 'afficher « Dune : 155 min », avec duree en nombre',
   'ts-1#x1': 'saisons est un nombre, terminee vaut vrai ou faux',
   'ts-1#y2': 'code est une boîte de texte qui contient "A12"',

@@ -1,9 +1,10 @@
 // Joue des leçons entières comme une personne, dans l'appli.   node outils-test/jouer.cjs html [dossier de captures ou -] [1/2, pour partager le travail]
 const { chromium } = require('playwright'), { spawn } = require('child_process'), path = require('path')
-const root = path.join(__dirname, '..'), [course = 'html', shots, part = '1/1'] = process.argv.slice(2), [k, of] = part.split('/').map(Number), PORT = 5200 + k
+const root = path.join(__dirname, '..'), [course = 'html', shots, part = '1/1'] = process.argv.slice(2), [k, of] = part.split('/').map(Number), PORT = 5200
 ;(async () => {
-  const srv = spawn('node', ['node_modules/vite/bin/vite.js', '--mode', 'test', '--port', PORT, '--strictPort'], { cwd: root, stdio: 'ignore' })
-  await new Promise((r) => setTimeout(r, 3000))
+  // Un serveur déjà lancé sur ce port sert à tous : pratique pour partager le travail.
+  const srv = !(await fetch(`http://localhost:${PORT}/`).catch(() => null)) && spawn('node', ['node_modules/vite/bin/vite.js', '--mode', 'test', '--port', PORT, '--strictPort'], { cwd: root, stdio: 'ignore' })
+  for (let i = 0; i < 60; i++) { try { await fetch(`http://localhost:${PORT}/`); break } catch { await new Promise((r) => setTimeout(r, 500)) } }
   const b = await chromium.launch(), bad = []
   try {
     const first = await b.newPage(); await first.goto(`http://localhost:${PORT}/`); await first.waitForSelector('.board')
@@ -11,7 +12,21 @@ const root = path.join(__dirname, '..'), [course = 'html', shots, part = '1/1'] 
     // Une seule bonne façon de remplir les trous écrits à la main.
     bad.push(...await first.evaluate(async ([c, own]) => {
       const I = await import('/src/content/index.js'), H = await import('/src/content/html/outils.js'), { run } = await import('/src/run/index.js'), out = []
-      if (c !== 'html' || !own) return out
+      if (!own) return out
+      if (['js', 'ts', 'py'].includes(I.byId(c).lang)) {
+        const go = async (code) => { const r = await run(I.byId(c).lang, code, {}); return r.error ? null : r.lines.filter((x) => x.kind === 'out').map((x) => x.text).join('\n') }
+        for (const l of I.lessonsOf(I.byId(c))) for (const [n, s] of l.steps.entries()) {
+          if (s.lang && s.lang !== I.byId(c).lang) continue
+          if (Array.isArray(s.avant)) { const got = await go(s.avant[0]); if (got?.trim() !== s.avant[1]) out.push([l.id, n, 'avant : on obtient', got]) }
+          if (s.t === 'bug') { const got = await go(s.code), want = s.was; if (!want && got && !/affiche|obtien/.test(s.q)) out.push([l.id, n, 'ligne fausse : le code marche et affiche', got, s.q]) }
+          if (s.t === 'order' && s.src && (await go(s.lines.join('\n'))) !== s.src.tests[0].out) out.push([l.id, n, 'ordre : autre affichage'])
+          if (s.t !== 'fill') continue
+          const fill = (a) => a.reduce((x, w) => x.replace('___', () => w), s.code), good = await go(fill(s.a))
+          if (!good) continue
+          for (const x of new Set(s.bank)) for (const y of s.a.length > 1 ? new Set(s.bank) : [null]) { const a = y === null ? [x] : [x, y]; if (a.join() !== s.a.join() && (await go(fill(a))) === good) out.push([l.id, n, 'autre réponse possible', a]) }
+        }
+      }
+      if (c !== 'html') return out
       for (const l of I.lessonsOf(I.byId(c))) for (const [n, s] of l.steps.entries()) {
         if (s.t !== 'fill') continue
         const fill = (a) => a.reduce((x, w) => x.replace('___', () => w), s.code), raw = fill(s.a), m = raw.match(/^<style>\n([\s\S]*?)\n<\/style>\n([\s\S]*)$/)
@@ -52,5 +67,5 @@ const root = path.join(__dirname, '..'), [course = 'html', shots, part = '1/1'] 
     await Promise.all([work(), work(), work(), work()])
     console.log(bad.length, 'à revoir'); bad.forEach((x) => console.log(JSON.stringify(x)))
     process.exitCode = bad.length ? 1 : 0
-  } finally { await b.close(); srv.kill() }
+  } finally { await b.close(); srv && srv.kill() }
 })()

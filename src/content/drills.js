@@ -1,5 +1,5 @@
 // Entraînement : fabrique plein d'exercices autour d'une même leçon.
-import { courses, lessonsOf, findLesson } from './index.js'
+import { courses, lessonsOf, findLesson, byId } from './index.js'
 import extra, { extraTerm } from './extra.js'
 import extraQuiz from './quiz.js'
 import encore from './encore/index.js'
@@ -21,6 +21,7 @@ export function extras(id) {
 }
 // Les exercices en plus, sur d'autres sujets : gardés pour les séries et les reprises.
 export const more = (id) => (findLesson(id).lesson.plus || encore[id] || []).map((x, i) => ({ t: 'code', lang: findLesson(id).course.lang, ...x, key: 'y' + i }))
+const code = (s) => s.t === 'code' || s.t === 'term'
 // Codes de départ des variantes : ce que le code doit donner est toujours vérifiable.
 export function sources(id) {
   const { course, lesson } = findLesson(id)
@@ -30,7 +31,7 @@ export function sources(id) {
     if (s.t === 'info' && s.out && ['js', 'ts', 'py'].includes(lang)) return [{ t: 'code', q: '', goal: s.out, sol: s.code, start: '', tests: [{ say: 'Le bon affichage', out: s.out }], lang, key: String(i) }]
     return []
   })
-  return [...own, ...extras(id), ...more(id)]
+  return [...own, ...extras(id), ...more(id).filter(code)]
 }
 const goal = (s, id) => s.but || buts[`${id}#${s.key}`] || (s.goal ? `ce code doit afficher : ${s.goal.split('\n').join(', puis ')}` : s.q[0].toLowerCase() + s.q.slice(1))
 const solOf = (s) => (Array.isArray(s.sol) ? s.sol.join('\n') : s.sol)
@@ -44,8 +45,11 @@ export function lessonWords(id) {
 }
 // Les mots déjà rencontrés dans le cours, jusqu'à cette leçon comprise. Les fausses réponses se prennent là d'abord.
 const knownAt = new Map()
+// Ce qu'il faut avoir suivi avant : TypeScript s'appuie sur JavaScript.
+export const AVANT = { ts: 'js', node: 'js', api: 'node', react: 'js', app: 'react' }
+const before = (id, at, all) => (at ? all[at - 1].id : AVANT[findLesson(id).course.id] && lessonsOf(byId(AVANT[findLesson(id).course.id])).at(-1).id)
 export function known(id) {
-  if (!knownAt.has(id)) { const all = lessonsOf(findLesson(id).course), at = all.findIndex((l) => l.id === id); knownAt.set(id, new Set([...(at ? known(all[at - 1].id) : []), ...lessonWords(id).map((w) => w.k)])) }
+  if (!knownAt.has(id)) { const all = lessonsOf(findLesson(id).course), at = all.findIndex((l) => l.id === id); knownAt.set(id, new Set([...(before(id, at, all) ? known(before(id, at, all)) : []), ...lessonWords(id).map((w) => w.k)])) }
   return knownAt.get(id)
 }
 const CODEISH = { js: 'js', ts: 'ts', py: 'py', sql: 'sql', sh: 'sh', conf: 'yaml', react: 'react', web: 'html' }
@@ -95,8 +99,8 @@ export function pool(id) {
     read: lesson.steps.flatMap((s, i) => (s.t === 'info' && s.out && !s.out.includes('\n') && s.out.length < 30 && ['js', 'ts', 'py'].includes(s.lang || course.lang) ? [`${id}#a${i}`] : [])).concat([...extras(id), ...more(id)].filter(said).map((s) => `${id}#l:${s.key}`)),
     made: (made[id] || []).map((m) => `${id}#${m.k}`),
     fix: (made[id] || []).filter((m) => m.t === 'bug').map((m) => `${id}#c:${m.k}`),
-    code: [...lesson.steps.flatMap((s, i) => (s.t === 'code' || s.t === 'term' ? [`${id}#${i}`] : [])), ...[...extras(id), ...more(id)].map((x) => `${id}#${x.key}`)],
-    quiz: [...lesson.steps.flatMap((s, i) => (['choice', 'fill', 'order', 'bug', 'match', 'type'].includes(s.t) ? [`${id}#${i}`] : [])), ...(extraQuiz[id] || []).map((_, i) => `${id}#q${i}`)],
+    code: [...lesson.steps.flatMap((s, i) => (s.t === 'code' || s.t === 'term' ? [`${id}#${i}`] : [])), ...[...extras(id), ...more(id).filter(code)].map((x) => `${id}#${x.key}`)],
+    quiz: [...lesson.steps.flatMap((s, i) => (['choice', 'fill', 'order', 'bug', 'match', 'type'].includes(s.t) ? [`${id}#${i}`] : [])), ...(extraQuiz[id] || []).map((_, i) => `${id}#q${i}`), ...more(id).filter((x) => !code(x)).map((x) => `${id}#${x.key}`)],
   }
 }
 // L'exemple dont vient un exercice : un trou, une ligne fausse et le code entier du même exemple comptent pour un seul.
