@@ -119,11 +119,21 @@ export async function exec(line, st) {
     }
     case 'cp': case 'mv': {
       if (rest.length < 2) return e(`${cmd} : il faut une source et une destination`)
-      const a = norm(cwd, rest[0]); let b = norm(cwd, rest[1]); const bad = need(a)
+      const a = norm(cwd, rest[0]); let b = norm(cwd, rest[1]); const dir = isDir(fs, a) && (cmd === 'mv' || flags.some((x) => /r/i.test(x))), bad = dir ? null : need(a)
+      if (bad === 'est un dossier') return e(`cp : « ${rest[0]} » est un dossier (cp -r pour le copier)`)
       if (bad) return e(`${cmd} : « ${rest[0]} » ${bad}`)
       if (isDir(fs, b)) b = norm(b, rest[0].split('/').pop())
       if (!parentOk(b)) return e(`${cmd} : dossier introuvable`)
       if (a === b) return o('')
+      if (dir) {
+        if (a === '/' || b.startsWith(a + '/')) return e(`${cmd} : un dossier ne peut pas aller dans lui-même`)
+        if (typeof fs[b] === 'string') return e(`${cmd} : « ${rest[1]} » est un fichier`)
+        if (cmd === 'mv' && (cwd === a || cwd.startsWith(a + '/'))) return e('mv : tu es dans ce dossier')
+        const parts = Object.entries(fs).filter(([k]) => k.startsWith(a + '/')).map(([k, v]) => [b + k.slice(a.length), v])
+        if (cmd === 'mv') fs = Object.fromEntries(Object.entries(fs).filter(([k]) => k !== a && !k.startsWith(a + '/')))
+        fs = { ...fs, [b]: null, ...Object.fromEntries(parts) }
+        return o('')
+      }
       write(b, fs[a]); if (cmd === 'mv') { fs = { ...fs }; delete fs[a] }
       return o('')
     }
@@ -162,6 +172,7 @@ export async function exec(line, st) {
     case 'df': res = o('Disque     Taille  Utilisé  Libre  Montage\n/dev/sda1    465G    120G   345G  /\n/dev/sdb1    5.5T    5.1T   400G  /films'); break
     case 'git': { const r = git(args, { fs, cwd }); fs = r.fs; if (r.err) return e(r.err); res = o(r.text); break }
     case 'ssh': return o(rest[0] ? `Connexion à ${rest[0]} : réussie, puis fermée (simulation).` : 'ssh nom@adresse')
+    case 'exit': return o('Connexion fermée.')
     case 'curl': {
       const pick = (...n) => { const r = []; args.forEach((x, i) => { if (n.includes(x)) r.push(args[i + 1]) }); return r }
       const url = args.find((x) => /^https?:/.test(x)); if (!url) return e('curl : donne une adresse qui commence par http')

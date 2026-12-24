@@ -1,6 +1,7 @@
 // Vérifie un mini-projet de code. On lance d'abord la solution pour savoir ce qui est attendu, puis on compare avec le code écrit.
 import { run } from './index.js'
 import { openTerm, typeTerm, gradeTerm } from './term.js'
+import { readRepo } from './git.js'
 
 const net = (s) => s.replace(/[’‘]/g, "'").replace(/[\s\u00a0\u202f]+/g, ' ').trim()
 const said = (r) => r.lines.filter((l) => l.kind === 'out').map((l) => l.text.trimEnd())
@@ -17,7 +18,10 @@ const envoi = ([m, u, o]) => `\`${m} ${u}\`${o?.headers ? ` avec ${Object.entrie
 const muet = /^(OK|Created|No Content|\d{3})$/
 const at = (d, path) => path.reduce((x, k) => x?.[k], d)
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
-const disque = (v) => JSON.stringify(Object.entries(v.fs).filter(([k]) => !k.includes('/.git/')).sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([k, x]) => [k, k === '/.x' ? x.split('\n').filter(Boolean).sort().join('\n') : x]))
+// Ce que contient le disque à la fin : les fichiers, les permissions, et les photos de chaque branche Git (sans leurs numéros).
+const disque = (v) => JSON.stringify(Object.entries(v.fs).filter(([k]) => !/\/\.(git|docker)$/.test(k)).sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([k, x]) => [k, k === '/.x' ? [...new Set(x.split('\n').filter(Boolean))].sort() : typeof x === 'string' ? x.trim() : x]))
+const photos = (v) => { const g = readRepo(v.fs, v.cwd); return g && { ici: g.branch, branches: Object.fromEntries(Object.keys(g.branches).sort().map((b) => { const m = []; for (let c = g.branches[b]; c && m.length < 50; c = g.commits[c].parent) m.push(net(g.commits[c].msg)); return [b, { files: Object.fromEntries(Object.entries(g.commits[g.branches[b]].files).sort()), m }] })) } }
+const memes = (a, b) => (!a && !b) || (a && b && a.ici === b.ici && same(Object.keys(a.branches), Object.keys(b.branches)) && Object.entries(b.branches).every(([k, x]) => same(a.branches[k].files, x.files) && x.m.every((y) => a.branches[k].m.includes(y))))
 // Un vrai clic dans la page : on touche chaque élément de `clics`, puis on regarde si `ok` est vrai.
 function touche(html, tests) {
   return Promise.all(tests.map((t) => new Promise((resolve) => {
@@ -36,7 +40,7 @@ export async function prepare(job) {
   if (lang === 'term') {
     let v = await openTerm(job.start)
     for (const c of sol) v = await typeTerm(v, c)
-    return { goals: [...job.goals, { say: 'Les dossiers et les fichiers sont comme demandé', fin: true }], fin: disque(v), cwd: v.cwd, err: v.lines.filter((l) => l.kind === 'err') }
+    return { goals: [...job.goals, { say: photos(v) ? 'Les fichiers sont comme demandé' : 'Les dossiers et les fichiers sont comme demandé', fin: true }, ...(photos(v) ? [{ say: 'Les photos et les branches de Git sont comme demandé', git: true }] : [])], fin: disque(v), git: photos(v), cwd: v.cwd, err: v.lines.filter((l) => l.kind === 'err') }
   }
   if (lang === 'yaml') { const y = await import('js-yaml'); return { goals: job.goals, doc: (y.load || y.default.load)(sol) } }
   if (lang === 'docker' || lang === 'react' || lang === 'page') return { goals: job.goals }
@@ -53,7 +57,7 @@ export async function grade(job, code, want) {
   const { lang } = job, { goals } = want
   const end = (tests, r = {}) => ({ lines: [], error: null, ...r, tests, ok: !r.error && tests.every(Boolean) })
   if (lang === 'term') {
-    const g = gradeTerm(goals.map((x) => ({ ok: x.fin ? () => disque(code) === want.fin && code.cwd === want.cwd : (s) => (x.src ? x.src.test(s.hist) : x.ok(s)) })), code)
+    const g = gradeTerm(goals.map((x) => ({ ok: x.fin ? () => disque(code) === want.fin && code.cwd === want.cwd : x.git ? () => memes(photos(code), want.git) : (s) => (x.src ? x.src.test(s.hist) : x.ok(s)) })), code)
     return end(g.tests)
   }
   if (lang === 'yaml') {

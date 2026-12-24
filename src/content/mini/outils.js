@@ -9,7 +9,7 @@ import { plat } from './clients.js'
 export { plat }
 // Le nom d'une chose, au singulier et sans accent : « une boisson » donne boisson.
 export const seul = (t) => plat(t.un.split(' ')[1])
-export const but = (lang) => (g) => (Array.isArray(g) ? { say: g[0], ...(g[1] instanceof RegExp ? { src: g[1] } : { [lang === 'py' ? 'py' : 'js']: g[1] }) } : g)
+export const but = (lang) => (g) => (Array.isArray(g) ? { say: g[0], ...(g[1] instanceof RegExp ? { src: g[1] } : typeof g[1] === 'function' ? { ok: g[1] } : { [lang === 'py' ? 'py' : 'js']: g[1] }) } : g)
 export const faire = (lang) => (ask, sol, steps, goals = [], plus = {}) => ({ lang, ask: mots(ask), sol, steps: steps.map(mots), goals: goals.map(but(lang)).map((g) => ({ ...g, say: mots(g.say) })), ...plus })
 export const cap = (s) => s[0].toUpperCase() + s.slice(1)
 export const et = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} et ${l.at(-1)}` : l[0])
