@@ -86,10 +86,10 @@ function Order({ id, close, go }) {
         {m.help > 0 && <section className="plan"><h2>Les étapes</h2><ol>{job.steps.map((x) => <li key={x}><span><Say text={x} /></span></li>)}</ol></section>}
         {m.help > 1 && <section className="goals"><h2>Une solution possible</h2><LineCode code={term ? job.sol.join('\n') : job.sol} lang={teinte} /></section>}
       </div>
-      <div className="work">{job.fichiers && <p className="nomf">{principal({ lang: teinte })}</p>}{term ? <><TermBox v={v} onChange={tape} />{!m.ok && v?.hist.length > 0 && <div className="row"><button type="button" className="quiet" onClick={zero}><RotateCcw size={18} />Recommencer le terminal</button></div>}</>
+      <div className="work">{job.fichiers && <p className="nomf">{principal({ lang: teinte, nomf: job.nomf })}</p>}{term ? <><TermBox v={v} onChange={tape} />{!m.ok && v?.hist.length > 0 && <div className="row"><button type="button" className="quiet" onClick={zero}><RotateCcw size={18} />Recommencer le terminal</button></div>}</>
         : <Editor focus key={m.n} value={code} onChange={write} lang={teinte} rows={10} errLine={slip?.line || err?.line} onRun={check} />}
         {slip && <p className="typo" role="status"><strong>Ligne {slip.line}.</strong> <Say text={slip.msg} /></p>}
-        {web && <Preview html={code} tall />}{lang === 'react' && (vide ? <p className="dim">Ton écran s’affichera ici.</p> : <ReactPreview code={code} tv={job.tv} tall />)}
+        {web && <Preview html={code} tall />}{lang === 'react' && (vide ? <p className="dim">Ton écran s’affichera ici.</p> : <ReactPreview code={code} tv={job.tv} fichiers={job.fichiers} nomf={job.nomf} tall />)}
         {!web && !term && lang !== 'react' && (mots === FICHIER ? err && <Output res={res} /> : <Output res={res} busy={busy} />)}</div>
     </div>
     <div className={`foot ${m.ok ? 'fok' : res ? 'fno' : ''}`}>

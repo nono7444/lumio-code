@@ -11,7 +11,10 @@ import node from './node.js'
 import data from './data.js'
 import node2 from './node2.js'
 import data2 from './data2.js'
+import api2 from './api2.js'
+import react2 from './react2.js'
+import app2 from './app2.js'
 import api from './api.js'
 import react from './react.js'
 import app from './app.js'
-export const code = { ...js, ...js2, ...ts2, ...py2, ...term2, ...node2, ...data2, ...ts, ...py, ...term, ...node, ...data, ...api, ...react, ...app }
+export const code = { ...js, ...js2, ...ts2, ...py2, ...term2, ...node2, ...data2, ...api2, ...react2, ...app2, ...ts, ...py, ...term, ...node, ...data, ...api, ...react, ...app }

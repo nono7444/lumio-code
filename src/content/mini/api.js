@@ -214,3 +214,4 @@ const serveur = [
   node['node/appeler'][0],
 ]
 export default { ...recettes, 'api-9': Object.assign([serveur[0]], { seul: true }), 'api/serveur': [serveur[1], serveur[0]] }
+export { A }

@@ -96,7 +96,7 @@ export async function grade(job, code, want) {
     const live = goals.filter((g) => g.vu), got = await touche(code, live)
     return end(goals.map((g) => (g.vu ? got[live.indexOf(g)] : g.src.test(code))))
   }
-  if (lang === 'react') return run('react', code, { tests: goals, tv: job.tv })
+  if (lang === 'react') return run('react', code, { tests: goals, tv: job.tv, fichiers: job.fichiers, nomf: job.nomf })
   if (lang === 'node') {
     const { r, got, lines } = await serveur(code, job.demandes, job.avant, job.fichiers)
     if (r.error) return end(goals.map(() => false), { lines, error: r.error })
