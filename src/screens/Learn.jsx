@@ -1,9 +1,10 @@
+import Fiche from './Fiche.jsx'
+import { BookOpen } from 'lucide-react'
 import { useState, useRef, useLayoutEffect } from 'react'
-import { ChevronDown, Check, Lock, Award, RotateCcw, Play, Pause, BookOpen } from 'lucide-react'
+import { ChevronDown, Check, Lock, Award, RotateCcw, Play, Pause } from 'lucide-react'
 import { useStore, set } from '../store.js'
 import { courses, upcoming, byId, lessonsOf, findLesson } from '../content/index.js'
 import { fresh } from '../content/drills.js'
-import Fiche from './Fiche.jsx'
 import { Cap, Luci, Stats, Sheet } from '../ui/kit.jsx'
 
 const left = (id, seen) => { const n = fresh(id, seen); return n >= 10 ? `Il reste ${n} exercices que tu n’as jamais vus. Ils passent en premier.` : n > 0 ? `Il te reste ${n} exercice${n > 1 ? 's' : ''} jamais vu${n > 1 ? 's' : ''}. Ensuite, on reprend les plus anciens.` : 'Tu as tout vu sur cette leçon, bravo ! On reprend les plus anciens.' }
