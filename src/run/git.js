@@ -26,9 +26,38 @@ export function git(args, { fs, cwd }) {
   const staged = diff(tree, g.index), changed = diff(g.index, work).filter((k) => k in g.index), fresh = Object.keys(work).filter((k) => !(k in g.index) && !ignored(fs, root, k)).sort()
   const swap = (files) => { const x = Object.fromEntries(Object.entries(fs).filter(([k]) => !(k.startsWith(root + '/') && k.slice(root.length + 1) in g.index))); for (const [k, v] of Object.entries(files)) x[root + '/' + k] = v; g.index = { ...files }; return x }
   const rel = (p) => { const full = p.startsWith('/') ? p : cwd + '/' + p.replace(/^\.\//, ''); return full.replace(/\/$/, '').slice(root.length + 1) }
+  // Prépare une situation d'exercice : quelqu'un d'autre a envoyé une photo sur GitHub.   git equipe fichier contenu légende
+  if (sub === 'equipe') { const d = g.loin?.main || g.pushed.main || g.branches.main, files = { ...g.commits[d].files, [a[0]]: a[1] + '\n' }, id = hash(JSON.stringify([d, a])); g.commits[id] = { msg: a[2], parent: d, files }; g.loin = { ...g.loin, main: id }; g.remote ||= 'https://github.com/lumio/app.git'; g.pushed.main ||= g.branches.main; return save('') }
+  const passe = (c) => { const s = []; while (c) { s.push(c); c = g.commits[c].parent } return s }
+  // Réunit une autre photo. Si les deux ont changé un fichier, Git écrit les deux versions dedans et attend.
+  const reunir = (autre, nom) => {
+    const mien = passe(head), sien = passe(autre); if (mien.includes(autre)) return out('Déjà à jour')
+    if (sien.includes(head)) { const f = g.commits[autre].files, x = swap(f), n = diff(tree, f); g.branches[g.branch] = autre; return save(`Mis à jour : ${n.join(', ')}`, x) }
+    const base = g.commits[sien.find((c) => mien.includes(c))]?.files || {}, o = g.commits[autre].files, f = { ...tree }, choc = []
+    for (const k of new Set([...Object.keys(o), ...Object.keys(base)])) if (o[k] !== base[k] && o[k] !== tree[k]) { if (tree[k] !== base[k]) { choc.push(k); f[k] = `<<<<<<< HEAD\n${tree[k] || ''}=======\n${o[k] || ''}>>>>>>> ${nom}\n` } else if (k in o) f[k] = o[k]; else delete f[k] }
+    const x = swap(f)
+    if (choc.length) { for (const k of choc) g.index[k] = tree[k]; g.choc = { autre, nom, l: choc }; return save(`Conflit dans ${choc.join(', ')}\nOuvre le fichier, garde la bonne version, puis git add et git commit.`, x) }
+    g.fusions = [...(g.fusions || []), autre]; const id = hash(head + autre); g.commits[id] = { msg: `Fusion de ${nom}`, parent: head, files: f }; g.branches[g.branch] = id; return save(`Fusion de ${nom} dans ${g.branch}`, x)
+  }
   switch (sub) {
+    case 'fetch': return g.remote ? out('') : err('Aucun dépôt distant')
+    case 'stash': {
+      g.poche ||= []
+      if (a[0] === 'pop') { const p = g.poche.pop(); if (!p) return err('Rien n’est mis de côté'); const x = { ...fs }; for (const [k, v] of Object.entries(p)) x[root + '/' + k] = v; return save('Tes changements sont revenus', x) }
+      if (a[0] === 'list') return out(g.poche.map((_, i) => `stash@{${i}}`).join('\n'))
+      const n = [...new Set([...changed, ...staged])]; if (!n.length) return out('Rien à mettre de côté')
+      g.poche.push(Object.fromEntries(n.filter((k) => k in work).map((k) => [k, work[k]]))); return save('Changements mis de côté', swap(tree))
+    }
+    case 'revert': {
+      a.splice(0, a.length, ...a.filter((x) => x !== '--no-edit'))
+      const c = a[0] === 'HEAD' ? head : Object.keys(g.commits).find((x) => a[0] && x.startsWith(a[0])); if (!c) return err('git revert : donne le numéro d’une photo, ou HEAD pour la dernière')
+      if (staged.length || changed.length) return err('Fais un commit avant')
+      const av = g.commits[g.commits[c].parent]?.files || {}, f = { ...tree }; for (const k of diff(av, g.commits[c].files)) { if (k in av) f[k] = av[k]; else delete f[k] }
+      const x = swap(f), id = hash('revert' + c + head); g.commits[id] = { msg: `Revert "${g.commits[c].msg}"`, parent: head, files: f }; g.branches[g.branch] = id; return save(`[${g.branch} ${id}] Revert "${g.commits[c].msg}"`, x)
+    }
     case 'status': {
       const l = [`Sur la branche ${g.branch}`]
+      if (g.choc) l.push('Fusion en cours, à régler :', ...g.choc.l.map((k) => '  les deux ont changé : ' + k))
       if (staged.length) l.push('Prêts pour le commit :', ...staged.map((k) => `  ${k in tree ? (k in g.index ? 'modifié' : 'supprimé') : 'nouveau'} : ${k}`))
       if (changed.length) l.push('Modifiés, pas encore ajoutés :', ...changed.map((k) => `  ${k in work ? 'modifié' : 'supprimé'} : ${k}`))
       if (fresh.length) l.push('Non suivis :', ...fresh.map((k) => '  ' + k))
@@ -50,9 +79,11 @@ export function git(args, { fs, cwd }) {
       if (a.includes('-am') || a.includes('-a')) for (const k of changed) { if (k in work) g.index[k] = work[k]; else delete g.index[k] }
       const i = a.findIndex((x) => x === '-m' || x === '-am'), msg = i < 0 ? '' : a[i + 1]
       if (!msg) return err('Ajoute un message :  git commit -m "Ton message"')
-      const d = diff(tree, g.index); if (!d.length) return err('Rien à valider. Utilise d’abord  git add')
+      const d = diff(tree, g.index); if (g.choc && g.choc.l.some((k) => /^(<<<<<<<|=======|>>>>>>>)/m.test(g.index[k] || ''))) return err('Il reste des marques <<<<<<< dans le fichier. Garde une seule version.')
+      if (g.choc && g.choc.l.some((k) => (work[k] || '') !== (g.index[k] || ''))) return err('Le conflit n’est pas réglé : corrige le fichier, puis git add')
+      if (!d.length && !g.choc) return err('Rien à valider. Utilise d’abord  git add')
       const id = hash(JSON.stringify([head, msg, g.index, Object.keys(g.commits).length]))
-      g.commits[id] = { msg, parent: head || null, files: { ...g.index } }; g.branches[g.branch] = id
+      g.commits[id] = { msg, parent: head || null, files: { ...g.index }, ...(g.choc && { avec: g.choc.autre }) }; if (g.choc) { g.fusions = [...(g.fusions || []), g.choc.autre]; delete g.choc } g.branches[g.branch] = id
       return save(`[${g.branch} ${id}] ${msg}\n ${d.length} fichier${d.length > 1 ? 's' : ''} changé${d.length > 1 ? 's' : ''}`)
     }
     case 'log': { const l = []; let c = head; if (!c) return err('Aucun commit'); const seen = new Set(); while (c && !seen.has(c)) { seen.add(c); const where = Object.entries(g.branches).filter(([, v]) => v === c).map(([k]) => k); l.push(`${c}${where.length ? ` (${where.join(', ')})` : ''} ${g.commits[c].msg}`); c = g.commits[c].parent } return out(l.join('\n')) }
@@ -92,8 +123,8 @@ export function git(args, { fs, cwd }) {
       return save(`Fusion de ${n} dans ${g.branch}`, x)
     }
     case 'remote': if (a[0] === 'add') { if (!a[2]) return err('git remote add origin adresse'); g.remote = a[2]; return save('') } return out(g.remote ? `origin  ${g.remote}` : '')
-    case 'push': if (!g.remote) return err('Aucun dépôt distant. Ajoute-le :  git remote add origin adresse'); if (!head) return err('Aucun commit à envoyer'); if (g.pushed[g.branch] === head) return out('Tout est déjà envoyé'); g.pushed[g.branch] = head; return save(`Envoyé vers ${g.remote}\n  ${g.branch} -> ${g.branch}   (simulation)`)
-    case 'pull': return g.remote ? out('Déjà à jour (simulation)') : err('Aucun dépôt distant')
+    case 'push': if (!g.remote) return err('Aucun dépôt distant. Ajoute-le :  git remote add origin adresse'); if (!head) return err('Aucun commit à envoyer'); if (g.loin?.[g.branch] && !passe(head).includes(g.loin[g.branch]) && !g.fusions?.includes(g.loin[g.branch])) return err('Refusé : GitHub a des photos que tu n’as pas. Fais d’abord  git pull'); if (g.pushed[g.branch] === head) return out('Tout est déjà envoyé'); g.pushed[g.branch] = head; return save(`Envoyé vers ${g.remote}\n  ${g.branch} -> ${g.branch}   (simulation)`)
+    case 'pull': if (!g.remote) return err('Aucun dépôt distant'); if (staged.length || changed.length) return err('Tes changements ne sont pas enregistrés. Fais un commit, ou mets-les de côté avec git stash.'); return g.loin?.[g.branch] && !g.fusions?.includes(g.loin[g.branch]) ? reunir(g.loin[g.branch], 'origin/' + g.branch) : out('Déjà à jour')
     default: return err(`git ${sub || ''} : commande inconnue ici. Essaie status, add, commit, log, branch, switch, merge, push.`)
   }
 }

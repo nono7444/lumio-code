@@ -44,6 +44,62 @@ docker …      compose up -d, ps, logs, compose down
 curl url      interroger une API (serveurs d’exercice)
 df -h         voir la place des disques
 clear         vider l'écran`
+// Les réglages du terminal (export NOM=…), gardés avec le disque.
+const lireVars = (fs) => JSON.parse(fs['/.vars'] || '{"HOME":"/home/lumio","PATH":"/usr/local/bin:/usr/bin:/bin"}')
+const remplir = (x, v) => x.replace(/'[^']*'|\$\{?(\w+)\}?/g, (m, k) => (k === undefined ? m : v[k] ?? ''))
+// L'étoile hors des guillemets devient la liste des fichiers qui conviennent.
+const etoiles = (l, fs, cwd) => l.replace(/"[^"]*"|'[^']*'|\S*\*\S*/g, (m) => {
+  if (/^["']/.test(m)) return m
+  const c = m.lastIndexOf('/'), d = c < 0 ? '' : m.slice(0, c + 1), re = new RegExp('^' + m.slice(c + 1).split('*').map((x) => x.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$'), hit = kids(fs, norm(cwd, d || '.')).filter((k) => k[0] !== '.' && re.test(k))
+  return hit.length ? hit.map((k) => (/\s/.test(k) ? `"${d}${k}"` : d + k)).join(' ') : m
+})
+// Un script : des commandes, des si (if … then … else … fi) et des boucles (for … in … do … done).
+export async function script(texte, st, args = []) {
+  const l = texte.split('\n').flatMap((x) => (/^\s*#/.test(x) ? [] : x.replace(/;\s*(then|do|done|fi|else)\b/g, '\n$1').replace(/^(\s*)(then|do|else)[ \t]+(?=\S)/gm, '$1$2\n').split('\n'))).map((x) => x.trim()).filter(Boolean)
+  const v = { ...lireVars(st.fs), ...Object.fromEntries(args.map((a, i) => [i, a])), '#': String(args.length - 1) }, out = []
+  let s = { fs: st.fs, cwd: st.cwd }, fin = false, tours = 0
+  const dire = async (c) => (await exec(c, s)).out.filter((x) => x.kind !== 'err').map((x) => x.text).join('\n')
+  const sens = async (x) => { let r = ''; for (const m of x.matchAll(/\$\((.*?)\)|([\s\S])/g)) r += m[1] === undefined ? m[2] : '\u0001' + (await dire(remplir(m[1], v))) + '\u0002'; return r.split(/(\u0001[\s\S]*?\u0002)/).map((y) => (y[0] === '\u0001' ? y.slice(1, -1) : remplir(y, v))).join('') }
+  const nu = (x) => x.replace(/^["']|["']$/g, '')
+  const vrai = async (c) => {
+    const m = (await sens(c)).match(/^\[\s+(!\s+)?(.*?)\s+\]$/)
+    if (!m) { const r = await exec(await sens(c), s); s = { fs: r.fs, cwd: r.cwd }; return !r.out.some((x) => x.kind === 'err') && (!/^grep/.test(c) || r.out.some((x) => x.text)) }
+    const w = words(m[2]), p = (x) => norm(s.cwd, x || ''); let r
+    if (w[0] === '-f') r = typeof s.fs[p(w[1])] === 'string'; else if (w[0] === '-d') r = !!w[1] && isDir(s.fs, p(w[1])); else if (w[0] === '-z') r = !w[1]; else if (w[0] === '-n') r = !!w[1]
+    else r = { '=': w[0] === w[2], '!=': w[0] !== w[2], '-gt': +w[0] > +w[2], '-lt': +w[0] < +w[2], '-eq': +w[0] === +w[2], '-ge': +w[0] >= +w[2], '-le': +w[0] <= +w[2] }[w[1]]
+    return !!r !== !!m[1]
+  }
+  const rate = (t) => { out.push({ kind: 'err', text: t }); fin = true }
+  const bout = (i, ...mots) => { let n = 0; for (let k = i; k < l.length; k++) { if (n === 0 && mots.includes(l[k].split(/\s/)[0])) return k; if (/^(if|for)\b/.test(l[k])) n++; if (/^(fi|done)\b/.test(l[k])) n-- } return -1 }
+  const jouer = async (a, b) => {
+    for (let i = a; i < b && !fin; i++) {
+      const x = l[i]
+      if (/^if\b/.test(x)) {
+        const f = bout(i + 1, 'fi'); if (f < 0) return rate('Le if n’est pas fermé : il manque fi')
+        let k = i, fait = false
+        while (k < f && !fin) {
+          const t = l[k], suite = bout(k + 1 + (l[k + 1] === 'then' ? 1 : 0), 'elif', 'else', 'fi')
+          if (/^else\b/.test(t)) { if (!fait) await jouer(k + 1, f); break }
+          if (l[k + 1] !== 'then') return rate('Après la question du if, il manque then')
+          if (!fait && (await vrai(t.replace(/^(if|elif)\s+/, '')))) { fait = true; await jouer(k + 2, suite) }
+          k = suite
+        }
+        i = f; continue
+      }
+      const m = x.match(/^for\s+(\w+)\s+in\s*(.*)$/)
+      if (m) {
+        const f = bout(i + 1, 'done'); if (l[i + 1] !== 'do' || f < 0) return rate(f < 0 ? 'La boucle n’est pas fermée : il manque done' : 'Après la ligne du for, il manque do')
+        for (const y of words(etoiles(await sens(m[2]), s.fs, s.cwd))) { if (fin || ++tours > 500) break; v[m[1]] = y; await jouer(i + 2, f) }
+        i = f; continue
+      }
+      if (/^exit\b/.test(x)) { fin = true; return }
+      const as = x.match(/^(\w+)=(.*)$/); if (as) { v[as[1]] = nu(await sens(as[2])); continue }
+      const r = await exec(await sens(x), s); out.push(...r.out); s = { fs: r.fs, cwd: r.cwd }
+    }
+  }
+  await jouer(0, l.length)
+  return { out, ...s }
+}
 const words = (s) => [...s.matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)].map((m) => m[1] ?? m[2] ?? m[3])
 
 export async function exec(line, st) {
@@ -62,11 +118,13 @@ export async function exec(line, st) {
   const parts = cmdLine.match(/(?:"[^"]*"|'[^']*'|[^|"'])+/g) || []
   if (parts.length > 1) {
     let r = { out: [], fs, cwd }, input
-    for (const part of parts) { r = await exec(part, { fs: r.fs, cwd: r.cwd, input }); if (r.out.some((l) => l.kind === 'err')) return r; input = r.out.map((l) => l.text).join('\n') }
+    for (const part of parts) { r = await exec(part, { fs: r.fs, cwd: r.cwd, input, tuyau: true }); if (r.out.some((l) => l.kind === 'err')) return r; input = r.out.map((l) => l.text).join('\n') }
     return r
   }
   const m = cmdLine.match(/^(.*?)\s*(>>?)\s*(\S+)$/)
   if (m && !/["'][^"']*>[^"']*["']\s*$/.test(cmdLine)) { cmdLine = m[1]; redir = { add: m[2] === '>>', file: norm(cwd, m[3]) } }
+  if (!/^(git|find|crontab)\b/.test(cmdLine) && /\*/.test(cmdLine)) cmdLine = etoiles(cmdLine, fs, cwd)
+  if (/\$\w/.test(cmdLine)) cmdLine = remplir(cmdLine, lireVars(fs))
   let [cmd, ...args] = words(cmdLine)
   if (cmd === 'sudo') [cmd, ...args] = args
   const stdin = st.input
@@ -86,7 +144,7 @@ export async function exec(line, st) {
       const p = norm(cwd, rest[0] || '.')
       if (typeof fs[p] === 'string') { res = o(rest[0]); break }
       if (!isDir(fs, p)) return e(`ls : « ${rest[0]} » introuvable`)
-      res = o(kids(fs, p).filter((k) => k[0] !== '.' || flags.some((f) => f.includes('a'))).map((k) => (isDir(fs, norm(p, k)) ? k + '/' : k)).join(redir || flags.length ? '\n' : '   ')); break
+      res = o(kids(fs, p).filter((k) => k[0] !== '.' || flags.some((f) => f.includes('a'))).map((k) => (isDir(fs, norm(p, k)) ? k + '/' : k)).join(redir || flags.length || st.tuyau ? '\n' : '   ')); break
     }
     case 'cd': {
       const p = norm(cwd, rest[0] || '~')
@@ -122,6 +180,7 @@ export async function exec(line, st) {
     }
     case 'cp': case 'mv': {
       if (rest.length < 2) return e(`${cmd} : il faut une source et une destination`)
+      if (rest.length > 2) { const vers = rest.at(-1); if (!isDir(fs, norm(cwd, vers))) return e(`${cmd} : « ${vers} » n’est pas un dossier`); let r = { fs, cwd }; for (const x of rest.slice(0, -1)) { r = await exec(`${cmd} "${x}" "${vers}"`, r); if (r.out.length) return r } return { ...r, out: [] } }
       const a = norm(cwd, rest[0]); let b = norm(cwd, rest[1]); const bad = need(a)
       if (bad) return e(`${cmd} : « ${rest[0]} » ${bad}`)
       if (isDir(fs, b)) b = norm(b, rest[0].split('/').pop())
@@ -129,6 +188,31 @@ export async function exec(line, st) {
       if (a === b) return o('')
       write(b, fs[a]); if (cmd === 'mv') { fs = { ...fs }; delete fs[a] }
       return o('')
+    }
+    case 'export': { const m = args.join(' ').match(/^(\w+)=(.*)$/); if (!m) return e('export : écris  export NOM=valeur  sans espace autour du ='); write('/.vars', JSON.stringify({ ...lireVars(fs), [m[1]]: m[2].replace(/^["']|["']$/g, '') })); return o('') }
+    case 'find': {
+      const d = args[0]?.startsWith('-') || !args[0] ? '.' : args[0], racine = norm(cwd, d); if (!isDir(fs, racine)) return e(`find : dossier « ${d} » introuvable`)
+      const n = args[args.indexOf('-name') + 1], t = args.includes('-type') && args[args.indexOf('-type') + 1], re = args.includes('-name') ? new RegExp('^' + n.split('*').map((x) => x.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$') : /./
+      const l = Object.keys(fs).filter((k) => k.startsWith(racine === '/' ? '/' : racine + '/') && !/^\/\.|\/\.git$/.test(k) && re.test(k.split('/').pop()) && (!t || (t === 'd') === (fs[k] === null))).sort().map((k) => d.replace(/\/$/, '') + k.slice(racine.length))
+      res = o(l.join('\n')); break
+    }
+    case 'ps': { const p = JSON.parse(fs['/.procs'] || '[[98,"zsh"]]'); res = o(['PID   COMMANDE', ...p.map(([n, c]) => `${String(n).padEnd(5)} ${c}`)].join('\n')); break }
+    case 'kill': {
+      const n = +rest.at(-1), p = JSON.parse(fs['/.procs'] || '[[98,"zsh"]]'); if (!n) return e('kill : donne le numéro du programme (PID)')
+      if (!p.some(([x]) => x === n)) return e(`kill : aucun programme ${n}`); write('/.procs', JSON.stringify(p.filter(([x]) => x !== n))); return o('')
+    }
+    case 'crontab': {
+      if (flags.includes('-l')) { res = fs['/.cron'] ? o(fs['/.cron'].trim()) : e('Aucune tâche prévue'); if (res.out[0].kind === 'err') return res; break }
+      const p = norm(cwd, rest[0] || ''); if (!rest[0]) return e('Ici : écris tes tâches dans un fichier, puis  crontab fichier.  Et  crontab -l  pour les voir'); if (need(p)) return e(`crontab : « ${rest[0]} » ${need(p)}`)
+      const bad = fs[p].split('\n').find((x) => x.trim() && x[0] !== '#' && !/^(\S+\s+){5}\S/.test(x)); if (bad) return e(`crontab : il faut cinq repères avant la commande : ${bad}`)
+      write('/.cron', fs[p]); return o('')
+    }
+    case 'tar': {
+      const f = flags[0] || '', [a, ...quoi] = rest, p = norm(cwd, a || ''); if (!/f$/.test(f) || !a) return e('tar : par exemple  tar -czf copie.tar.gz dossier')
+      if (f.includes('c')) { const pris = {}; for (const q of quoi) { const d = norm(cwd, q); if (!(d in fs) && !isDir(fs, d)) return e(`tar : « ${q} » introuvable`); for (const [k, v] of Object.entries(fs)) if (k === d || k.startsWith(d + '/')) pris[q.replace(/\/$/, '') + k.slice(d.length)] = v } if (!quoi.length) return e('tar : indique quoi ranger'); write(p, 'TAR' + JSON.stringify(pris)); return o('') }
+      if (!(fs[p] || '').startsWith('TAR')) return e(`tar : « ${a} » n’est pas une archive`)
+      const l = JSON.parse(fs[p].slice(3)); if (f.includes('t')) { res = o(Object.entries(l).map(([k, v]) => (v === null ? k + '/' : k)).join('\n')); break }
+      for (const [k, v] of Object.entries(l)) write(norm(cwd, k), v); return o('')
     }
     case 'source': case '.': {
       const p = norm(cwd, rest[0] || ''); if (!/\/bin\/activate$/.test(p) || !isDir(fs, p.slice(0, -13))) return e(`source : « ${rest[0] || ''} » introuvable`)
@@ -230,14 +314,7 @@ export async function exec(line, st) {
       if (cmd === 'bash' || cmd === 'sh' || cmd.startsWith('./')) {
         const name = cmd.startsWith('./') ? cmd : rest[0], p = norm(cwd, name || ''); if (!name || need(p)) return e(`« ${name || ''} » introuvable`)
         if (cmd.startsWith('./') && !perms(fs, p)) return e(`${cmd} : permission refusée. Rends-le exécutable :  chmod +x ${cmd.slice(2)}`)
-        const out = [], vars = {}; let s2 = { fs, cwd }
-        for (const raw of fs[p].split('\n')) {
-          const l = raw.trim(); if (!l || l[0] === '#') continue
-          const as = l.match(/^(\w+)=(.*)$/), fill = (x) => x.replace(/\$\{?(\w+)\}?/g, (_, k) => vars[k] ?? '')
-          if (as) { const c = as[2].match(/^\$\((.*)\)$/); vars[as[1]] = c ? (await exec(fill(c[1]), s2)).out.map((x) => x.text).join('\n') : fill(as[2]).replace(/^["']|["']$/g, ''); continue }
-          const r = await exec(fill(l), s2); out.push(...r.out); s2 = { fs: r.fs, cwd: r.cwd }
-        }
-        return { out, fs: s2.fs, cwd }
+        const r = await script(fs[p], { fs, cwd }, [name, ...args.filter((x) => x !== name)]); return { out: r.out, fs: r.fs, cwd }
       }
       return e(`${cmd} : commande inconnue. Tape  help  pour la liste.`)
     }

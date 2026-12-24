@@ -11,6 +11,7 @@ export async function run(lang, code, { tests = [], ...opts } = {}) {
   if (lang === 'sql') return (await import('./sql.js')).runSQL(code, { tests })
   if (lang === 'react') return (await import('./react.js')).runReact(code, { tests, ...opts })
   if (lang === 'yaml') return (await import('./yaml.js')).runYAML(code, { tests })
+  if (lang === 'sh') return (await import('./script.js')).runSh(code, { tests, ...opts })
   if (lang === 'json') return (await import('./yaml.js')).runJSON(code, { tests })
   if (lang === 'docker') return (await import('./yaml.js')).runText(code, { tests })
   const inner = tests.map((t) => ({ js: t.js || 'true', py: t.py || 'True', check: t.check, ts: t.ts, tsErr: t.tsErr }))

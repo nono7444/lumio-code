@@ -145,12 +145,20 @@ export function notionsSh(code) {
     // Le texte entre guillemets n'est pas une commande, sauf quand on écrit un script.
     let t = l; const q = [...l.matchAll(/(["'])(.*?)\1/g)].map((m) => m[2])
     if (/>\s*\S+\.sh\s*$/.test(l)) for (const x of q) notionsSh(x).forEach(add)
-    t = t.replace(/(["'])(.*?)\1/g, (m) => (/^.\*\./.test(m) ? (add('*.log'), '_') : '_'))
+    t = t.replace(/(["'])(.*?)\1/g, (m) => (/^.\*\./.test(m) && !/\bfind /.test(l) ? (add('*.log'), '_') : '_'))
     if (/>>/.test(t)) add('>>'); else if (/>/.test(t)) add('>'); if (/&&/.test(t)) add('&&'); if (/\|/.test(t)) add('|')
+    for (const m of l.matchAll(/\$([A-Za-z]\w*)/g)) add(/^[A-Z]/.test(m[1]) ? '$NOM' : '"$f"')
     if (/\.gitignore/.test(t)) add('.gitignore'); if (/(^|\s)~/.test(t)) add('~'); if (/\.\.\//.test(t)) add('../..')
     for (let c of t.split(/&&|\|/)) {
       c = c.trim(); if (/^sudo /.test(c)) { add('sudo'); c = c.slice(5) }
       const [cmd, a = '', b = ''] = c.split(/\s+/); if (!cmd) continue
+      if (/^(then|do|fi|done|else|exit)$/.test(cmd) && cmd !== 'exit') { if (cmd === 'else') add('else … fi'); continue }
+      if (cmd === 'if') { add('if [ … ]'); if (a !== '[' && a !== '!') add(a); continue }
+      if (cmd === 'for') { add('for … in'); continue }
+      if (cmd === 'find') { add('find'); if (/-name/.test(c)) add('-name'); continue }
+      if (cmd === 'ps') { add('ps aux'); continue }
+      if (cmd === 'tar') { add(`tar ${a}`); continue }
+      if (cmd === 'git' && a === 'stash') { add(b === 'pop' ? 'git stash pop' : 'git stash'); continue }
       if (cmd.startsWith('./')) add('./')
       else if (cmd === 'git') add(a === 'switch' && b === '-c' ? 'git switch -c' : a === 'branch' && /^-d$/i.test(b) ? 'git branch -d' : a === 'commit' ? 'git commit -m' : a === 'add' && b === '.' ? 'git add .' : `git ${a}`)
       else if (cmd === 'docker') add(a === 'compose' ? `docker compose ${b}` : `docker ${a}`)
