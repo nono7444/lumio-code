@@ -1,5 +1,6 @@
-import { useState, useRef } from 'react'
-import { ChevronDown, Check, Lock, Award, RotateCcw, Play, Pause, Code2 } from 'lucide-react'
+import { useState, useRef, useLayoutEffect } from 'react'
+import { ChevronDown, Check, Lock, Award, RotateCcw, Play, Pause, Code2, BookOpen } from 'lucide-react'
+import Fiche from './Fiche.jsx'
 import { useStore, set } from '../store.js'
 import { courses, upcoming, byId, lessonsOf, findLesson } from '../content/index.js'
 import { hasMini, chapterKey } from '../content/mini.js'
@@ -12,6 +13,8 @@ const GHOST = [['A', 'Z', 'E'], ['Q', 'S', 'D'], ['W', 'X', 'C']]
 export default function Learn({ open }) {
   const s = useStore(), c = byId(s.course), all = lessonsOf(c)
   const [pick, setPick] = useState(false), [seen, setSeen] = useState(null), [ask, setAsk] = useState(null)
+  const [paper, setPaper] = useState(null), back = useRef(0)
+  useLayoutEffect(() => { if (paper === null && back.current) { top.current.closest('main').scrollTo(0, back.current); back.current = 0 } }, [paper])
   const now = c.chapters.findIndex((x) => x.lessons.some((l) => !s.done[l.id])), here = seen ?? (now < 0 ? c.chapters.length - 1 : now)
   const big = chapterKey(c, here), ch = c.chapters[here], ls = ch.lessons, top = useRef(null)
   const isOpen = (l) => opened(all, l, s), next = ls.find((l) => !s.done[l.id] && isOpen(l))
@@ -20,6 +23,7 @@ export default function Learn({ open }) {
   const resume = () => { if (held && held.course.id !== c.id) set({ course: held.course.id }); open(last[0]) }
   const lab = last && (last[0] === 'review' ? 'Révision' : held ? (last[0].startsWith('drill:') ? `Entraînement, ${held.lesson.title}` : held.lesson.title) : null)
   const more = (id) => { const p = s.pauses[id]; return p && `étape ${p.at + 1} sur ${p.refs.length}` }
+  if (paper !== null) return <Fiche course={c.id} at={paper} go={setPaper} close={() => setPaper(null)} />
   return <>
     <header className="bar">
       <button type="button" className="langbtn" onClick={() => setPick(true)}><b className="chip">{c.short}</b><ChevronDown size={20} /><span className="sr">Changer de langage</span></button>
@@ -28,6 +32,7 @@ export default function Learn({ open }) {
     <div className="intro" ref={top}>
       <h1>{ch.title}</h1>
       <p>{`Chapitre ${here + 1} sur ${c.chapters.length}, ${ch.level.toLowerCase()}. ${n} leçon${n > 1 ? 's' : ''} sur ${ls.length}.`}</p>
+      <Cap tone="dark" className="redo" onClick={() => { back.current = top.current.closest('main').scrollTop; setPaper(here) }}><BookOpen size={18} />Fiche de révision</Cap>
       {lab && <Cap tone="course" className="redo resume" onClick={resume}><Play size={18} fill="currentColor" /><span>Reprendre<small>{lab}, {more(last[0])}</small></span></Cap>}
       {s.weak.length > 0 && <Cap tone="dark" className="redo" onClick={() => open('review')}><RotateCcw size={18} />Revoir mes erreurs ({Math.min(10, s.weak.length)})</Cap>}
     </div>
