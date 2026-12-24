@@ -80,11 +80,14 @@ function explain(a, b, lang) {
   if (lang === 'html') {
     if (/^<style/.test(ha)) return { k: 'style', ok: `Le navigateur lit toute la page. Il applique le style à ${B}, même si le style est écrit plus bas.`, mais: `On met ${A} en haut pour que la page ait ses couleurs dès le début. Sinon, sur une page lente, on peut la voir sans style un court instant.` }
     if (ha[0] === '<' && /^<li/.test(ha)) return { k: 'li', ok: 'Tes lignes sont toutes dans la liste. Une liste accepte ses lignes dans n’importe quel ordre.', mais: 'L’écran suit ton code, de haut en bas. La liste s’affiche donc dans ton ordre, pas dans celui du cours.' }
-    if (ha[0] === '<') return { k: 'el', ok: 'Tous les morceaux demandés sont là, et chacun est bien fermé.', mais: `L’écran suit ton code, de haut en bas. Avec ton ordre, ${B} arrive avant ${A}. Le cours fait l’inverse, comme dans la demande.` }
+    // Deux balises du même nom : on les distingue par leur texte.
+    const words = (h) => h.replace(/<[^>]*>/g, '').trim(), [EA, EB] = A === B && words(ha) && words(hb) ? [`« ${words(ha)} »`, `« ${words(hb)} »`] : [A, B]
+    if (ha[0] === '<') return { k: 'el', ok: 'Tous les morceaux demandés sont là, et chacun est bien fermé.', mais: `L’écran suit ton code, de haut en bas. Avec ton ordre, ${EB} arrive avant ${EA}. Le cours fait l’inverse, comme dans la demande.` }
     if (/\{/.test(ha)) return /:has\(/.test(hb)
       ? { k: 'has', ok: 'La règle avec `:has()` est plus précise que l’autre. C’est la plus précise qui gagne, même écrite en premier.', mais: 'On écrit d’abord la règle pour tous les cas, puis l’exception. C’est plus facile à relire.' }
       : { k: 'rule', ok: `${A} et ${B} sont deux règles séparées. Ici, elles ne se gênent pas.`, mais: 'Quand deux règles se contredisent à force égale, la dernière écrite gagne. Garder l’ordre du cours évite cette surprise.' }
-    const ka = cssKind(a), kb = cssKind(b)
+    // L'habitude (rangement, couleurs, texte, espaces) ne se cite que si la solution la suit. Sinon, le cours suit juste la demande.
+    const rank = (u) => CSS.findIndex(([r]) => r.test(head(u))), usual = rank(a) < rank(b), ka = cssKind(a), kb = usual ? cssKind(b) : ka
     return { k: 'css', ok: `${A} et ${B} sont deux réglages séparés, entre les mêmes { }. C’est comme cocher deux cases sur une fiche : le navigateur les lit toutes, puis applique tout ensemble.`,
       mais: `Pour le navigateur, les deux ordres se valent. C’est une habitude pour bien se relire : ${/^display/.test(ha) ? `${A} choisit le rangement, et les réglages viennent après.` : ka !== kb ? `d’abord ${ka}, puis ${kb}.` : `ici, le cours suit la demande, ${A} puis ${B}.`}` }
   }
