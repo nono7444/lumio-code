@@ -29,6 +29,8 @@ function value(p, v) {
   if (/^(color|background)$/.test(p) && !v.includes('(--')) { const c = document.createElement('canvas').getContext('2d'); c.fillStyle = '#010203'; c.fillStyle = v; if (c.fillStyle !== '#010203') v = c.fillStyle }
   return tight(v)
 }
+// Relié au défilement, `animation` ne se relit plus d'un bloc : on prend ce qui est écrit.
+const ecrit = (css, r) => { const t = css.replace(/\s*([{};:])\s*/g, '$1'), i = t.indexOf(r.sel + '{'); return i < 0 ? '' : t.slice(i).split('}')[0].match(/[{;]animation:([^;]+)/)?.[1] || '' }
 const rules = (kids, at) => kids.flatMap((k) => (k.p ? [] : /^@(media|container|layer|starting-style)/.test(k.sel) ? rules(k.kids, k.sel) : /^@(font-face|view-transition)/.test(k.sel) ? k.kids.map((d) => ({ bloc: k.sel, ...d })) : k.sel[0] === '@' ? [{ frames: k }] : [...k.kids.filter((d) => d.p).map((d) => ({ at, sel: k.sel, ...d })), ...k.kids.filter((d) => d.sel).map((d) => ({ inner: d, sel: k.sel }))]))
 const id = (r) => JSON.stringify(r)
 function cssTests(start, sol, free) {
@@ -39,7 +41,7 @@ function cssTests(start, sol, free) {
     if (r.inner) return r.inner.kids.map((d) => ({ say: `Rangé dans \`${r.sel}\` : \`${r.inner.sel}\` avec \`${d.p}: ${d.v}\``, dom: (c) => { const t = tight(c.css), i = t.indexOf(tight(r.sel) + '{'); return i >= 0 && t.slice(i).replace(/background-color/g, 'background').includes(tight(`${r.inner.sel}{${d.p}:${d.v}}`)) } }))
     const any = free.includes(r.p), name = r.p.startsWith('--') ? `Le nom \`${r.p}\`` : NOM[r.p] || `\`${r.p}\``
     return [{ say: `${name} : ${any ? 'à toi de choisir' : r.v}${many || r.at ? `, pour \`${r.sel}\`` : ''}${r.at ? ', dans la condition' : ''}`, dom: (c) => {
-      const get = (p) => (r.at ? c.media(new RegExp(/^@(layer|starting)/.test(r.at) ? r.at.replace(/^@/, '') : r.at.match(/\d+px/)?.[0] ? '\\b' + r.at.match(/\d+px/)[0] : 'reduce'), r.sel, p) : c.top(r.sel, p)), v = get(r.p) || (r.p === 'background' ? get('background-color') : '')
+      const get = (p) => (r.at ? c.media(new RegExp(/^@(layer|starting)/.test(r.at) ? r.at.replace(/^@/, '') : r.at.match(/\d+px/)?.[0] ? '\\b' + r.at.match(/\d+px/)[0] : 'reduce'), r.sel, p) : c.top(r.sel, p)), v = get(r.p) || (r.p === 'background' ? get('background-color') : r.p === 'animation' ? ecrit(c.css, r) : '')
       return any ? !!v : !!v && value(r.p, v) === value(r.p, r.v)
     } }]
   })]
@@ -65,7 +67,8 @@ function htmlTests(sol, free) {
   const all = nodes(sol), done = new Set(), out = [], full = all[0]?.tag === 'html', notes = (h) => (h.match(/<!--[\s\S]*?-->/g) || []).filter((x) => x.length > 8).length
   if (/^<!doctype html>/.test(sol)) out.push({ say: '`<!doctype html>`, tout en haut', dom: (c) => /^\s*<!doctype html\s*>/i.test(c.html) })
   for (const n of all) {
-    const sel = n.up ? `${n.up.tag} > ${n.tag}` : n.tag
+    // Le navigateur ajoute tout seul les étages qui manquent dans un tableau.
+    const sel = n.up ? `${n.up.tag}${n.up.tag === 'table' ? '' : ' >'} ${n.tag}` : n.tag
     if (done.has(sel)) continue
     done.add(sel)
     const l = all.filter((x) => x.tag === n.tag && (!n.up || x.up?.tag === n.up.tag)), leaf = l.every((x) => !x.kids && !VOID.has(x.tag) && !(full && /^(html|head|body|style)$/.test(x.tag))), at = l.length === 1 ? Object.entries(n.attrs).map(([k, v]) => (k === 'alt' ? 'une description dans `alt`' : `\`${k}${v ? `="${v}"` : ''}\``)).join(' et ') : ''
