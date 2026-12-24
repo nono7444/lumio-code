@@ -23,6 +23,7 @@ const setCursor = (e) => {
 document.addEventListener('focusin', (e) => { if (e.isTrusted && globalThis.__tv && e.target !== now) { const old = cursor(); now = e.target; old?.dispatchEvent(new FocusEvent('focusout', { bubbles: true })) } })
 const press = (k) => {
   const all = focusables(), cur = all.includes(cursor()) ? now : null
+  if (k === 'back') { for (const f of [...retours].reverse()) if (f()) return; globalThis.__sorti = true; return }
   if (k === 'ok') { cur?.click(); return }
   if (!cur) { setCursor(all[0]); return }
   const a = cur.getBoundingClientRect(), ax = a.x + a.width / 2, ay = a.y + a.height / 2
@@ -35,6 +36,9 @@ const press = (k) => {
     const s = main + Math.abs(side) * 3
     if (s < score) { score = s; best = e }
   }
+  // On entre dans une zone autoFocus : on revient là où on était.
+  const z = best?.closest('[data-zone]'); if (cur && cur.closest('[data-zone]')?.__garde) cur.closest('[data-zone]').__dernier = cur
+  if (z?.__garde && z !== cur.closest('[data-zone]') && z.__dernier?.isConnected) best = z.__dernier
   setCursor(best); best?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
 }
 const Pressable = React.forwardRef(({ hasTVPreferredFocus, ...p }, ref) => {
@@ -43,7 +47,12 @@ const Pressable = React.forwardRef(({ hasTVPreferredFocus, ...p }, ref) => {
   React.useEffect(() => { if (hasTVPreferredFocus) setCursor(r.current) }, [])
   return h(RNW.Pressable, { ...p, ref: r })
 })
-const RN = { ...RNW, Pressable, Platform: { ...RNW.Platform, OS: globalThis.__tv ? 'android' : 'ios', isTV: !!globalThis.__tv, select: (o) => o[globalThis.__tv ? 'android' : 'ios'] ?? o.native ?? o.default } }
+// La touche Retour : le dernier qui écoute répond le premier, comme sur Android.
+const retours = []
+const BackHandler = { addEventListener: (_, f) => { retours.push(f); return { remove() { const i = retours.indexOf(f); if (i >= 0) retours.splice(i, 1) } } }, exitApp() { globalThis.__sorti = true } }
+// Une zone qui se souvient de son dernier élément choisi.
+const TVFocusGuideView = ({ autoFocus, destinations, trapFocusUp, trapFocusDown, trapFocusLeft, trapFocusRight, ...p }) => { const r = React.useRef(null); React.useEffect(() => { if (r.current) { r.current.__garde = !!autoFocus; r.current.dataset.zone = '' } }, []); return h(RNW.View, { ...p, ref: r }) }
+const RN = { ...RNW, Pressable, BackHandler, TVFocusGuideView, Platform: { ...RNW.Platform, OS: globalThis.__tv ? 'android' : 'ios', isTV: !!globalThis.__tv, select: (o) => o[globalThis.__tv ? 'android' : 'ios'] ?? o.native ?? o.default } }
 
 const store = globalThis.__store = {}
 const secure = { getItemAsync: async (k) => store[k] ?? null, setItemAsync: async (k, v) => { if (typeof v !== 'string') throw new Error('SecureStore ne garde que du texte'); store[k] = v }, deleteItemAsync: async (k) => { delete store[k] } }
@@ -168,7 +177,7 @@ const Resultats = () => {
   React.useEffect(() => { (async () => { await wait(0); for (const [n, f] of essais) { let e = ''; try { await f() } catch (x) { e = x.message } while (racines.length) { const [r, d] = racines.pop(); r.unmount(); d.remove() } setL((a) => [...a, [n, e]]) } })() }, [])
   return h('main', { style: { padding: 16, fontFamily: 'ui-monospace, monospace' } }, !essais.length && 'Aucun essai pour le moment.', l.map(([n, e]) => h('p', { key: n, style: { color: e ? '#b3261e' : '#1b6e3c' } }, e ? `✖ ${n} : ${e}` : `✔ ${n}`)))
 }
-const mods = { react: React, 'react-native': RN, 'expo-video': video, 'expo-secure-store': secure, expo: { useEvent }, 'expo-router': routeur, 'expo-notifications': notifications, '@react-native-async-storage/async-storage': { default: stockage }, 'react-native-reanimated': reanimated,
+const mods = { react: React, 'react-native-safe-area-context': { useSafeAreaInsets: () => ({ top: 47, bottom: 34, left: 0, right: 0 }), SafeAreaProvider: ({ children }) => children, SafeAreaView: ({ style, ...p }) => h(View, { ...p, style: [{ paddingTop: 47, paddingBottom: 34 }, style] }) }, 'react-native': RN, 'expo-video': video, 'expo-secure-store': secure, expo: { useEvent }, 'expo-router': routeur, 'expo-notifications': notifications, '@react-native-async-storage/async-storage': { default: stockage }, 'react-native-reanimated': reanimated,
   'react-router': { ...RR, BrowserRouter: ({ children }) => h(RR.MemoryRouter, null, children) }, '@tanstack/react-query': RQ, vitest: { test, it: test, expect, vi, describe: (_, f) => f() }, '@testing-library/react': { render, screen, cleanup() {}, waitFor: async (f) => { for (let i = 0; ; i++) try { return f() } catch (e) { if (i > 40) throw e; await wait(25) } } }, '@testing-library/user-event': { default: user } }
 globalThis.__require = (n) => { if (mods[n]) return { __esModule: true, default: mods[n].default || mods[n], ...mods[n] }; throw new Error(`Le module « ${n} » n'est pas disponible dans l'aperçu.`) }
 // Les autres fichiers du dossier. ./Carte se cherche à partir du dossier de celui qui demande.

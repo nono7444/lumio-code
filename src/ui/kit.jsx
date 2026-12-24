@@ -165,7 +165,7 @@ export function ReactPreview({ code, tv, tall, fichiers, nomf }) {
   const go = (remote) => f.current?.contentWindow.postMessage({ remote }, '*')
   return <div className="rprev">
     {p ? <div ref={box} className={`rbox ${tv ? 'tv' : ''}`}><iframe ref={f} style={tv ? { transform: `scale(${w / 960})` } : undefined} className={`preview ${tall ? 'tall' : 'mid'}`} title="Aperçu de l’appli" sandbox="allow-scripts" srcDoc={p} /></div> : <p className="dim wait">L’aperçu se prépare…</p>}
-    {tv && <div className="remote" role="group" aria-label="Télécommande">{[['left', 'Gauche', <ArrowLeft key="i" />], ['up', 'Haut', <ChevronUp key="i" />], ['ok', 'OK', 'OK'], ['down', 'Bas', <ChevronDown key="i" />], ['right', 'Droite', <ArrowRight key="i" />]].map(([k, n, x]) => <button type="button" key={k} aria-label={n} onClick={() => go(k)}>{x}</button>)}</div>}
+    {tv && <div className="remote" role="group" aria-label="Télécommande">{[['left', 'Gauche', <ArrowLeft key="i" />], ['up', 'Haut', <ChevronUp key="i" />], ['ok', 'OK', 'OK'], ['down', 'Bas', <ChevronDown key="i" />], ['right', 'Droite', <ArrowRight key="i" />], ['back', 'Retour', <Undo2 key="i" />]].map(([k, n, x]) => <button type="button" key={k} aria-label={n} onClick={() => go(k)}>{x}</button>)}</div>}
     {err && <p className="err" role="status">{err}</p>}
   </div>
 }
