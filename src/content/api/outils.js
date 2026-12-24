@@ -1,7 +1,7 @@
 import banque from './banque.js'
 import { cours, N } from '../outils.js'
 export * from '../outils.js'
-export { S } from '../node/outils.js'
+export { S, APP, FIN, rep } from '../node/outils.js'
 export const { R, E, X, L } = cours(banque)
 // Une petite conversation, ou une adresse découpée en morceaux.
 export const P = (title, simple, text, talk) => ({ t: 'info', title, simple, text, talk })

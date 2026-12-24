@@ -152,11 +152,11 @@ function Page({ html, css, js, tall, onLog, cadre, fichiers }) {
   return cadre && !/clair|sombre/.test(cadre) ? <Cadre html={html} cadre={cadre}>{vue}</Cadre> : vue
 }
 // Écran React ou React Native, avec une télécommande pour la télé.
-export function ReactPreview({ code, tv, tall }) {
+export function ReactPreview({ code, tv, tall, fichiers, nomf }) {
   const [p, setP] = useState(null), f = useRef(null), key = useRef(Math.random().toString(36)), [err, setErr] = useState('')
   useEffect(() => {
     let on = true
-    const t = setTimeout(() => import('../run/react.js').then((m) => m.pageReact(code, { tv, key: key.current })).then((r) => { if (!on) return; setErr(r.error ? `${r.error.line ? `Ligne ${r.error.line} : ` : ''}${r.error.msg}` : ''); if (r.html) setP(r.html) }).catch(() => on && setErr('L’aperçu ne s’est pas chargé. Vérifie ta connexion.')), p ? 700 : 0)
+    const t = setTimeout(() => import('../run/react.js').then((m) => m.pageReact(code, { tv, key: key.current, fichiers, nomf })).then((r) => { if (!on) return; setErr(r.error ? `${r.error.line ? `Ligne ${r.error.line} : ` : ''}${r.error.msg}` : ''); if (r.html) setP(r.html) }).catch(() => on && setErr('L’aperçu ne s’est pas chargé. Vérifie ta connexion.')), p ? 700 : 0)
     return () => { on = false; clearTimeout(t) }
   }, [code, tv])
   useEffect(() => { const h = (e) => { if (e.source === f.current?.contentWindow && e.data?.lumioKey === key.current && e.data.fatal) setErr(e.data.fatal) }; addEventListener('message', h); return () => removeEventListener('message', h) }, [])
@@ -165,7 +165,7 @@ export function ReactPreview({ code, tv, tall }) {
   const go = (remote) => f.current?.contentWindow.postMessage({ remote }, '*')
   return <div className="rprev">
     {p ? <div ref={box} className={`rbox ${tv ? 'tv' : ''}`}><iframe ref={f} style={tv ? { transform: `scale(${w / 960})` } : undefined} className={`preview ${tall ? 'tall' : 'mid'}`} title="Aperçu de l’appli" sandbox="allow-scripts" srcDoc={p} /></div> : <p className="dim wait">L’aperçu se prépare…</p>}
-    {tv && <div className="remote" role="group" aria-label="Télécommande">{[['left', 'Gauche', <ArrowLeft key="i" />], ['up', 'Haut', <ChevronUp key="i" />], ['ok', 'OK', 'OK'], ['down', 'Bas', <ChevronDown key="i" />], ['right', 'Droite', <ArrowRight key="i" />]].map(([k, n, x]) => <button type="button" key={k} aria-label={n} onClick={() => go(k)}>{x}</button>)}</div>}
+    {tv && <div className="remote" role="group" aria-label="Télécommande">{[['left', 'Gauche', <ArrowLeft key="i" />], ['up', 'Haut', <ChevronUp key="i" />], ['ok', 'OK', 'OK'], ['down', 'Bas', <ChevronDown key="i" />], ['right', 'Droite', <ArrowRight key="i" />], ['back', 'Retour', <Undo2 key="i" />]].map(([k, n, x]) => <button type="button" key={k} aria-label={n} onClick={() => go(k)}>{x}</button>)}</div>}
     {err && <p className="err" role="status">{err}</p>}
   </div>
 }
