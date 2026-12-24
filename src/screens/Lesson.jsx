@@ -3,6 +3,7 @@ import { Play, Lightbulb, Check, Zap, Pause, RotateCcw } from 'lucide-react'
 import { useStore, set, get, loseCell, win, refill, sound, MAX, keepPause, dropPause } from '../store.js'
 import { lessonsOf, findLesson } from '../content/index.js'
 import { findStep, lessonPlan, series } from '../content/drills.js'
+import { otherOrder } from '../content/ordre.js'
 import { Diploma } from './Profile.jsx'
 import { Cap, Luci, Battery, Editor, Output, Preview, ReactPreview, TermBox, Sheet, paint, DESK, MOD } from '../ui/kit.jsx'
 import { Say, SayRich, Helpers, Asker, LineCode, Course } from '../ui/words.jsx'
@@ -34,11 +35,21 @@ function Fill({ s, val, setVal, shown }) {
     <pre className="code"><code>{parts.map((p, i) => <span key={i}><span dangerouslySetInnerHTML={{ __html: paint(p, s.lang) }} />{i < s.a.length && <button type="button" disabled={shown} className={`hole ${v[i] != null ? 'set' : ''} ${shown ? (s.bank[v[i]] === s.a[i] ? 'good' : 'wrong') : ''}`} aria-label={v[i] != null ? `Retirer ${s.bank[v[i]]}` : 'Trou à remplir'} onClick={() => { const n = [...v]; n[i] = null; setVal(n) }}>{v[i] != null ? s.bank[v[i]] : '\u2002\u2002\u2002'}</button>}</span>)}</code></pre>
     <div className="bank">{s.bank.map((b, i) => <Cap key={i} className="small" disabled={shown || v.includes(i)} onClick={() => put(i)}>{b}</Cap>)}</div></>
 }
-function Order({ s, val, setVal, shown, seed }) {
+// Un ordre différent de celui du cours, mais juste : pourquoi il marche, et pourquoi le cours fait autrement.
+function Other({ s, alt }) {
+  const box = useRef(null)
+  useEffect(() => { box.current?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }) }, [])
+  return <section className="other" ref={box}>
+    <p className="key"><i />À une autre place que dans le cours, mais juste.</p>
+    <h2>Pourquoi c’est juste aussi</h2>{alt.ok.map((x) => <p key={x}><Say text={x} /></p>)}
+    <h2>Pourquoi ce n’est pas l’ordre du cours</h2>{alt.mais.map((x) => <p key={x}><Say text={x} /></p>)}
+    <h2>L’ordre du cours</h2><LineCode code={s.lines.join('\n')} lang={s.lang} /></section>
+}
+function Order({ s, val, setVal, shown, seed, alt }) {
   const v = val || [], bag = useMemo(() => notSame(s.lines, seed), [s])
   return <>
-    <ol className="stack" aria-label="Ton ordre">{s.lines.map((_, i) => <li key={i}>{v[i] != null ? <button type="button" disabled={shown} className={shown ? (s.lines[v[i]] === s.lines[i] ? 'good' : 'wrong') : ''} onClick={() => setVal(v.filter((x) => x !== v[i]))}><code dangerouslySetInnerHTML={{ __html: paint(s.lines[v[i]], s.lang) }} /></button> : <span />}</li>)}</ol>
-    <div className="bag">{bag.map(([l, i]) => <button type="button" key={i} disabled={shown || v.includes(i)} onClick={() => setVal([...v, i])}><code>{l}</code></button>)}</div></>
+    <ol className="stack" aria-label="Ton ordre">{s.lines.map((_, i) => <li key={i}>{v[i] != null ? <button type="button" disabled={shown} className={shown ? (s.lines[v[i]] === s.lines[i] ? 'good' : alt ? 'moved' : 'wrong') : ''} onClick={() => setVal(v.filter((x) => x !== v[i]))}><code dangerouslySetInnerHTML={{ __html: paint(s.lines[v[i]], s.lang) }} /></button> : <span />}</li>)}</ol>
+    {alt ? <Other s={s} alt={alt} /> : <div className="bag">{bag.map(([l, i]) => <button type="button" key={i} disabled={shown || v.includes(i)} onClick={() => setVal([...v, i])}><code>{l}</code></button>)}</div>}</>
 }
 const same = (a, b) => { const n = (x) => x.replace(/[“”«»]/g, '"').replace(/[‘’`]/g, "'").replace(/["']/g, '').replace(/\s+/g, '').toLowerCase(); return n(a) === n(b) }
 const Type = ({ s, val, setVal, shown, ok, enter }) => <><LineCode code={s.code} lang={s.lang} />
@@ -117,7 +128,7 @@ export default function Lesson({ id, close, again }) {
   const list = Array.isArray(val) ? val.filter((x) => x != null) : []
   const ready = { info: () => true, choice: () => val != null, type: () => !!val?.trim(), bug: () => val != null, fill: () => list.length === s.a.length, order: () => list.length === s.lines.length, match: () => list.length === s.pairs.length, term: () => val?.hist?.length > 0, code: () => (val ?? s.start).trim() !== '' }[s.t]()
   const remember = (keep) => set((x) => ({ weak: keep ? [...new Set([...x.weak, s.ref])] : x.weak.filter((r) => r !== s.ref) }))
-  const good = (why) => { sound('ok'); set((x) => ({ seen: { ...x.seen, [s.ref]: (x.seen[s.ref] || 0) + 1 } })); if ((s.t === 'code' || s.t === 'term') && hint > 1) remember(true); else if ((review || drill) && !fails) remember(false); setFb({ ok: true, why }) }
+  const good = (why, alt) => { sound('ok'); set((x) => ({ seen: { ...x.seen, [s.ref]: (x.seen[s.ref] || 0) + 1 } })); if ((s.t === 'code' || s.t === 'term') && hint > 1) remember(true); else if ((review || drill) && !fails) remember(false); setFb({ ok: true, why, alt }) }
   // Une erreur ne fait jamais avancer : on corrige ici. Seul le premier raté coûte une barre de batterie.
   const bad = (why) => { sound('no'); if (!fails) { setMiss((m) => m + 1); if (s.t !== 'code' && s.t !== 'term') remember(true); if (!free) loseCell() } tried.current = at; setFails(fails + 1); setFb({ ok: false, why }) }
   // 1er raté : une piste. Ensuite : l'explication complète.
@@ -160,7 +171,7 @@ export default function Lesson({ id, close, again }) {
       try { if (s.src.t === 'term') { let v = await openTerm(s.src.start); for (const c of text) v = await typeTerm(v, c.trim()); ok = gradeTerm(s.src.tests, v).ok } else ok = (await run(s.lang, text.join('\n'), { tests: s.src.tests, tv: s.src.tv })).ok } catch { /* ordre faux */ }
       if (!alive.current) return
       setBusy(false)
-      if (ok) return good('Cet ordre marche aussi.')
+      if (ok) { const alt = otherOrder(s.lines, text, s.lang); return alt.no ? bad(alt.no) : good('Ton ordre est juste aussi. Lis pourquoi juste au-dessus.', alt) }
     }
     if (s.t === 'order') { const k = val.findIndex((x, i) => s.lines[x] !== s.lines[i]); return k < 0 ? good(s.why) : clue(k ? `${k > 1 ? `Les ${k} premières lignes sont bonnes` : 'La première ligne est bonne'}. Cherche ce qui vient juste après.` : 'La première ligne n’est pas la bonne. Que faut-il avant tout le reste ?') }
     if (s.t === 'match') return good('Toutes les paires sont trouvées.')
@@ -192,7 +203,7 @@ export default function Lesson({ id, close, again }) {
         : <><div className="side">{s.warm && <p className="tag">Rappel de la leçon d’avant</p>}<h1 className={`q ${s.q.length > 95 ? 'long' : ''}`}><Say text={s.q} /></h1><p className="how">{DESK ? HOW[s.t].replace(/Touche/g, 'Clique sur').replace(/touche/g, 'clique sur') : HOW[s.t]}</p>
           {s.plan && <section className="plan"><h2>Les étapes</h2><ol>{s.plan.map((x) => <li key={x}><span><Say text={x} /></span></li>)}</ol></section>}<Helpers key={at} s={s} course={recall} />{(s.t === 'code' || s.t === 'term') && <Goals s={s} res={res} />}</div><div className="work">
           {s.t === 'choice' && <Choice {...{ s, val, setVal, shown, out }} ok={fb?.ok} />}{s.t === 'fill' && <Fill {...{ s, val, setVal, shown }} />}
-          {s.t === 'order' && <Order {...{ s, val, setVal, shown }} seed={s.n + 3} />}{s.t === 'type' && <Type {...{ s, val, setVal, shown }} ok={fb?.ok} enter={() => ready && !fb && go()} />}{s.t === 'bug' && <Bug {...{ s, val, setVal, shown, out }} ok={fb?.ok} />}
+          {s.t === 'order' && <Order {...{ s, val, setVal, shown }} seed={s.n + 3} alt={fb?.alt} />}{s.t === 'type' && <Type {...{ s, val, setVal, shown }} ok={fb?.ok} enter={() => ready && !fb && go()} />}{s.t === 'bug' && <Bug {...{ s, val, setVal, shown, out }} ok={fb?.ok} />}
           {s.t === 'match' && <Match {...{ s, val, setVal }} seed={s.n + 5} miss={() => { sound('no'); setMiss((m) => m + 1) }} />}
           {s.t === 'term' && <Shell {...{ s, val, res }} setVal={(v) => { setVal(v); setRes(null); if (fb && !fb.ok) setFb(null) }} hint={hint > 0} sol={hint > 1} onHint={() => setHint((h) => Math.min(2, h + 1))} />}
           {s.t === 'code' && <Write {...{ s, val, res, busy }} setVal={(v) => { setVal(v); if (fb && !fb.ok) setFb(null) }} hint={hint > 0} sol={hint > 1} onHint={() => setHint((h) => Math.min(2, h + 1))} />}</div></>}
