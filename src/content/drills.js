@@ -1,9 +1,7 @@
 // Entraînement : fabrique plein d'exercices autour d'une même leçon.
 import { courses, lessonsOf, findLesson, byId } from './index.js'
 import extra from './extra.js'
-import extraQuiz from './quiz.js'
 import encore from './encore/index.js'
-import buts from './encore/buts.js'
 import made1 from './drills.json' with { type: 'json' }
 import made2 from './drills2.json' with { type: 'json' }
 import { codeWords, domWords } from './lexique.js'
@@ -32,7 +30,7 @@ export function sources(id) {
   })
   return [...own, ...extras(id), ...more(id).filter(code)]
 }
-const goal = (s, id) => s.but || buts[`${id}#${s.key}`] || (s.goal ? `ce code doit afficher : ${s.goal.split('\n').join(', puis ')}` : s.q[0].toLowerCase() + s.q.slice(1))
+const goal = (s, id) => s.but || (s.goal ? `ce code doit afficher : ${s.goal.split('\n').join(', puis ')}` : s.q[0].toLowerCase() + s.q.slice(1))
 const solOf = (s) => (Array.isArray(s.sol) ? s.sol.join('\n') : s.sol)
 const infoFor = (id, has, before = 99) => { const { course, lesson } = findLesson(id), l = lesson.steps.map((s, i) => ({ lang: course.lang, ...s, i })).filter((s) => s.t === 'info'); return (has && l.find((s) => s.code?.includes(has))) || l.filter((s) => s.i <= before).pop() || l[0] }
 
@@ -69,7 +67,6 @@ export function findStep(ref) {
   const cut = ref.indexOf('#'), id = ref.slice(0, cut), key = ref.slice(cut + 1), f = findLesson(id)
   if (!f) return null
   if (/^\d+$/.test(key)) { const s = f.lesson.steps[key]; return s ? { lang: f.course.lang, ...s, ref, neuf: s.t === 'info' ? tagOf(f.lesson, +key) : null, course: s.t === 'info' ? null : infoFor(id, null, +key) } : null }
-  if (key[0] === 'q') { const s = extraQuiz[id]?.[key.slice(1)]; return s ? { lang: f.course.lang, ...s, ref, course: infoFor(id) } : null }
   if (key[0] === 'x') { const s = extras(id).find((x) => x.key === key); return s ? { ...s, ref, course: infoFor(id) } : null }
   if (/^y\d/.test(key)) { const s = more(id)[key.slice(1)]; return s ? { ...s, ref, course: infoFor(id) } : null }
   if (/^l:/.test(key)) { const s = sources(id).find((x) => x.key === key.slice(2)), o = s && said(s); return o ? { t: 'type', lang: s.lang, q: 'Qu’affiche ce code ? Écris le résultat.', code: s.sol, ans: o, why: `Il affiche ${o}.`, ref, course: infoFor(id) } : null }
@@ -99,7 +96,7 @@ export function pool(id) {
     made: (made[id] || []).map((m) => `${id}#${m.k}`),
     fix: (made[id] || []).filter((m) => m.t === 'bug').map((m) => `${id}#c:${m.k}`),
     code: [...lesson.steps.flatMap((s, i) => (s.t === 'code' || s.t === 'term' ? [`${id}#${i}`] : [])), ...[...extras(id), ...more(id).filter(code)].map((x) => `${id}#${x.key}`)],
-    quiz: [...lesson.steps.flatMap((s, i) => (['choice', 'fill', 'order', 'bug', 'match', 'type'].includes(s.t) ? [`${id}#${i}`] : [])), ...(extraQuiz[id] || []).map((_, i) => `${id}#q${i}`), ...more(id).filter((x) => !code(x)).map((x) => `${id}#${x.key}`)],
+    quiz: [...lesson.steps.flatMap((s, i) => (['choice', 'fill', 'order', 'bug', 'match', 'type'].includes(s.t) ? [`${id}#${i}`] : [])), ...more(id).filter((x) => !code(x)).map((x) => `${id}#${x.key}`)],
   }
 }
 // L'exemple dont vient un exercice : un trou, une ligne fausse et le code entier du même exemple comptent pour un seul.

@@ -3,10 +3,10 @@
 import { byId, lessonsOf, findLesson } from './index.js'
 import { findStep } from './drills.js'
 
-const COURS = { 2: 'html', 3: 'js', 4: 'ts', 5: 'py', 6: 'term', 7: 'node', 8: 'data' }
+const COURS = { 2: 'html', 3: 'js', 4: 'ts', 5: 'py', 6: 'term', 7: 'node', 8: 'data', 9: 'api' }
 export const VERSION = Math.max(...Object.keys(COURS))
 // L'ordre des leçons avant le découpage, quand il ne suivait pas les numéros.
-const AVANT = {}
+const AVANT = { api: [13, 14, 15, 16, 17, 18, 1, 2, 3, 4, 5, 6, 10, 11, 12, 7, 8, 9] }
 const cut = (r) => { const i = r.indexOf('#'); return [r.slice(0, i), r.slice(i + 1)] }
 function moves(course) {
   const all = lessonsOf(byId(course)), to = {}

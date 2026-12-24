@@ -1,8 +1,4 @@
-import tracker from './tracker.js'
-import base from './apibase.js'
-import clair from './clair.js'
 import sEcrans from './simple/ecrans.js'
-import sApi from './simple/api.js'
 import html from './html/index.js'
 import js from './js/index.js'
 import ts from './ts/index.js'
@@ -10,13 +6,13 @@ import py from './py/index.js'
 import term from './term/index.js'
 import node from './node/index.js'
 import data from './data/index.js'
-import api from './api.js'
+import api from './api/index.js'
 import react from './react.js'
 import app from './app.js'
 
 const D = 'Débutant', N = 'Intermédiaire', A = 'Avancé', X = 'Expert', P = 'Projet final'
 const build = (parts, titles) => titles.map(([title, level], i) => ({ title, level, lessons: parts[i] }))
-const simple = [sEcrans, sApi]
+const simple = [sEcrans]
 export const courses = [
   { id: 'html', name: 'HTML et CSS', short: 'HTML', color: '#ff8a5c', use: 'Tout ce qui s’affiche dans tes pages', lang: 'html', chapters: html },
   { id: 'js', name: 'JavaScript', short: 'JS', color: '#ffd95a', use: 'La base du serveur et des applis Lumio', lang: 'js', chapters: js },
@@ -25,7 +21,7 @@ export const courses = [
   { id: 'term', cap: 1, name: 'Terminal et Git', short: 'SHELL', color: '#b9c7d6', use: 'Piloter ton serveur et publier ton code', lang: 'sh', chapters: term },
   { id: 'node', cap: 1, name: 'Node et Express', short: 'NODE', color: '#a5d86a', use: 'Écrire le serveur Lumio', lang: 'js', chapters: node },
   { id: 'data', cap: 1, name: 'SQL et Docker', short: 'DATA', color: '#e3a6f0', use: 'Garder tes données et faire tourner ta stack', lang: 'sql', chapters: data },
-  { id: 'api', cap: 1, name: 'API Jellyfin et AllDebrid', short: 'API', color: '#ff9fb3', use: 'Lire ta bibliothèque, lancer un film, faire une demande', lang: 'js', chapters: build([...base, ...api.slice(0, 3), tracker, ...api.slice(3)], [['Comprendre une API', D], ['Ton premier appel', D], ['Se connecter à Jellyfin', N], ['Jellyfin', N], ['Radarr, Sonarr, Prowlarr', A], ['Les trackers', A], ['AllDebrid', X], ['Le serveur Lumio', P]]) },
+  { id: 'api', cap: 1, name: 'API Jellyfin et AllDebrid', short: 'API', color: '#ff9fb3', use: 'Lire ta bibliothèque, lancer un film, faire une demande', lang: 'js', chapters: api },
   { id: 'react', cap: 1, name: 'React', short: 'REACT', color: '#7fe0ef', use: 'Construire des écrans en morceaux', lang: 'react', chapters: build(react, [['Composants et état', D], ['Listes et données', N], ['Organiser une appli', A], ['Vidéothèque', P]]) },
   { id: 'app', cap: 1, name: 'Appli mobile et TV', short: 'APPLI', color: '#ffb45e', use: 'Ton Lumio sur iPhone, Android et télé', lang: 'react', chapters: build(app, [['React Native', D], ['Parler à ton serveur', N], ['Lecteur et télé', A], ['Ton Lumio', P]]) },
 ]
@@ -34,5 +30,4 @@ export const lessonsOf = (c) => c.chapters.flatMap((x) => x.lessons)
 export const byId = (id) => courses.find((c) => c.id === id) || courses[0]
 export const findLesson = (id) => { for (const c of courses) { const l = lessonsOf(c).find((x) => x.id === id); if (l) return { course: c, lesson: l } } }
 // Explications simples posées sur les leçons : une phrase « En clair », le rôle du code, ou les étapes d'un exercice.
-for (const [ref, v] of Object.entries(clair)) { const [id, n] = ref.split('#'), step = findLesson(id).lesson.steps[n]; if (step.t === 'info') [step.simple, step.pas] = v; else step.plan = v }
 for (const m of simple) for (const [ref, v] of Object.entries(m)) { const [id, n] = ref.split('#'), step = findLesson(id).lesson.steps[n]; Object.assign(step, v) }
