@@ -11,10 +11,12 @@ const root = path.join(__dirname, '..'), [taille = 'tel', what = 'html-3e,js-4,j
   for (const id of what.split(',')) { const p = await cx.newPage(), nom = id.replace('/', '-'), err = []; p.on('pageerror', (e) => err.push(e.message))
     try {
       await p.goto(`http://localhost:${PORT}/`); await p.waitForSelector('.board')
-      const at = await p.evaluate(async (id) => { const { courses } = await import('/src/content/index.js'); const { chapterKey } = await import('/src/content/mini.js'); for (const c of courses) { const done = {}; for (const [k, h] of c.chapters.entries()) for (const [i, l] of h.lessons.entries()) { done[l.id] = 3; if (l.id === id || (chapterKey(c, k) === id && i === h.lessons.length - 1)) { const v = (await import('/src/store.js')).get().v; localStorage.setItem('lumio-code-1', JSON.stringify({ v, course: c.id, done, sparks: 0 })); return id.includes('/') ? h.title : i } } } }, id)
+      const at = await p.evaluate(async (id) => { const { courses } = await import('/src/content/index.js'); const { chapterKey } = await import('/src/content/mini.js'); for (const c of courses) { const done = {}; for (const [k, h] of c.chapters.entries()) for (const [i, l] of h.lessons.entries()) { done[l.id] = 3; if (l.id === id || (chapterKey(c, k) === id && i === h.lessons.length - 1)) { const v = (await import('/src/store.js')).get().v; localStorage.setItem('lumio-code-1', JSON.stringify({ v, course: c.id, done, sparks: 0 })); return { titre: h.title, i } } } } }, id)
       await p.goto('about:blank'); await p.goto(`http://localhost:${PORT}/`); await p.waitForSelector('.board')
-      if (id.includes('/')) { const t = p.locator('.rest li button', { hasText: at }).first(); if (await t.count()) await t.click(); await p.locator('.bar-key').click() }
-      else { await p.locator('.cap.big').nth(at).click(); await p.getByRole('button', { name: 'Un mini-projet à coder' }).click() }
+      // Chapitre fini : l'appli montre le suivant, il faut rouvrir celui-ci.
+      const t = p.locator('.rest li button', { hasText: at.titre }).first(); if (await t.count()) await t.click()
+      if (id.includes('/')) await p.locator('.bar-key').click()
+      else { await p.locator('.cap.big').nth(at.i).click(); await p.getByRole('button', { name: 'Un mini-projet à coder' }).click() }
       await p.waitForSelector('.mini'); await p.waitForTimeout(1500)
       const job = await p.evaluate(async (k) => { const m = await import('/src/content/mini.js'), s = JSON.parse(localStorage['lumio-code-1']); return (({ lang, sol, depart }) => ({ lang, sol, depart }))(m.mini(k, s.minis[k].n)) }, id)
       await p.screenshot({ path: `${out}/${taille}-${nom}-1.png` })
