@@ -5,7 +5,8 @@ import '@fontsource-variable/gabarito/wght.css'
 import '@fontsource/jetbrains-mono/latin-400.css'
 import '@fontsource/jetbrains-mono/latin-ext-400.css'
 import './styles.css'
-import { useStore, refill, hydrate } from './store.js'
+import { useStore, refill, hydrate, get, set } from './store.js'
+import { migrate, VERSION } from './content/migrer.js'
 import { byId, courses, lessonsOf } from './content/index.js'
 import { Luci } from './ui/kit.jsx'
 import Learn from './screens/Learn.jsx'
@@ -26,4 +27,4 @@ function App() {
   </div>
 }
 const boot = () => createRoot(document.getElementById('root')).render(<App />)
-hydrate().catch(() => {}).then(boot)
+hydrate().catch(() => {}).then(() => { if (get().v !== VERSION) set(migrate) }).then(boot)
