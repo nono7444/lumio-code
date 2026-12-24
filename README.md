@@ -29,4 +29,5 @@ npm run dev
 Les serveurs des exercices (Jellyfin, Radarr, AllDebrid…) sont imités dans `src/run/net.js`. Les clés qu'on y voit sont fausses.
 
 ## Tester
+`node outils-test/pont.cjs <server.js du serveur Lumio>` essaie le pont iPhone ↔ ordinateur (`src/sync.js`, `src/fusion.js`).
 `outils-test/` contient les robots qui rejouent les cours (Python et Playwright). Les chemins `/home/claude/` sont à adapter.

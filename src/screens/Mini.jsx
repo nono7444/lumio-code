@@ -1,6 +1,6 @@
 import { useState, useEffect, useLayoutEffect, useRef } from 'react'
 import { ArrowLeft, Check, Lightbulb, Play, RotateCcw, Shuffle, Zap } from 'lucide-react'
-import { useStore, set, get, win, sound } from '../store.js'
+import { useStore, set, get, win, sound, place as noter } from '../store.js'
 import { byId, findLesson } from '../content/index.js'
 import { mini, hasMini, chapterKey } from '../content/mini.js'
 import { checkPage, typo } from '../run/page.js'
@@ -52,7 +52,7 @@ function Order({ id, close, go }) {
   const write = (code) => { save({ code }); setRes(null); setSlip(null); setRate(false) }
   const tape = (x) => { setV(x); setRes(null); save({ hist: x.hist }) }
   const zero = async () => { save({ hist: [] }); setRes(null); setV(await openTerm(job.start)) }
-  const fresh = () => { save({ n: m.n + 1, code: null, hist: [], help: 0, ok: false }); setRes(null); setSlip(null); setSkip(false); setGain(0); body.current?.scrollTo(0, 0) }
+  const fresh = () => { save({ n: m.n + 1, code: null, hist: [], help: 0, ok: false }); noter('mini:' + id); setRes(null); setSlip(null); setSkip(false); setGain(0); body.current?.scrollTo(0, 0) }
   async function check() {
     if (busy || m.ok || vide) return
     setBusy(true); setRate(false)
@@ -65,7 +65,7 @@ function Order({ id, close, go }) {
     if (!r.ok || bad) return sound('no')
     const got = m.help > 1 ? 5 : big ? 30 : 15
     win((x) => ({ minis: { ...x.minis, [id]: { ...x.minis[id], ok: true, won: (x.minis[id].won || 0) + 1 } } }), got)
-    sound('win'); setGain(got)
+    noter(null); sound('win'); setGain(got)
   }
   const chap = found && found.course.chapters.findIndex((c) => c.lessons.includes(found.lesson)), next = found && chapterKey(found.course, chap)
   const chapter = found && hasMini(next) && found.course.chapters[chap].lessons.every((l) => s.done[l.id])

@@ -4,6 +4,7 @@ import { useStore, set, reset, streakNow, exportCode, importCode } from '../stor
 import { courses, lessonsOf, findLesson } from '../content/index.js'
 import { findStep } from '../content/drills.js'
 import { Cap, Luci, Sheet } from '../ui/kit.jsx'
+import { useSync, linkClaude, linkServer, unlink, sync, viaClaude } from '../sync.js'
 import { Lexique, BookText } from '../ui/words.jsx'
 
 export function Diploma({ c, name, date }) {
@@ -23,6 +24,30 @@ export function Diploma({ c, name, date }) {
     </g>
   </svg>
 }
+// Le pont entre l'iPhone et l'ordinateur, par le serveur Lumio.
+const ago = (t) => { const m = Math.floor((Date.now() - t) / 60e3); return m < 1 ? 'à l’instant' : m < 60 ? `il y a ${m} min` : `à ${new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` }
+function Pont() {
+  const y = useSync(), [ask, setAsk] = useState(false), [cut, setCut] = useState(false)
+  if (y.state === 'off' || ask) return <section className="pont"><h2>iPhone et ordinateur</h2><p>Commence sur l’un, continue sur l’autre, au même endroit.</p><Cap tone="course" className="wide" onClick={() => setAsk(true)}>Relier cet appareil</Cap>{ask && <Relier onClose={() => setAsk(false)} />}</section>
+  const good = y.state === 'ok' || y.state === 'busy'
+  return <section className="pont"><h2>iPhone et ordinateur</h2>
+    <p role="status" className={good ? 'lie' : 'lie bad'}><i /><span><strong>{good ? `Relié${y.name ? ` au compte ${y.name}` : ''}` : 'Pas à jour'}</strong>{good ? (y.at ? `Progression gardée ${ago(y.at)}.` : 'Je cherche ta progression…') : `${y.msg} Ta progression reste gardée ici.`}</span></p>
+    <div className="row">{y.state === 'expired' && !viaClaude() ? <button type="button" className="quiet" onClick={() => setAsk(true)}>Me reconnecter</button> : !good && <button type="button" className="quiet" onClick={() => sync()}>Réessayer</button>}<button type="button" className="quiet" onClick={() => setCut(true)}>Ne plus relier cet appareil</button></div>
+    {cut && <Sheet title="Ne plus relier cet appareil ?" onClose={() => setCut(false)}><p>Ta progression reste ici et sur le serveur. Mais les deux ne se suivront plus.</p><Cap className="wide" onClick={() => { unlink(); setCut(false) }}>Ne plus relier</Cap></Sheet>}</section>
+}
+function Relier({ onClose }) {
+  const claude = viaClaude(), [url, setUrl] = useState(''), [who, setWho] = useState(''), [pw, setPw] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState('')
+  const go = async (e) => { e?.preventDefault(); if (busy) return; setBusy(true); setErr(''); const m = await (claude ? linkClaude() : linkServer(url, who.trim(), pw)); if (m) { setErr(m); setBusy(false) } else onClose() }
+  return <Sheet title="Relier cet appareil" onClose={onClose}>{claude ? <>
+    <p>Sur l’ordinateur, Lumio Code passe par ton connecteur Lumio, déjà relié à ton compte Jellyfin.</p><p>Claude va te demander ton accord. Choisis de toujours autoriser, sinon il te le redemandera à chaque fois.</p>
+    <Cap tone="course" className="wide" disabled={busy} onClick={go}>{busy ? 'Je relie…' : 'Relier'}</Cap></>
+    : <form onSubmit={go} className="relier"><p>Entre l’adresse de ton serveur Lumio, puis ton compte Jellyfin.</p>
+      <label>Adresse du serveur Lumio<input className="typed" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="lumio.mondomaine.fr" inputMode="url" autoCapitalize="off" autoCorrect="off" spellCheck="false" /></label>
+      <label>Identifiant Jellyfin<input className="typed" value={who} onChange={(e) => setWho(e.target.value)} autoComplete="username" autoCapitalize="off" autoCorrect="off" spellCheck="false" /></label>
+      <label>Mot de passe<input className="typed" type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" /></label>
+      <Cap tone="course" className="wide" disabled={busy || !url.trim() || !who.trim()} onClick={go}>{busy ? 'Je relie…' : 'Relier'}</Cap><button type="submit" hidden /></form>}
+    {err && <p role="alert" className="typo">{err}</p>}<p className="dim">Rien n’est effacé : les deux progressions sont réunies.</p></Sheet>
+}
 const known = (k) => !!(findLesson(k) || findStep(k))
 function Transfer({ onClose }) {
   const [code] = useState(exportCode), [txt, setTxt] = useState(''), [msg, setMsg] = useState(''), [cp, setCp] = useState(false), box = useRef(null)
@@ -36,11 +61,12 @@ function Transfer({ onClose }) {
     {msg && <p role="status">{msg}</p>}<p className="dim">Rien n’est effacé : le meilleur des deux est gardé.</p></Sheet>
 }
 export default function Profile() {
-  const s = useStore(), [dip, setDip] = useState(null), [wipe, setWipe] = useState(false), [src, setSrc] = useState(false), [lex, setLex] = useState(false), [move, setMove] = useState(false)
+  const s = useStore(), y = useSync(), [dip, setDip] = useState(null), [wipe, setWipe] = useState(false), [src, setSrc] = useState(false), [lex, setLex] = useState(false), [move, setMove] = useState(false)
   const done = Object.keys(s.done).length
   return <div className="page">
     <div className="me"><Luci size={92} /><div><label htmlFor="name">Prénom sur tes diplômes</label><input id="name" maxLength={18} value={s.name} onChange={(e) => set({ name: e.target.value })} /></div></div>
     <dl className="nums"><div><dt>Jours de suite</dt><dd>{streakNow(s)}</dd></div><div><dt>Étincelles</dt><dd>{s.sparks}</dd></div><div><dt>Leçons</dt><dd>{done}</dd></div></dl>
+    <Pont />
     <Cap tone="dark" className="wide" onClick={() => setLex(true)}><BookText size={19} />Ouvrir le lexique</Cap>
     <h2>Diplômes</h2>
     <ul className="dips">{courses.map((c) => {
@@ -53,6 +79,6 @@ export default function Profile() {
     {move && <Transfer onClose={() => setMove(false)} />}
     {lex && <Lexique onClose={() => setLex(false)} />}
     {src && <Sheet title="Sources et licences" onClose={() => setSrc(false)}><ul className="soon"><li><strong>MicroPython</strong><span>Python dans l’appli, licence MIT</span></li><li><strong>TypeScript</strong><span>Compilateur de Microsoft, licence Apache 2.0</span></li><li><strong>React et Vite</strong><span>Interface et compilation, licence MIT</span></li><li><strong>React Native Web</strong><span>Aperçu des applis mobiles et TV, licence MIT</span></li><li><strong>sql.js</strong><span>SQLite dans l’appli, licence MIT</span></li><li><strong>js-yaml</strong><span>Lecture du YAML, licence MIT</span></li><li><strong>Lucide</strong><span>Icônes, licence ISC</span></li><li><strong>Gabarito et JetBrains Mono</strong><span>Polices, licence OFL</span></li></ul><p className="dim">Les leçons, les exercices et Luci ont été créés pour Lumio Code.</p></Sheet>}
-    {wipe && <Sheet title="Effacer ta progression ?" onClose={() => setWipe(false)}><p>Leçons, étincelles, projet et fichiers du terminal seront supprimés de cet appareil.</p><Cap className="wide" onClick={() => { reset(); setWipe(false) }}>Tout effacer</Cap></Sheet>}
+    {wipe && <Sheet title="Effacer ta progression ?" onClose={() => setWipe(false)}><p>Leçons, étincelles, projet et fichiers du terminal seront supprimés {y.state === 'off' ? 'de cet appareil' : 'de tous tes appareils reliés'}.</p><Cap className="wide" onClick={() => { reset(); setWipe(false) }}>Tout effacer</Cap></Sheet>}
   </div>
 }

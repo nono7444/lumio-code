@@ -3,11 +3,14 @@ import { startFs, HOME } from './run/shell.js'
 const KEY = 'lumio-code-1'
 export const MAX = 5, REFILL = 20 * 60e3
 const day = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`
-const fresh = () => ({ v: 2, open: {}, name: 'Norman', course: 'html', done: {}, weak: [], seen: {}, recent: {}, series: {}, pauses: {}, minis: {}, diplomas: {}, sparks: 0, streak: 0, last: '', cells: MAX, cellAt: 0, sound: true, project: { step: 0, files: null, finished: false }, studio: {}, fs: startFs(), cwd: HOME })
+const fresh = () => ({ v: 2, open: {}, name: 'Norman', course: 'html', done: {}, weak: [], seen: {}, recent: {}, series: {}, pauses: {}, minis: {}, diplomas: {}, sparks: 0, streak: 0, last: '', cells: MAX, cellAt: 0, sound: true, here: null, project: { step: 0, files: null, finished: false }, studio: {}, fs: startFs(), cwd: HOME })
 let s = fresh()
 try { const v = JSON.parse(localStorage.getItem(KEY)); if (v) s = { ...s, v: 1, ...v } } catch { /* stockage indisponible */ }
 const IOS = import.meta.env.MODE === 'ios'
 let prefs, later
+// Réglages gardés à part de la progression (le lien avec le serveur Lumio).
+export const keep = (key, value) => { if (prefs) (value == null ? prefs.remove({ key }) : prefs.set({ key, value })).catch(() => {}) }
+export const recall = async (key) => (prefs ? (await prefs.get({ key })).value : null)
 // iPhone : copie dans les réglages de l'appli, que le système n'efface pas quand il manque de place.
 export async function hydrate() {
   if (!IOS) return
@@ -19,21 +22,40 @@ export async function hydrate() {
 }
 const subs = new Set()
 export const get = () => s
+export const blank = fresh
+// Où on en est, pour reprendre au même endroit sur un autre appareil : l'écran ouvert, et quand on y a travaillé.
+const WORK = ['pauses', 'minis', 'done', 'project', 'studio', 'fs', 'course']
+let watch = () => {}
+export const listen = (f) => { watch = f }
+export const place = (id, tab) => set((x) => ({ here: { id, tab: tab && tab !== 'profile' ? tab : x.here?.tab || 'learn', when: Date.now() } }))
 export function set(patch) {
-  s = { ...s, ...(typeof patch === 'function' ? patch(s) : patch) }
+  const p = typeof patch === 'function' ? patch(s) : patch
+  save({ ...s, ...p, ...(s.here && !p.here && WORK.some((k) => k in p) ? { here: { ...s.here, when: Date.now() } } : {}) })
+  watch()
+}
+// Ce qui arrive de l'autre appareil.
+export const adopt = (next) => save(next)
+function save(next) {
+  s = next
   try { localStorage.setItem(KEY, JSON.stringify(s)) } catch { /* idem */ }
   if (prefs) { clearTimeout(later); later = setTimeout(() => prefs.set({ key: KEY, value: JSON.stringify(s) }).catch(() => {}), 400) }
   subs.forEach((f) => f())
 }
 export const useStore = () => useSyncExternalStore((f) => (subs.add(f), () => subs.delete(f)), get)
-export const reset = () => set(fresh())
+export const reset = () => set((x) => ({ ...fresh(), v: x.v }))
 export function refill() {
   if (s.cells >= MAX || !s.cellAt) return
   const n = Math.floor((Date.now() - s.cellAt) / REFILL)
   if (n > 0) { const cells = Math.min(MAX, s.cells + n); set({ cells, cellAt: cells === MAX ? 0 : s.cellAt + n * REFILL }) }
 }
 // Leçons en pause : la place exacte et la réponse commencée. On garde les 12 plus récentes.
-export const keepPause = (id, p) => set((x) => ({ pauses: Object.fromEntries(Object.entries({ ...x.pauses, [id]: p }).sort((a, b) => b[1].when - a[1].when).slice(0, 12)) }))
+export const keepPause = (id, p) => {
+  // Rien de neuf : on garde l'heure d'avant, sinon un appareil laissé ouvert passerait pour le plus récent.
+  const { when, ...old } = s.pauses[id] || {}, { when: _, ...now } = p
+  if (when && JSON.stringify(old) === JSON.stringify(now)) return when
+  set((x) => ({ pauses: Object.fromEntries(Object.entries({ ...x.pauses, [id]: p }).sort((a, b) => b[1].when - a[1].when).slice(0, 12)) }))
+  return p.when
+}
 export const dropPause = (id) => { if (s.pauses[id]) set((x) => { const { [id]: _, ...pauses } = x.pauses; return { pauses } }) }
 export const loseCell = () => set((x) => ({ cells: Math.max(0, x.cells - 1), cellAt: x.cellAt || Date.now() }))
 export const streakNow = (x) => { const y = new Date(); y.setDate(y.getDate() - 1); return x.last === day() || x.last === day(y) ? x.streak : 0 }
