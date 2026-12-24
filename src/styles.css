@@ -147,4 +147,4 @@ main.learn{display:grid;grid-template:auto auto 1fr/minmax(0,1fr) 380px}.learn .
 
 /* Mini-projets */
 .r3>.bar-key{height:66px;width:290px;flex:none;border-radius:16px}.bar-key .top{min-height:60px;border-radius:16px}.bar-key:disabled{--t:#2e3035;--s:#232529;--i:#a3a19b}
-.mini .edscroll{max-height:none}.mini .row{display:flex;gap:18px;flex-wrap:wrap}.typo{background:var(--panel);border-radius:14px;padding:12px 16px}.typo strong{color:var(--no)}
+.mini .edscroll{max-height:none}.mini .row{display:flex;gap:18px;flex-wrap:wrap}.mini .asks{list-style:decimal;display:grid;gap:12px;padding-left:26px;margin:0;line-height:1.45}.mini .tab{overflow-x:auto;border-radius:14px;background:var(--panel);padding:12px 16px}.mini table{border-collapse:collapse;width:100%;font-size:15px}.mini caption{text-align:left;font-weight:700;padding-bottom:8px}.mini th,.mini td{text-align:left;padding:6px 14px 6px 0;white-space:nowrap}.mini td{border-top:1px solid #3a3c42}.typo{background:var(--panel);border-radius:14px;padding:12px 16px}.typo strong{color:var(--no)}
