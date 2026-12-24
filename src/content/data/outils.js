@@ -10,7 +10,7 @@ export const base = (say, sql, ...want) => ({ say, sql, want })
 export const refuse = (say, fail) => ({ say, fail })
 export const yml = (say, f) => ({ say, yml: f })
 // Un fichier compose.yaml, un Dockerfile, du JavaScript, des commandes : même écriture, autre langage.
-const as = (lang, f) => (...a) => ({ ...f(...a), lang })
+export const as = (lang, f) => (...a) => ({ ...f(...a), lang })
 export const YN = as('yaml', N), YNA = as('yaml', NA), YB = as('yaml', B), YO = as('yaml', O), YF = as('yaml', F), YE = as('yaml', E), YR = as('yaml', R)
 export const DN = as('docker', N), DO = as('docker', O), DF = as('docker', F), DB = as('docker', B), DR = as('docker', R)
 export const JN = (...a) => ({ ...N(...a), lang: 'js', demandes: [] }), JF = as('js', F), JO = as('js', O)

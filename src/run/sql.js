@@ -13,13 +13,14 @@ INSERT INTO utilisateurs (nom) VALUES ('Léa'), ('Sam'), ('Zoé');
 CREATE TABLE demandes (id INTEGER PRIMARY KEY, utilisateur_id INTEGER NOT NULL REFERENCES utilisateurs(id), titre TEXT NOT NULL, etat TEXT NOT NULL DEFAULT 'attente');
 INSERT INTO demandes (utilisateur_id, titre, etat) VALUES (1, 'Agent 327', 'attente'), (1, 'Spring', 'prêt'), (2, 'Charge', 'attente');`
 const FR = [[/no such table: (.+)/, (m) => `La table « ${m[1]} » n'existe pas.`], [/no such column: (.+)/, (m) => `La colonne « ${m[1]} » n'existe pas. Un texte se met entre apostrophes.`], [/near "(.+)": syntax error/, (m) => `SQL ne comprend pas autour de « ${m[1]} ».`], [/UNIQUE constraint/, () => 'Cette valeur existe déjà et doit être unique.'], [/FOREIGN KEY/, () => 'La ligne liée n’existe pas dans l’autre table.'], [/NOT NULL/, () => 'Une colonne obligatoire est vide.']]
-export async function runSQL(code, { tests = [] } = {}) {
+export async function runSQL(code, { tests = [], fichiers = {} } = {}) {
   let db
   try { db = new (await load()).Database() } catch { return { lines: [], tests: tests.map(() => false), ok: false, error: { msg: 'SQLite ne s’est pas chargé. Relance.' } } }
   try {
     db.run(SEED)
+    for (const f of Object.values(fichiers)) db.run(f)
     const sets = db.exec(code), last = sets[sets.length - 1]
-    const lines = sets.flatMap((s) => { const rows = [s.columns, ...s.values.slice(0, 50).map((r) => r.map((v) => (v === null ? 'NULL' : String(v))))], w = s.columns.map((_, i) => Math.min(22, Math.max(...rows.map((r) => r[i].length)))); return rows.map((r) => ({ kind: 'out', text: r.map((v, i) => v.slice(0, 22).padEnd(w[i])).join('  ') })) })
+    const lines = sets.flatMap((s) => { const rows = [s.columns, ...s.values.slice(0, 50).map((r) => r.map((v) => (v === null ? 'NULL' : String(v))))], w = s.columns.map((_, i) => Math.min(50, Math.max(...rows.map((r) => r[i].length)))); return rows.map((r) => ({ kind: 'out', text: r.map((v, i) => v.slice(0, 50).padEnd(w[i])).join('  ') })) })
     if (!sets.length) lines.push({ kind: 'out', text: 'Fait.' })
     const res = tests.map((t) => {
       try {
@@ -34,5 +35,10 @@ export async function runSQL(code, { tests = [] } = {}) {
   } catch (e) {
     const hit = FR.find(([re]) => re.test(e.message))
     return { lines: [], tests: tests.map(() => false), ok: false, error: { msg: e.message, help: hit?.[1](e.message.match(hit[0])) } }
-  } finally { db.close() }
+  } finally {
+    db.close()
+    // Les copies faites avec VACUUM INTO restent dans la mémoire de sql.js : fermer une base efface son fichier, on s'en sert pour les enlever.
+    const { Database } = await load()
+    for (const [, nom] of new Set((code + tests.map((t) => t.sql).join()).matchAll(/'([\w-]+\.db)'/g))) try { const d = new Database(); d.filename = nom; d.close() } catch { /* pas de copie */ }
+  }
 }

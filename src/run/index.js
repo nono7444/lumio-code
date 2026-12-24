@@ -8,7 +8,7 @@ export async function run(lang, code, { tests = [], ...opts } = {}) {
     r.ok = r.tests.every(Boolean)
     return r
   }
-  if (lang === 'sql') return (await import('./sql.js')).runSQL(code, { tests })
+  if (lang === 'sql') return (await import('./sql.js')).runSQL(code, { tests, ...opts })
   if (lang === 'react') return (await import('./react.js')).runReact(code, { tests, ...opts })
   if (lang === 'yaml') return (await import('./yaml.js')).runYAML(code, { tests })
   if (lang === 'sh') return (await import('./script.js')).runSh(code, { tests, ...opts })
