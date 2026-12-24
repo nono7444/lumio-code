@@ -5,8 +5,8 @@ import { APP, FIN } from '../node/outils.js'
 const J = faire('js'), F = faire('node')
 const DEBUT = `${APP}\n`, monte = (corps) => DEBUT + corps + FIN
 const ecoute = { say: 'Ton serveur écoute sur la porte ¤3456¤', src: /app\.listen\(\s*3456/, une: true }
-const N = (ask, corps, demandes, steps, goals = [], plus) => F(ask, monte(corps), steps, [...goals, ecoute], { depart: DEBUT, corps, monte, demandes, ...plus })
-const G = (u, headers) => (headers ? ['GET', u, { headers }] : ['GET', u]), P = (u, body, m = 'POST') => [m, u, { body }]
+export const N = (ask, corps, demandes, steps, goals = [], plus) => F(ask, monte(corps), steps, [...goals, ecoute], { depart: DEBUT, corps, monte, demandes, ...plus })
+export const G = (u, headers) => (headers ? ['GET', u, { headers }] : ['GET', u]), P = (u, body, m = 'POST') => [m, u, { body }]
 const catalogue = (l, p) => l.map((nom, i) => ({ id: i + 1, nom, prix: p[i] }))
 const JF = 'const JELLYFIN = process.env.JELLYFIN_URL', CLE = 'const headers = { Authorization: `MediaBrowser Token="${process.env.JELLYFIN_KEY}"` }'
 const FILMS = [['bbb', 'Big Buck Bunny'], ['sintel', 'Sintel'], ['tears', 'Tears of Steel'], ['cosmos', 'Cosmos Laundromat']]
