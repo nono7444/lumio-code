@@ -2,7 +2,7 @@ import { useMemo, useState, useRef, useEffect } from 'react'
 import { Play, Lightbulb, Check, Zap, Pause, RotateCcw } from 'lucide-react'
 import { useStore, set, get, loseCell, win, refill, sound, MAX, keepPause, dropPause } from '../store.js'
 import { lessonsOf, findLesson } from '../content/index.js'
-import { findStep, lessonPlan, series } from '../content/drills.js'
+import { findStep, lessonPlan, series, fresh } from '../content/drills.js'
 import { Diploma } from './Profile.jsx'
 import { Cap, Luci, Battery, Editor, Output, Preview, ReactPreview, TermBox, Sheet, paint, DESK, MOD } from '../ui/kit.jsx'
 import { Say, SayRich, Helpers, Asker, LineCode, Course } from '../ui/words.jsx'
@@ -89,7 +89,7 @@ export default function Lesson({ id, close, again }) {
     const num = (l) => l.map((s, n) => ({ ...s, n }))
     if (was) { const f = review ? { lesson: { title: 'Révision' }, course: null } : findLesson(drill || id); return { ...f, base: was.base } }
     if (drill) { const f = findLesson(drill); return { ...f, base: num(series(drill, get())) } }
-    if (!review) { const f = findLesson(id); return { ...f, base: num(lessonPlan(id)) } }
+    if (!review) { const f = findLesson(id); return { ...f, base: num(lessonPlan(id, get())) } }
     return { lesson: { title: 'Révision' }, course: null, base: num(get().weak.map(findStep).filter(Boolean).slice(0, 10)) }
   })
   const queue = base, [at, setAt] = useState(was?.at || 0), [val, setVal] = useState(keep?.val ?? null), [fb, setFb] = useState(null)
@@ -118,7 +118,7 @@ export default function Lesson({ id, close, again }) {
   const list = Array.isArray(val) ? val.filter((x) => x != null) : []
   const ready = { info: () => true, choice: () => val != null, type: () => !!val?.trim(), bug: () => val != null, fill: () => list.length === s.a.length, order: () => list.length === s.lines.length, match: () => list.length === s.pairs.length, term: () => val?.hist?.length > 0, code: () => (val ?? s.start).trim() !== '' }[s.t]()
   const remember = (keep) => set((x) => ({ weak: keep ? [...new Set([...x.weak, s.ref])] : x.weak.filter((r) => r !== s.ref) }))
-  const good = (why) => { sound('ok'); set((x) => ({ seen: { ...x.seen, [s.ref]: (x.seen[s.ref] || 0) + 1 } })); if ((s.t === 'code' || s.t === 'term') && hint > 1) remember(true); else if ((review || drill) && !fails) remember(false); setFb({ ok: true, why }) }
+  const good = (why) => { sound('ok'); set((x) => { const l = s.ref.split('#')[0]; return { seen: { ...x.seen, [s.ref]: (x.seen[s.ref] || 0) + 1 }, recent: { ...x.recent, [l]: [...(x.recent[l] || []).filter((r) => r !== s.ref), s.ref].slice(-60) } } }); if ((s.t === 'code' || s.t === 'term') && hint > 1) remember(true); else if ((review || drill) && !fails) remember(false); setFb({ ok: true, why }) }
   // Une erreur ne fait jamais avancer : on corrige ici. Seul le premier raté coûte une barre de batterie.
   const bad = (why) => { sound('no'); if (!fails) { setMiss((m) => m + 1); if (s.t !== 'code' && s.t !== 'term') remember(true); if (!free) loseCell() } tried.current = at; setFails(fails + 1); setFb({ ok: false, why }) }
   // 1er raté : une piste. Ensuite : l'explication complète.
@@ -182,15 +182,15 @@ export default function Lesson({ id, close, again }) {
     if (diploma) set((x) => ({ diplomas: { ...x.diplomas, [course.id]: new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) } }))
     sound('win'); finish({ sparks, miss, diploma })
   }
-  if (end?.diploma) return <div className="lesson end"><div className="lbody"><Luci mood="win" size={120} /><h1>Cursus {course.name} terminé</h1><Diploma c={course} name={st.name} date={st.diplomas[course.id]} /><p>Ton diplôme est rangé dans ton profil.</p></div><div className="foot"><Cap tone="course" className="wide" onClick={close}>Revenir au parcours</Cap></div></div>
-  if (end) return <div className="lesson end"><div className="lbody"><Luci mood="win" size={150} /><h1>{review ? 'Révision finie' : drill ? 'Série terminée' : 'Leçon réussie'}</h1><p>{review ? '' : `${lesson.title}. `}{end.miss === 0 ? 'Aucune erreur.' : `${end.miss} erreur${end.miss > 1 ? 's' : ''}, toutes corrigées.`}</p><p className="gain"><Zap size={22} />{end.sparks} étincelles</p></div><div className="foot">{!review && hasMini(drill || id) && <Cap tone="course" className="wide" onClick={() => again('mini:' + (drill || id), true)}>Mon mini-projet à coder</Cap>}{!review && lesson.key !== 'projet' && <Cap className="wide" onClick={() => again(drill || id)}>Encore 10 exercices</Cap>}<Cap tone={!review && hasMini(drill || id) ? 'bone' : 'course'} className="wide" onClick={close}>Revenir au parcours</Cap></div></div>
+  if (end?.diploma) return <div className="lesson end"><div className="lbody"><Luci mood="win" size={120} /><h1>Cursus {course.name} terminé</h1><Diploma c={course} name={st.name} date={st.diplomas[course.id]} /><p>Ton diplôme est rangé dans ton profil.</p></div><div className="foot">{hasMini(`${course.id}/${course.chapters.length - 1}`) && <Cap className="wide" onClick={() => again(`mini:${course.id}/${course.chapters.length - 1}`, true)}>Le grand projet à coder</Cap>}<Cap tone="course" className="wide" onClick={close}>Revenir au parcours</Cap></div></div>
+  if (end) return <div className="lesson end"><div className="lbody"><Luci mood="win" size={150} /><h1>{review ? 'Révision finie' : drill ? 'Série terminée' : 'Leçon réussie'}</h1><p>{review ? '' : `${lesson.title}. `}{end.miss === 0 ? 'Aucune erreur.' : `${end.miss} erreur${end.miss > 1 ? 's' : ''}, toutes corrigées.`}</p><p className="gain"><Zap size={22} />{end.sparks} étincelles</p></div><div className="foot">{!review && hasMini(drill || id) && <Cap tone="course" className="wide" onClick={() => again('mini:' + (drill || id), true)}>Mon mini-projet à coder</Cap>}{!review && lesson.key !== 'projet' && <Cap className="wide" onClick={() => again(drill || id)}>{fresh(drill || id, st.seen) >= 10 ? '10 nouveaux exercices' : 'Encore 10 exercices'}</Cap>}<Cap tone={!review && hasMini(drill || id) ? 'bone' : 'course'} className="wide" onClick={close}>Revenir au parcours</Cap></div></div>
   const label = busy ? 'Vérification…' : s.t === 'info' ? 'Continuer' : fb ? (fb.ok ? 'Continuer' : s.t === 'code' ? 'Corriger mon code' : 'Corriger') : s.t === 'code' && s.lang !== 'yaml' && s.lang !== 'docker' ? 'Lancer et vérifier' : 'Vérifier'
   return <Asker><div className="lesson">
     <header className="ltop"><button type="button" className="icon" aria-label="Mettre en pause" onClick={() => setLeave(true)}><Pause fill="currentColor" /></button>
       <div className="prog" role="progressbar" aria-label="Avancement" aria-valuemin={0} aria-valuemax={queue.length} aria-valuenow={at}>{queue.map((_, i) => <i key={i} className={i < at ? 'on' : i === at ? 'cur' : ''} />)}</div><Battery n={st.cells} /></header>
     <div className={`lbody ${s.t === 'code' || s.t === 'term' ? 'split' : ''}`} ref={body} key={at}>
       {s.t === 'info' ? <><h1>{s.title}</h1><Course s={s} vue={s.view && (s.lang === 'react' ? <ReactPreview code={s.code} tv={s.tv} /> : s.avant ? <div className="avap"><h2>Avant</h2><Preview html={s.avant} /><h2>Après</h2><Preview html={s.code} /></div> : <Preview html={s.code} />)} /><Helpers key={at} s={s} /></>
-        : <><div className="side">{s.warm && <p className="tag">Rappel de la leçon d’avant</p>}<h1 className={`q ${s.q.length > 95 ? 'long' : ''}`}><Say text={s.q} /></h1><p className="how">{DESK ? HOW[s.t].replace(/Touche/g, 'Clique sur').replace(/touche/g, 'clique sur') : HOW[s.t]}</p>
+        : <><div className="side">{s.warm && <p className="tag">Rappel de la leçon d’avant</p>}{s.missed && <p className="tag">Tu l’avais raté, on le refait</p>}<h1 className={`q ${s.q.length > 95 ? 'long' : ''}`}><Say text={s.q} /></h1><p className="how">{DESK ? HOW[s.t].replace(/Touche/g, 'Clique sur').replace(/touche/g, 'clique sur') : HOW[s.t]}</p>
           {s.plan && <section className="plan"><h2>Les étapes</h2><ol>{s.plan.map((x) => <li key={x}><span><Say text={x} /></span></li>)}</ol></section>}<Helpers key={at} s={s} course={recall} />{(s.t === 'code' || s.t === 'term') && <Goals s={s} res={res} />}</div><div className="work">
           {s.t === 'choice' && <Choice {...{ s, val, setVal, shown, out }} ok={fb?.ok} />}{s.t === 'fill' && <Fill {...{ s, val, setVal, shown }} />}
           {s.t === 'order' && <Order {...{ s, val, setVal, shown }} seed={s.n + 3} />}{s.t === 'type' && <Type {...{ s, val, setVal, shown }} ok={fb?.ok} enter={() => ready && !fb && go()} />}{s.t === 'bug' && <Bug {...{ s, val, setVal, shown, out }} ok={fb?.ok} />}

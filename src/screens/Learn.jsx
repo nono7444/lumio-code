@@ -3,8 +3,10 @@ import { ChevronDown, Check, Lock, Award, RotateCcw, Play, Pause, Code2 } from '
 import { useStore, set } from '../store.js'
 import { courses, upcoming, byId, lessonsOf, findLesson } from '../content/index.js'
 import { hasMini } from '../content/mini.js'
+import { fresh } from '../content/drills.js'
 import { Cap, Luci, Stats, Sheet } from '../ui/kit.jsx'
 
+const left = (id, seen) => { const n = fresh(id, seen); return n >= 10 ? `Il reste ${n} exercices que tu n’as jamais vus. Ils passent en premier.` : n > 0 ? `Il te reste ${n} exercice${n > 1 ? 's' : ''} jamais vu${n > 1 ? 's' : ''}. Ensuite, on reprend les plus anciens.` : 'Tu as tout vu sur cette leçon, bravo ! On reprend les plus anciens.' }
 const GHOST = [['A', 'Z', 'E'], ['Q', 'S', 'D'], ['W', 'X', 'C'], ['Ctrl', 'Alt']]
 export default function Learn({ open }) {
   const s = useStore(), c = byId(s.course), all = lessonsOf(c)
@@ -54,7 +56,7 @@ export default function Learn({ open }) {
           <span><strong>{x.title}</strong><small>{x.level}</small></span>{lock ? <Lock size={18} /> : d === x.lessons.length ? <Check size={20} /> : <em>{d}/{x.lessons.length}</em>}</button></li>
       })}<li className="dip"><Award size={20} />{s.diplomas[c.id] ? `Diplôme ${c.name} obtenu` : `Diplôme ${c.name}`}</li></ol>
     </section>
-    {ask && <Sheet title={ask.title} onClose={() => setAsk(null)}><p>{s.series[ask.id] ? `Tu as déjà fait ${s.series[ask.id]} série${s.series[ask.id] > 1 ? 's' : ''} d’entraînement sur cette leçon.` : 'Une série mélange des exercices que tu as peu vus et ceux que tu as ratés.'}</p>
+    {ask && <Sheet title={ask.title} onClose={() => setAsk(null)}><p>{ask.key === 'projet' ? 'Tu peux refaire le projet autant de fois que tu veux.' : `${s.series[ask.id] ? `Tu as déjà fait ${s.series[ask.id]} série${s.series[ask.id] > 1 ? 's' : ''} d’entraînement sur cette leçon. ` : ''}${left(ask.id, s.seen)}`}</p>
       <Cap tone="course" className="wide" onClick={() => open(ask.key === 'projet' ? ask.id : 'drill:' + ask.id)}>{ask.key === 'projet' ? (s.pauses[ask.id] ? `Reprendre, ${more(ask.id)}` : 'Refaire le projet') : s.pauses['drill:' + ask.id] ? `Reprendre l’entraînement, ${more('drill:' + ask.id)}` : 'S’entraîner, 10 exercices'}</Cap>{ask.key !== 'projet' && <Cap className="wide" onClick={() => open(ask.id)}>{s.pauses[ask.id] ? `Reprendre la leçon, ${more(ask.id)}` : 'Refaire la leçon'}</Cap>}{hasMini(ask.id) && <Cap className="wide" onClick={() => open('mini:' + ask.id)}>{s.minis[ask.id]?.code ? 'Reprendre mon mini-projet' : 'Un mini-projet à coder'}</Cap>}</Sheet>}
     {pick && <Sheet title="Que veux-tu apprendre ?" onClose={() => setPick(false)}>
       {[['Les langages', courses.filter((x) => !x.cap)], ['Cap sur Lumio, à suivre dans l’ordre', courses.filter((x) => x.cap)]].map(([t, l]) => <section key={t} className="group"><h3>{t}</h3><ul className="picks">{l.map((x) => {
