@@ -72,13 +72,16 @@ for (const c of courses.filter((c) => c.id === 'html' && (!process.argv[2] || c.
 }
 // Les cours de code : les notions sont lues dans la structure du code.
 const MEME = { __proto__: null,
+  // JavaScript, chapitres ajoutés
+  switch: ['switch'], 'localStorage.getItem': ['localStorage.getItem', 'null'], export: ['export'], '"input"': [], 'fetch( )': ['fetch'], 'method: "POST"': [], import: ['import'], 'export default': [], 'new Date': ['Date'], '.getFullYear': ['.getFullYear', '.getMonth', '.getDate'], 'lire l’erreur': [], 'suivre les valeurs': ['{ titre }'], 'les cas limites': [], '.test': ['.test', '/ /'], '\\d et +': [], 'les parenthèses du motif': [],
+  getContext: ['.getContext', '.fillText'], '.fillRect': ['.fillRect'], requestAnimationFrame: ['requestAnimationFrame', '.clearRect'], '"keydown"': ['document.addEventListener'], 'une grille': [], 'les murs': [], 'Math.max et Math.min': ['Math.max', 'Math.min'], 'à qui le tour': [], 'les points d’action': [], 'la recherche en vagues': ['continue'],
   'la virgule': [], paramètre: [], 'class et new': ['class', 'new'], 'fonction rendue': [], 'compter avec .reduce': [], mémoriser: [], 'try … catch': ['try', 'catch'], 'throw new Error': ['throw', 'Error'], 'new Promise': ['Promise'], 'Map et .set': ['Map', '.set', '.size'],
-  'Object.entries + [a, b]': ['Object.entries', '[a, b]'], '.replace': ['.replace', '/ /'], '.append': ['.append', 'document.createElement'], '.classList': ['.classList', '.add'], 'const { }': ['const { }'],
+  'Object.entries + [a, b]': ['Object.entries', '[a, b]'], '.replace': ['.replace'], '.append': ['.append', 'document.createElement'], '.classList': ['.classList', '.add'], 'const { }': ['const { }'],
   '{ nom }': ['{ titre }'], 'express( )': ['express', 'import'], ':id': [], 'req.params': ['.params'], 'req.query': ['.query'], 'res.status': ['res.status', 'code 200', 'code 500'], 'code 503': ['code 503'], 'req.body': ['.body'], 'res.sendStatus': ['res.sendStatus', 'code 204'],
   'next( )': [], 'app.use("/api", …)': [], 'un contrôle dans une route': [], 'req.headers': ['.headers'], 'process.env': ['.env'], 'le fichier .env': [], fetch: ['fetch', '.ok'], '.json( )': ['.json'], 'les notes d’un fetch': [], '(err, req, res, next)': [], 'le dernier app.use': [],
   'le jeton': [], Bearer: [], 'le carnet des badges': [], 'le mot de passe transformé': [], 'le rôle': [], 'brancher un Router': [],
   "WHERE … =": ['='], 'services:': ['services:', 'clé: valeur'], ':ro': [], 'le nom de la boîte': [], 'db.prepare': ['db.prepare', '.all'], '?': [],
-  'r.json( )': ['.json'], 'r.ok': ['.ok'], '.match': ['.match', '[0]', 'null'], 'r.text( )': ['.text'], 'new Set': ['Set'], '.add et .delete': ['.add', '.delete'], '.get( )': ['.get'], 'q.set': ['.set'], 'un nombre d’essais': ['break'],
+  'r.json( )': ['.json'], 'r.ok': ['.ok'], '.match': ['.match'], 'r.text( )': ['.text'], 'new Set': ['Set'], '.add et .delete': ['.add', '.delete'], '.get( )': ['.get'], 'q.set': ['.set'], 'un nombre d’essais': ['break'],
   'un conflit': [], 'runs-on:': ['runs-on:', 'jobs:'], 'run:': ['run:', 'steps:'],
   'try … except': ['try'], '.endswith': ['.endswith', 'True'], 'for ligne in f': [], 'descendre d’un étage': [],
   ': string': ['string'], ': number': ['number'], ': boolean': ['boolean'], type: ['type', 'type { }'], '|': ['|', '"valeur" en type'], 'string[]': ['type[]'], Record: ['Record<>'], '| undefined': ['undefined en type'], 'switch … case': ['switch'], '[A, B]': ['[type, type]'],

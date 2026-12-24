@@ -23,8 +23,10 @@ export function LineCode({ code, lang }) {
 }
 // Une explication : la phrase simple, l'image, le détail, le code, puis ce que fait le code.
 const Console = ({ out }) => <div className="console">{out.split('\n').map((l, i) => <pre key={i}>{l}</pre>)}</div>
-// Les autres fichiers du dossier, à lire seulement.
-export const Fichiers = ({ l }) => Object.entries(l).map(([n, c]) => <div className="fichier" key={n}><p className="nomf">{n}</p><LineCode code={c} lang="css" /></div>)
+// Les autres fichiers du dossier, à lire seulement, et le nom de celui que l'on écrit.
+const LANGF = { js: 'js', mjs: 'js', ts: 'ts', tsx: 'react', jsx: 'react', py: 'py', css: 'css', json: 'js', sql: 'sql', sh: 'sh' }, MAIN = { js: 'main.js', ts: 'main.ts', py: 'main.py', react: 'App.jsx' }
+export const principal = (s) => s.nomf || MAIN[s.lang] || 'page.html'
+export const Fichiers = ({ l }) => Object.entries(l).map(([n, c]) => <div className="fichier" key={n}><p className="nomf">{n}</p><LineCode code={c} lang={LANGF[n.split('.').pop()] || 'css'} /></div>)
 export const Course = ({ s, vue }) => <>
   {s.simple && <p className="simple"><strong>En clair</strong><Say text={s.simple} /></p>}
   <div className="rich"><SayRich text={s.text} /></div>
@@ -32,7 +34,7 @@ export const Course = ({ s, vue }) => <>
   {s.parts && <><p className="url" aria-hidden="true">{s.parts.map(([a], i) => <span key={i}>{a}</span>)}</p><ul className="parts">{s.parts.map(([a, b], i) => <li key={i}><code>{a}</code>{b}</li>)}</ul></>}
   {vue}
   {Array.isArray(s.avant) && <div className="avap"><h2>Avant</h2><LineCode code={s.avant[0]} lang={s.lang} />{s.avant[1] && <Console out={s.avant[1]} />}<h2>Après</h2></div>}
-  {s.fichiers && <Fichiers l={s.fichiers} />}{s.fichiers && <p className="nomf">page.html</p>}{s.code && <LineCode code={s.code} lang={s.lang} />}
+  {s.fichiers && <Fichiers l={s.fichiers} />}{s.fichiers && <p className="nomf">{principal(s)}</p>}{s.code && <LineCode code={s.code} lang={s.lang} />}
   {s.out && <Console out={s.out} />}
   {s.pas && <section className="plan"><h2>Ce que fait ce code</h2><ol>{s.pas.map((x) => <li key={x}><span><Say text={x} /></span></li>)}</ol></section>}
 </>

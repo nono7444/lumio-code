@@ -150,6 +150,15 @@ export function makeNet() {
       if (p === '/v4/link/unlock' && m === 'POST') return body.link ? ad({ link: 'https://exemple.debrid.it/dl/xyz/Sintel.mkv', filename: 'Sintel.mkv', filesize: 1398000000, host: 'alldebrid', id: 'xyz' }) : adErr('LINK_IS_MISSING', 'No link was sent')
       return adErr('404', 'Endpoint doesnt exist')
     }
+    // Le petit serveur d'essai du cours JavaScript : ouvert à tous, sans clé.
+    if (u.host === 'api.test') {
+      const villes = [{ id: 1, nom: 'Brest', temps: 'Pluie', degres: 12 }, { id: 2, nom: 'Nice', temps: 'Soleil', degres: 19 }, { id: 3, nom: 'Lille', temps: 'Nuages', degres: 9 }]
+      if (p === '/villes') return res(200, villes)
+      const v = p.match(/^\/villes\/(\d+)$/)
+      if (v) { const x = villes.find((y) => y.id === +v[1]); return x ? res(200, x) : res(404, { erreur: 'Ville inconnue' }) }
+      if (p === '/messages' && m === 'POST') return body?.texte ? res(201, { id: 1, texte: body.texte }) : res(400, { erreur: 'Il manque le texte' })
+      return res(404, { erreur: 'Adresse inconnue' })
+    }
     if (u.host === 'lumio:3456') {
       if (p === '/api/login' && m === 'POST') return body.nom === 'lumio' && body.motDePasse === 'demo' ? res(200, { jeton: 'jeton-lumio', nom: 'lumio' }) : res(401, { erreur: 'Nom ou mot de passe incorrect' })
       if (H.authorization !== 'Bearer jeton-lumio') return res(401, { erreur: 'Connecte-toi' })

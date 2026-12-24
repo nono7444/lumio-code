@@ -6,7 +6,7 @@ import { findStep, lessonPlan, series, fresh } from '../content/drills.js'
 import { otherOrder } from '../content/ordre.js'
 import { Diploma } from './Profile.jsx'
 import { Cap, Luci, Battery, Editor, Output, Preview, ReactPreview, TermBox, Sheet, paint, DESK, MOD } from '../ui/kit.jsx'
-import { Say, SayRich, Helpers, Asker, LineCode, Course, Fichiers } from '../ui/words.jsx'
+import { Say, SayRich, Helpers, Asker, LineCode, Course, Fichiers, principal } from '../ui/words.jsx'
 import { run } from '../run/index.js'
 import { openTerm, typeTerm, gradeTerm } from '../run/term.js'
 import { hasMini, chapterKey } from '../content/mini.js'
@@ -72,7 +72,7 @@ const Goals = ({ s, res }) => <section className="goals"><h2>Ce qu’il faut obt
 function Write({ s, val, setVal, res, busy, onHint, hint, sol }) {
   const code = val ?? s.start
   return <>
-    {s.fichiers && <Fichiers l={s.fichiers} />}{s.fichiers && <p className="nomf">page.html</p>}
+    {s.fichiers && <Fichiers l={s.fichiers} />}{s.fichiers && <p className="nomf">{principal(s)}</p>}
     <Editor focus value={code} onChange={setVal} lang={s.lang} rows={6} errLine={res?.error?.line} />
     <div className="tools"><button type="button" className="quiet" onClick={onHint}><Lightbulb size={18} />{hint ? 'Voir la solution' : 'Un indice'}</button></div>
     {hint && <p className="hint"><Say text={s.hint} /></p>}{sol && <LineCode code={s.sol} lang={s.lang} />}
@@ -181,7 +181,7 @@ export default function Lesson({ id, close, again }) {
     if (s.t === 'order') { const k = val.findIndex((x, i) => s.lines[x] !== s.lines[i]); return k < 0 ? good(s.why) : clue(k ? `${k > 1 ? `Les ${k} premières lignes sont bonnes` : 'La première ligne est bonne'}. Cherche ce qui vient juste après.` : 'La première ligne n’est pas la bonne. Que faut-il avant tout le reste ?') }
     if (s.t === 'match') return good('Toutes les paires sont trouvées.')
     setBusy(true); const code = val ?? s.start
-    const r = await (s.t === 'term' ? gradeTerm(s.tests, val) : run(s.lang, code, { tests: s.tests, tv: s.tv }))
+    const r = await (s.t === 'term' ? gradeTerm(s.tests, val) : run(s.lang, code, { tests: s.tests, tv: s.tv, fichiers: s.fichiers }))
     if (!alive.current) return
     setBusy(false); setRes(r)
     if (r.ok) good(s.t === 'term' ? 'Le serveur est dans l’état demandé.' : 'Ton code fait exactement ce qui était demandé.')

@@ -2,8 +2,8 @@
 import tsc from 'typescript'
 const K = tsc.SyntaxKind
 // Les infos toutes faites de JavaScript. Les autres (film.titre) sont celles que Norman écrit lui-même : « le point ».
-const PROPS = new Set('length textContent classList message status ok script_ body params query headers env value target size innerHTML'.split(' '))
-const GLOBAUX = new Set('Object Math Array JSON Promise Date document console crypto process app express router res req db Number String'.split(' '))
+const PROPS = new Set('length textContent classList message status ok script_ body params query headers env value target size innerHTML dataset key'.split(' '))
+const GLOBAUX = new Set('Object Math Array JSON Promise Date document console crypto process app express router res req db Number String localStorage assert'.split(' '))
 const mot = { [K.StringKeyword]: 'string', [K.NumberKeyword]: 'number', [K.BooleanKeyword]: 'boolean', [K.AnyKeyword]: 'any', [K.UnknownKeyword]: 'unknown', [K.NeverKeyword]: 'never', [K.VoidKeyword]: 'void' }
 export function notions(code, lang = 'js', avec = '') {
   const T = new Set(), src = tsc.createSourceFile('a.tsx', code, tsc.ScriptTarget.Latest, true, lang === 'ts' ? tsc.ScriptKind.TS : tsc.ScriptKind.TSX), add = (x) => T.add(x)
@@ -29,7 +29,7 @@ export function notions(code, lang = 'js', avec = '') {
         const e = n.expression
         if (tsc.isPropertyAccessExpression(e)) { const o = e.expression.getText(), voie = /^(get|post|patch|delete|use)$/.test(e.name.text) && /^['"]\//.test(n.arguments[0]?.getText() || ''); if (voie) add('app.' + e.name.text); else if (e.name.text === 'json' && /^res\b/.test(o)) add('res.json'); else if (!miens.has(e.name.text)) add(GLOBAUX.has(o) ? `${o}.${e.name.text}` : '.' + e.name.text) }
         if (tsc.isPropertyAccessExpression(e) && /^(status|sendStatus)$/.test(e.name.text) && n.arguments[0]?.kind === K.NumericLiteral) add('code ' + n.arguments[0].text)
-        if (tsc.isPropertyAccessExpression(e)) {} else if (tsc.isIdentifier(e)) { if (/^(fetch|setTimeout|clearTimeout|setInterval|clearInterval|String|Number|encodeURIComponent|express|useState|useEffect|useRef|useMemo|useContext|createContext|useReducer|useCallback|structuredClone)$/.test(e.text)) add(e.text) }
+        if (tsc.isPropertyAccessExpression(e)) {} else if (tsc.isIdentifier(e)) { if (/^(fetch|setTimeout|clearTimeout|setInterval|clearInterval|String|Number|encodeURIComponent|express|useState|useEffect|useRef|useMemo|useContext|createContext|useReducer|useCallback|structuredClone|requestAnimationFrame|test)$/.test(e.text)) add(e.text) }
         else if (e.kind === K.SuperKeyword) add('super')
         break
       }

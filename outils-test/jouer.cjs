@@ -30,17 +30,18 @@ const root = path.join(__dirname, '..'), [course = 'html', shots, part = '1/1'] 
         for (const l of I.lessonsOf(I.byId(c))) for (const [n, s] of l.steps.entries()) if (s.sur) for (const [code, want] of [s.avant, [s.code, s.out]].filter(Boolean)) { const got = await go(s.sur, code); if (got !== want) out.push([l.id, n, 'on obtient', got, 'au lieu de', want]) }
       }
       if (['js', 'ts', 'py', 'sql'].includes(I.byId(c).lang)) {
-        const go = async (code) => { const r = await run(I.byId(c).lang, code, {}); return r.error ? null : r.lines.filter((x) => x.kind === 'out').map((x) => x.text.trimEnd()).join('\n') }
+        const go = async (code, fichiers) => { const r = await run(I.byId(c).lang, code, { fichiers }); return r.error ? null : r.lines.filter((x) => x.kind === 'out').map((x) => x.text.trimEnd()).join('\n') }
         for (const l of I.lessonsOf(I.byId(c))) for (const [n, s] of l.steps.entries()) {
           if (s.lang && s.lang !== I.byId(c).lang) continue
-          if (I.byId(c).lang === 'sql' && s.t === 'info') { const got = await go(s.code); if (/^Refusé/.test(s.out) ? got !== null : got !== s.out) out.push([l.id, n, 'on obtient', got]) }
-          if (Array.isArray(s.avant)) { const got = await go(s.avant[0]); if (/^Refusé/.test(s.avant[1]) ? got !== null : got?.trim() !== s.avant[1]) out.push([l.id, n, 'avant : on obtient', got]) }
-          if (s.t === 'bug') { const got = await go(s.code), want = s.was; if (!want && got && !/affiche|obtien/.test(s.q)) out.push([l.id, n, 'ligne fausse : le code marche et affiche', got, s.q]) }
-          if (s.t === 'order' && s.src && (await go(s.lines.join('\n'))) !== s.src.tests[0].out) out.push([l.id, n, 'ordre : autre affichage'])
+          if (I.byId(c).lang === 'sql' && s.t === 'info') { const got = await go(s.code, s.fichiers); if (/^Refusé/.test(s.out) ? got !== null : got !== s.out) out.push([l.id, n, 'on obtient', got]) }
+          if (I.byId(c).lang !== 'sql' && s.t === 'info' && s.out && !s.libre) { const got = await go(s.code, s.fichiers); if (got !== s.out) out.push([l.id, n, 'on obtient', got]) }
+          if (Array.isArray(s.avant)) { const got = await go(s.avant[0], s.fichiers); if (/^Refusé/.test(s.avant[1]) ? got !== null : got?.trim() !== s.avant[1]) out.push([l.id, n, 'avant : on obtient', got]) }
+          if (s.t === 'bug') { const got = await go(s.code, s.fichiers), want = s.was; if (!want && got && !/affiche|obtien/.test(s.q)) out.push([l.id, n, 'ligne fausse : le code marche et affiche', got, s.q]) }
+          if (s.t === 'order' && s.src && (await go(s.lines.join('\n'), s.fichiers)) !== s.src.tests[0].out) out.push([l.id, n, 'ordre : autre affichage'])
           if (s.t !== 'fill') continue
-          const fill = (a) => a.reduce((x, w) => x.replace('___', () => w), s.code), good = await go(fill(s.a))
+          const fill = (a) => a.reduce((x, w) => x.replace('___', () => w), s.code), good = await go(fill(s.a), s.fichiers)
           if (!good) continue
-          for (const x of new Set(s.bank)) for (const y of s.a.length > 1 ? new Set(s.bank) : [null]) { const a = y === null ? [x] : [x, y]; if (a.join() !== s.a.join() && (await go(fill(a))) === good) out.push([l.id, n, 'autre réponse possible', a]) }
+          for (const x of new Set(s.bank)) for (const y of s.a.length > 1 ? new Set(s.bank) : [null]) { const a = y === null ? [x] : [x, y]; if (a.join() !== s.a.join() && (await go(fill(a), s.fichiers)) === good) out.push([l.id, n, 'autre réponse possible', a]) }
         }
       }
       if (c !== 'html') return out
