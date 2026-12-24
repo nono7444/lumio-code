@@ -3,7 +3,8 @@ import { run } from './index.js'
 import { git } from './git.js'
 import { makeNet } from './net.js'
 const net = makeNet()
-export const HOME = '/home/lumio'
+import { HOME } from './home.js'
+export { HOME }
 export const startFs = () => ({
   [HOME]: null,
   [HOME + '/bonjour.js']: 'const nom = "Lumio"\nconsole.log(`Bonjour ${nom} !`)\n',
@@ -18,6 +19,8 @@ export const norm = (cwd, p = '') => {
   return '/' + out.join('/')
 }
 const isDir = (fs, p) => p === '/' || fs[p] === null || Object.keys(fs).some((k) => k.startsWith(p === '/' ? '/' : p + '/'))
+// Les fichiers posés à côté, pour les import.
+const voisins = (fs, d) => Object.fromEntries(Object.entries(fs).filter(([k, v]) => typeof v === 'string' && k.startsWith(d + '/') && !k.slice(d.length + 1).startsWith('.')).map(([k, v]) => [k.slice(d.length + 1), v]))
 const DOCKER = '/.docker'
 const perms = (fs, p) => (fs['/.x'] || '').split('\n').includes(p)
 const kids = (fs, p) => [...new Set(Object.keys(fs).filter((k) => k.startsWith(p === '/' ? '/' : p + '/')).map((k) => k.slice(p === '/' ? 1 : p.length + 1).split('/')[0]))].sort()
@@ -127,7 +130,27 @@ export async function exec(line, st) {
       write(b, fs[a]); if (cmd === 'mv') { fs = { ...fs }; delete fs[a] }
       return o('')
     }
+    case 'source': case '.': {
+      const p = norm(cwd, rest[0] || ''); if (!/\/bin\/activate$/.test(p) || !isDir(fs, p.slice(0, -13))) return e(`source : « ${rest[0] || ''} » introuvable`)
+      write('/.venv', p.slice(0, -13)); return o(`Placard ${p.slice(0, -13).split('/').pop()} ouvert`)
+    }
+    case 'pip': case 'pip3': {
+      const v = fs['/.venv'], f = v + '/outils', l = (fs[f] || '').split('\n').filter(Boolean), VERSIONS = { requests: '2.32.5', fastapi: '0.115.0', pytest: '8.4.2', httpx: '0.28.0' }
+      if (!v || !isDir(fs, v)) return e('pip : aucun placard ouvert. Crée-le avec  python -m venv .venv  puis ouvre-le avec  source .venv/bin/activate')
+      if (rest[0] === 'freeze' || rest[0] === 'list') { res = o(l.join('\n')); break }
+      if (rest[0] !== 'install') return e('pip : essaie  pip install nom  ou  pip freeze')
+      let noms = rest.slice(1); if (flags.includes('-r')) { const p = norm(cwd, noms[0] || ''); if (need(p)) return e(`pip : « ${noms[0]} » ${need(p)}`); noms = fs[p].split('\n').filter(Boolean) }
+      if (!noms.length) return e('pip install : donne le nom d’un outil, par exemple  requests')
+      for (const n of noms) { const nu = n.split('==')[0]; if (!l.some((x) => x.startsWith(nu + '=='))) l.push(n.includes('==') ? n : `${n}==${VERSIONS[n] || '1.0.0'}`) }
+      write(f, l.sort().join('\n') + '\n'); return o(`${noms.map((n) => n.split('==')[0]).join(', ')} installé${noms.length > 1 ? 's' : ''} dans ${v.split('/').pop()}`)
+    }
+    case 'pytest': {
+      const l = kids(fs, cwd).filter((k) => /^test_.*\.py$/.test(k)); if (!l.length) return e('pytest : aucun fichier test_….py ici')
+      const out = []; for (const k of l) { const r = await run('py', fs[norm(cwd, k)], { fichiers: voisins(fs, cwd) }); out.push(...r.lines); if (r.error) out.push({ kind: 'err', text: `${k} : ${r.error.msg}` }) }
+      res = { out, fs, cwd }; break
+    }
     case 'node': case 'python': case 'python3': case 'tsc': {
+      if (/^python/.test(cmd) && flags.includes('-m') && rest[0] === 'venv') { if (!rest[1]) return e('python -m venv : donne un nom, par habitude  .venv'); write(norm(cwd, rest[1]), null); return o('') }
       const lang = cmd === 'node' ? 'js' : cmd === 'tsc' ? 'ts' : 'py'
       if (cmd === 'node' && flags.includes('-v')) return e('Pas de vrai Node ici : JavaScript tourne dans le moteur du navigateur.')
       if (!rest[0]) return e(`${cmd} : indique un fichier, par exemple  ${cmd} ${{ js: 'bonjour.js', ts: 'types.ts', py: 'films.py' }[lang]}`)
@@ -137,7 +160,7 @@ export async function exec(line, st) {
         if (r.errors.length) return { out: r.errors.map((x) => ({ kind: 'err', text: `${rest[0]}:${x.line} TS${x.code} : ${x.msg}` })), fs, cwd }
         const js = p.replace(/\.ts$/, '') + '.js'; write(js, r.js); return o(`Aucune erreur. ${js.split('/').pop()} créé, lance-le avec node.`)
       }
-      const r = await run(lang, fs[p])
+      const r = await run(lang, fs[p], { fichiers: voisins(fs, p.slice(0, p.lastIndexOf('/'))) })
       const out = [...r.lines]; if (r.error) out.push({ kind: 'err', text: `${r.error.line ? `ligne ${r.error.line} : ` : ''}${r.error.msg}` }); if (r.error?.help) out.push({ kind: 'err', text: r.error.help })
       res = { out, fs, cwd }; break
     }

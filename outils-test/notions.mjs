@@ -110,7 +110,12 @@ const PY = [
   ['import', /\bimport\b/], ['json.loads', /json\.loads/], ['json.dumps', /json\.dumps/], ['os.listdir', /os\.listdir/], ['os.rename', /os\.rename/], ['with open', /\bopen\(/], ['int', /\bint\(/], ['str', /\bstr\(/], ['try', /\btry:/], ['le nom de l’erreur', /\bexcept (?!ValueError)\w+/], ['pass', /\bpass\b/],
   ['raise', /\braise \w/], ['raise tout seul', /\braise\s*(?:\n|$)/], ['as e', /\bas e\b/], ['finally', /\bfinally\b/], ['[… for …]', /\[[^\]\n]*\bfor\b/], ['{… for …}', /\{[^}\n]*\bfor\b/], ['[… if …]', /\bfor\b[^\]\n]*\bif\b[^\]\n]*[\]}]/], ['x if … else y', /\S[^\n]*\bif\b[^\n]*\belse\b/],
   ['(a, b)', /(?:(?<![\w)\]])\([^()\n]+,[^()\n]*\))|(?:\n|^)\s*\w+\s*,\s*\w+[^\n]*[^=]=[^=]/], ['enumerate', /\benumerate\(/], ['sorted', /\bsorted\(/], ['reverse=True', /\breverse=/], ['key=', /\bkey=/], ['lambda', /\blambda\b/], ['while', /\bwhile\b/], ['yield', /\byield\b/], ['list', /\blist\(/],
-  ['*nombres', /[(,]\s*\*\w/], ['**infos', /[(,]\s*\*\*\w/], ['sum', /\bsum\(/], ['class', /\bclass\b/], ['class B(A)', /\bclass \w+\(/], ['self', /\bself\b/], ['__init__', /__init__/], ['__str__', /__str__/], ['@property', /@property/], ['@journal', /@(?!property)\w/], ['@essais(3)', /@\w+\(/], ['une machine qui rend une machine', /def [^\n]+\n(\s+)def /], ['global', /\bglobal\b/], ['__enter__', /__enter__/], ['__exit__', /__exit__/], ['re.search', /re\.search/], ['re.match', /re\.match/],
+  ['*nombres', /[(,]\s*\*\w/], ['**infos', /[(,]\s*\*\*\w/], ['sum', /\bsum\(/], ['class', /\bclass\b/], ['class B(A)', /\bclass \w+\(/], ['self', /\bself\b/], ['__init__', /__init__/], ['__str__', /__str__/], ['@property', /@property/], ['@journal', /@(?!property|dataclass|app)\w/], ['@essais(3)', /@(?!app)\w+\(/], ['une machine qui rend une machine', /def [^\n]+\n(\s+)def /], ['global', /\bglobal\b/], ['__enter__', /__enter__/], ['__exit__', /__exit__/], ['re.search', /re\.search/], ['re.match', /re\.match/],
+  ['set', /\bset\(/], ['&', /&/], ['zip', /\bzip\(/], ['max et min', /\b(?:max|min)\(/], ['any', /\bany\(/], ['all', /\ball\(/], ['Counter', /\bCounter\b/], ['random', /\brandom\./],
+  ['date', /\bdate\(/], ['date.today', /date\.today/], ['timedelta', /\btimedelta\b/], ['Path', /\bPath\b/], ['csv.DictReader', /DictReader/], ['csv.writer', /csv\.writer/],
+  ['nom: str', /def \w+\([^)\n]*\w: \w/], ['-> str', /\) ->/], ['list[str]', /\b(?:list|dict)\[/], ['| None', /\| None/], ['@dataclass', /@dataclass/], ['from … import', /\bfrom \w+(?:\.\w+)? import/], ['__name__', /__name__/],
+  ['def test_…', /def test_/], ['assert', /\bassert\b/], ['pytest.raises', /pytest\.raises/], ['requests.get', /requests\.get/], ['requests.post', /requests\.post/], ['timeout=', /timeout=/], ['os.environ', /os\.environ/],
+  ['FastAPI', /\bFastAPI\b/], ['@app.get', /@app\.get/], ['@app.post', /@app\.post/], ['HTTPException', /HTTPException/], ['BaseModel', /BaseModel/], ['async def', /\basync def/], ['await', /\bawait\b/], ['asyncio.gather', /asyncio\.gather/],
   ['la liste partagée', /def \w+\([^)]*=\[/],
 ]
 export function notionsPy(code, avec = '') {
@@ -127,7 +132,7 @@ export function notionsPy(code, avec = '') {
   for (const [n, re] of PY) if (re.test(c)) T.add(n)
   if (/\{[^}]*:|\{\}/.test(c)) T.add('{ }')
   if (/\bin\b/.test(c.replace(/\bfor\b[^\n]*?\bin\b/g, ''))) T.add('in')
-  for (const m of c.matchAll(/\.([a-z_]\w*)\(/g)) if (!miens.has(m[1]) && !/^(loads|listdir|rename|dumps|search|match|sqrt)$/.test(m[1])) T.add('.' + m[1])
+  for (const m of c.matchAll(/\.([a-z_]\w*)\(/g)) if (!miens.has(m[1]) && !/^(loads|listdir|rename|dumps|search|match|sqrt|writer|DictReader|gather|run|today|choice|randint|raises|post)$/.test(m[1])) T.add('.' + m[1])
   for (const t of textes) { if (/\\d/.test(t)) T.add('\\d'); if (/\.\+/.test(t)) T.add('.+'); if (/\|/.test(t)) T.add('(19|20)') }
   return T
 }

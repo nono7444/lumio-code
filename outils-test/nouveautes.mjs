@@ -72,6 +72,8 @@ for (const c of courses.filter((c) => c.id === 'html' && (!process.argv[2] || c.
 }
 // Les cours de code : les notions sont lues dans la structure du code.
 const MEME = { __proto__: null,
+  // Python, chapitres ajoutés
+  Counter: ['Counter', 'from … import', '.most_common'], date: ['date', '.weekday'], Path: ['Path'], '.read_text': ['.read_text', '.write_text', '.exists'], 'csv.writer': ['csv.writer', '.writerow'], 'from … import': [], 'python -m venv': ['python', 'source'], 'pip install': ['pip', 'cat', '>'], '{n}': [], 'requests.get': ['requests.get'], 'async def': ['async def'], await: ['await', '.sleep'], '@app.post': ['@app.post'], BaseModel: ['BaseModel'],
   // TypeScript, chapitres ajoutés
   'querySelector<…>': ['document.querySelector', '.value'], 'export type': ['export'], 'une réponse inconnue': ['fetch', '.json'], 'demander<T>': [], Event: ['Event', '.click'], '.safeParse': ['.safeParse', '.min'], 'z.object': ['.object', '.string', '.number', '.boolean', '.array', 'import'], '@types': [], '.d.ts': [], 'e.target': ['.target', '.addEventListener'],
   // JavaScript, chapitres ajoutés

@@ -8,8 +8,12 @@ import fichiers from './fichiers.js'
 import erreurs from './erreurs.js'
 import raccourcis from './raccourcis.js'
 import gestes from './gestes.js'
+import pratique from './pratique.js'
+import dates from './dates.js'
 import moules from './moules.js'
 import emballer from './emballer.js'
+import vrai from './vrai.js'
+import { internet, serveur } from './internet.js'
 import projet from './projet.js'
 export default chapitres('py',
   ['bases', 'Premiers pas', 'Débutant', bases],
@@ -20,7 +24,12 @@ export default chapitres('py',
   ['erreurs', 'Quand ça casse', 'Intermédiaire', erreurs],
   ['raccourcis', 'Raccourcis et tris', 'Avancé', raccourcis],
   ['gestes', 'Machines plus souples', 'Avancé', gestes],
+  ['pratique', 'Des gestes tout prêts', 'Avancé', pratique],
+  ['dates', 'Dates, chemins et tableaux', 'Avancé', dates],
   ['moules', 'Des moules à objets', 'Avancé', moules],
   ['emballer', 'Emballer une machine', 'Expert', emballer],
+  ['vrai', 'Un vrai projet', 'Expert', vrai],
+  ['internet', 'Parler aux serveurs', 'Expert', internet],
+  ['serveur', 'Ton serveur en Python', 'Expert', serveur],
   ['projet', 'Ranger les vidéos', 'Projet final', projet],
 )

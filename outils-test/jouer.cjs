@@ -24,7 +24,7 @@ const root = path.join(__dirname, '..'), [course = 'html', shots, part = '1/1'] 
         for (const l of I.lessonsOf(I.byId(c))) for (const [n, s] of l.steps.entries()) if (s.demandes?.length) for (const [code, want] of [s.avant, [s.code, s.out]].filter(Boolean)) { const got = await go(s, code); if (got !== want) out.push([l.id, n, 'le serveur répond', got, 'au lieu de', want]) }
       }
       // Terminal : les commandes d'une explication donnent-elles bien ce qui est montré ?
-      if (['sh', 'sql'].includes(I.byId(c).lang)) {
+      if (['sh', 'sql', 'py'].includes(I.byId(c).lang)) {
         const T = await import('/src/run/term.js')
         const go = async (sur, code) => { let v = await T.openTerm(sur); for (const l of code.split('\n')) v = await T.typeTerm(v, l); return v.lines.filter((x) => x.kind !== 'cmd').map((x) => x.text).join('\n') }
         for (const l of I.lessonsOf(I.byId(c))) for (const [n, s] of l.steps.entries()) if (s.sur) for (const [code, want] of [s.avant, [s.code, s.out]].filter(Boolean)) { const got = await go(s.sur, code); if (got !== want) out.push([l.id, n, 'on obtient', got, 'au lieu de', want]) }
