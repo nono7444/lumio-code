@@ -1,12 +1,17 @@
 // Toutes les recettes de code, rangées par leçon ou par chapitre.
 import js from './js.js'
 import js2 from './js2.js'
+import ts2 from './ts2.js'
+import py2 from './py2.js'
+import term2 from './term2.js'
 import ts from './ts.js'
 import py from './py.js'
 import term from './term.js'
 import node from './node.js'
 import data from './data.js'
+import node2 from './node2.js'
+import data2 from './data2.js'
 import api from './api.js'
 import react from './react.js'
 import app from './app.js'
-export const code = { ...js, ...js2, ...ts, ...py, ...term, ...node, ...data, ...api, ...react, ...app }
+export const code = { ...js, ...js2, ...ts2, ...py2, ...term2, ...node2, ...data2, ...ts, ...py, ...term, ...node, ...data, ...api, ...react, ...app }

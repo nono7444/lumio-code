@@ -16,7 +16,7 @@ async function serveur(code, l, avant, fichiers) {
   return { r, got: said(r).filter((x) => x[0] === '§').map((x) => JSON.parse(x.slice(1).replace(UUID, 'un-badge'))), lines: r.lines.filter((x) => x.text[0] !== '§') }
 }
 const joli = (v) => (typeof v === 'string' ? v : JSON.stringify(v).replace(/([,:])(?=\S)/g, '$1 '))
-const envoi = ([m, u, o]) => `\`${m} ${u}\`${o?.headers ? ` avec ${Object.entries(o.headers).map(([k, v]) => `\`${k}: ${v}\``).join(' et ')}` : ''}${o?.body !== undefined ? ` qui envoie \`${joli(o.body)}\`` : ''}`
+const envoi = ([m, u, o]) => `\`${m} ${u}\`${o?.headers ? ` avec ${Object.entries(o.headers).map(([k, v]) => `\`${k}: ${v}\``).join(' et ')}` : ''}${o?.files ? ` avec le fichier \`${Object.values(o.files)[0].originalname}\` (${Object.values(o.files)[0].size} octets)` : ''}${o?.body !== undefined ? ` qui envoie \`${joli(o.body)}\`` : ''}`
 const muet = /^(OK|Created|No Content|\d{3})$/
 const at = (d, path) => path.reduce((x, k) => x?.[k], d)
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
@@ -46,14 +46,22 @@ async function base({ seed, voir }, code, goals = []) {
   return { ...r, sorti, fin: plus.error ? [plus.error.msg] : said(plus).slice(sorti.length) }
 }
 
+// Un script de terminal : ce qu'il affiche, et ce qu'il laisse sur le disque.
+async function lance(job, code, goals = []) {
+  let fs = {}
+  const r = await run('sh', code, { fichiers: job.fichiers, tests: [{ ok: (s) => { fs = s.fs; return true } }, ...goals.map((g) => (g.src ? { src: g.src } : {}))] })
+  return { ...r, tests: r.tests.slice(1), fs: disque({ fs }) }
+}
+const lireYaml = async (lang, code) => { if (lang === 'json') return JSON.parse(code); const y = await import('js-yaml'); return (y.load || y.default.load)(code) }
 export async function prepare(job) {
   const { lang, sol } = job
+  if (lang === 'sh') { const r = await lance(job, sol); return { err: r.error, out: said(r), fs: r.fs, goals: [...job.goals, ...(said(r).length ? [{ say: 'Tout s’affiche comme demandé', out: true }] : []), { say: 'Les dossiers et les fichiers sont comme demandé', fin: true }] } }
   if (lang === 'term') {
     let v = await openTerm(job.start)
     for (const c of sol) v = await typeTerm(v, c)
     return { goals: [...job.goals, { say: photos(v) ? 'Les fichiers sont comme demandé' : 'Les dossiers et les fichiers sont comme demandé', fin: true }, ...(photos(v) ? [{ say: 'Les photos et les branches de Git sont comme demandé', git: true }] : [])], fin: disque(v), git: photos(v), cwd: v.cwd, err: v.lines.filter((l) => l.kind === 'err') }
   }
-  if (lang === 'yaml') { const y = await import('js-yaml'); return { goals: job.goals, doc: (y.load || y.default.load)(sol) } }
+  if (lang === 'yaml' || lang === 'json') return { goals: job.goals, doc: await lireYaml(lang, sol) }
   if (lang === 'docker' || lang === 'react' || lang === 'page') return { goals: job.goals }
   if (lang === 'node') {
     const { got, r } = await serveur(sol, job.demandes, job.avant, job.fichiers)
@@ -75,8 +83,9 @@ export async function grade(job, code, want) {
     const g = gradeTerm(goals.map((x) => ({ ok: x.fin ? () => disque(code) === want.fin && code.cwd === want.cwd : x.git ? () => memes(photos(code), want.git) : (s) => (x.src ? x.src.test(s.hist) : x.ok(s)) })), code)
     return end(g.tests)
   }
-  if (lang === 'yaml') {
-    const y = await import('js-yaml'), r = await run('yaml', code), d = r.error ? null : (y.load || y.default.load)(code)
+  if (lang === 'sh') { const r = await lance(job, code, goals); return end(goals.map((g, i) => (g.out ? same(said(r).map(net), want.out.map(net)) : g.fin ? r.fs === want.fs : r.tests[i])), { lines: r.lines, error: r.error }) }
+  if (lang === 'yaml' || lang === 'json') {
+    const r = await run(lang, code), d = r.error ? null : await lireYaml(lang, code)
     return end(goals.map((g) => !r.error && (g.src ? g.src.test(code) : same(at(d, g.a), at(want.doc, g.a)))), r)
   }
   if (lang === 'docker') {

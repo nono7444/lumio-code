@@ -23,11 +23,15 @@ export const chapterAt = (key) => { const course = courses.find((c) => c.id === 
 const pieces = (key) => { const f = key.includes('/') && chapterAt(key); return f?.course && f.at >= 0 ? f.course.chapters[f.at].lessons.map((l) => l.id).filter((id) => code[id] && code[id].seul !== true) : [] }
 export const hasMini = (key) => !!recipes[key] || !!code[key] || pieces(key).length > 1
 
-const NOMS = { js: /^(?:async )?(?:const|let|function\*?|class|type)\s+(\w+)/gm, py: /^(?:def|class)\s+(\w+)|^(\w+) = /gm, sql: /CREATE (?:TABLE|INDEX) (\w+)/g, node: /^(?:const|let|function)\s+(\w+)|app\.(\w+\("[^"]*")/gm }
-const names = (j) => { const c = j.corps || j.sol, shared = (j.depart || '').split('\n'); return [...c.matchAll(NOMS[j.lang] || NOMS.js)].filter((m) => !/^import|^const (JF|RAD|PRO|IA|UN|AD|MAG|cle|adresse|app)\b/.test(shared.find((l) => l.startsWith(m[0])) || '')).map((m) => m[1] || m[2]).concat([...c.matchAll(/^const [[{]([^=]+)[\]}] =/gm)].flatMap((m) => m[1].match(/\w+/g))).filter((x) => x !== 'app') }
+const NOMS = { js: /^(?:async )?(?:const|let|function\*?|class|type|interface)\s+(\w+)/gm, py: /^(?:def|class)\s+(\w+)|^(\w+) = /gm, sql: /CREATE (?:TABLE|INDEX) (\w+)/g, node: /^(?:const|let|function)\s+(\w+)|app\.(\w+\("[^"]*")/gm }
+const names = (j) => { const c = j.corps || j.sol, shared = (j.depart || '').split('\n'); return [...c.matchAll(NOMS[j.lang] || NOMS.js)].filter((m) => !/^import|^const (JF|RAD|PRO|IA|UN|AD|MAG|cle|adresse|app)\b/.test(shared.find((l) => l.startsWith(m[0])) || '')).map((m) => m[1] || m[2]).concat([...c.matchAll(/^const [[{]([^=]+)[\]}] =/gm)].flatMap((m) => m[1].match(/\w+/g))).concat([...c.matchAll(/^import (?:type )?\{([^}]+)\} from "\.\//gm)].flatMap((m) => m[1].match(/\w+/g))).filter((x) => x !== 'app') }
+// Le même import, écrit par deux morceaux, ne reste qu'une fois.
+const uneFois = (c) => { const vu = new Set(); return c.split('\n').filter((l) => !/^(import |app\.use\(\w+\(\)\))/.test(l) || (!vu.has(l) && vu.add(l))).join('\n') }
 function together(key, n) {
-  const ids = pieces(key), big = Math.min(3, ids.length)
-  for (let k = 0; k < 60; k++) {
+  const ids = pieces(key)
+  for (let k = 0; k < 90; k++) {
+    // Trois demandes si possible. Un chapitre qui mélange deux sortes de code se contente de deux.
+    const big = Math.min(k < 50 ? 3 : 2, ids.length)
     const r = dice(`${key}:${n}:${k}`), t = clients[(hash(key) + n * 7) % clients.length], jobs = r.some(ids, big).map((id) => r.pick(code[id])(t, r)), all = jobs.flatMap(names)
     if (new Set(all).size === all.length && jobs.every((j) => j.lang === jobs[0].lang && !j.seul)) return assemble(jobs, t)
   }
@@ -36,10 +40,10 @@ function together(key, n) {
 function assemble(jobs, t) {
   const lang = jobs[0].lang, last = jobs.length - 1, goals = jobs.flatMap((j, p) => j.goals.filter((g) => !g.une || p === last).map((g) => ({ ...g, p }))), steps = jobs.flatMap((j) => j.steps)
   const job = { lang, title: t.n, ask: `${t.q} te demande ${['', 'une chose', 'deux choses', 'trois choses'][jobs.length]}, dans le même code et dans cet ordre.`, asks: jobs.map((j) => j.ask), goals, steps }
-  if (lang === 'node') return { ...job, depart: jobs[0].depart, sol: jobs[0].monte(jobs.map((j) => j.corps).join('\n\n')), demandes: jobs.flatMap((j) => j.demandes), parts: jobs.flatMap((j, p) => j.demandes.map(() => p)) }
-  if (lang === 'sql') return { ...job, seed: jobs[0].seed, table: [...new Map(jobs.flatMap((j) => j.table).map((x) => [x.nom, x])).values()], voir: jobs.map((j) => j.voir).filter(Boolean).join(';\n') || undefined, sol: jobs.map((j) => j.sol.replace(/;?\s*$/, ';')).join('\n\n') }
   const dossier = Object.assign({}, ...jobs.map((j) => j.fichiers))
   if (Object.keys(dossier).length) job.fichiers = dossier
+  if (lang === 'node') return { ...job, depart: jobs[0].depart, sol: jobs[0].monte(uneFois(jobs.map((j) => j.corps).join('\n\n'))), demandes: jobs.flatMap((j) => j.demandes), parts: jobs.flatMap((j, p) => j.demandes.map(() => p)) }
+  if (lang === 'sql') return { ...job, seed: jobs[0].seed, table: [...new Map(jobs.flatMap((j) => j.table).map((x) => [x.nom, x])).values()], voir: jobs.map((j) => j.voir).filter(Boolean).join(';\n') || undefined, sol: jobs.map((j) => j.sol.replace(/;?\s*$/, ';')).join('\n\n') }
   // Une ligne donnée au départ (la clé, l'adresse, un import) ne s'écrit qu'une fois.
   const start = [...new Set(jobs.flatMap((j) => (j.depart || '').split(/\n(?![\s\]})])/).map((x) => x.trimEnd()).filter(Boolean)))].join('\n'), had = new Set(), tail = (j) => (j.depart && j.sol.startsWith(j.depart) ? j.sol.slice(j.depart.length) : j.sol).trim().split('\n').filter((l) => !/^import /.test(l) || (!had.has(l) && had.add(l))).join('\n').trim()
   const sol = jobs.map(tail).join('\n\n')

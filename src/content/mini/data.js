@@ -22,13 +22,13 @@ INSERT INTO ventes VALUES ${rows(ventes)};`
   return { k, seed, choses, clients, ventes, gens, prix: choses.map((x) => x.prix).sort((a, b) => a - b), stocks: choses.map((x) => x.stock).sort((a, b) => a - b) }
 }
 // S(tableaux montrés, base, demande, solution, étapes, points, plus). `voir` : ce qu'on regarde dans la base à la fin.
-const S = (montre, b, ask, sol, steps, goals = [], plus = {}) => S0(ask, sol, steps, goals, { seed: b.seed, table: montre.map((n) => ({ nom: n, l: n === 'clients' ? b.clients : n === 'ventes' ? b.ventes : b.choses })), ...plus })
-const mot = (say, re) => [say, re]
+export const S = (montre, b, ask, sol, steps, goals = [], plus = {}) => S0(ask, sol, steps, goals, { seed: b.seed, table: montre.map((n) => ({ nom: n, l: n === 'clients' ? b.clients : n === 'ventes' ? b.ventes : b.choses })), ...plus })
+export const mot = (say, re) => [say, re]
 const refuse = (say, fail) => ({ say, fail })
-const tout = (k) => `SELECT * FROM ${k} ORDER BY id`
+export const tout = (k) => `SELECT * FROM ${k} ORDER BY id`
 // Un fichier compose.yaml : chaque point compare un réglage avec la solution.
-const Y = (ask, sol, steps, goals, plus) => Y0(ask, sol, steps, goals, plus)
-const a = (say, ...chemin) => ({ say, a: chemin })
+export const Y = (ask, sol, steps, goals, plus) => Y0(ask, sol, steps, goals, plus)
+export const a = (say, ...chemin) => ({ say, a: chemin })
 const IMAGES = [['site', 'nginx', 80, '/usr/share/nginx/html'], ['blog', 'ghost', 2368, '/var/lib/ghost/content'], ['films', 'jellyfin/jellyfin', 8096, '/config'], ['notes', 'joplin/server', 22300, '/data'], ['photos', 'photoprism/photoprism', 2342, '/photoprism/storage'], ['musique', 'deluan/navidrome', 4533, '/data'], ['maison', 'homeassistant/home-assistant', 8123, '/config'], ['fichiers', 'nextcloud', 80, '/var/www/html']]
 const boite = ([n, i], p, v, plus = '') => `  ${n}:\n    image: ${i}${p ? `\n    ports:\n      - "${p}"` : ''}${v ? `\n    volumes:\n      - ${v}` : ''}${plus}`
 const compose = (...l) => `services:\n${l.join('\n')}`

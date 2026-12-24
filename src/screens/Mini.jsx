@@ -14,7 +14,7 @@ const CODE = ['Ce que ton code doit faire', 'Lancer et vérifier', 'Ton code est
 const PAGE = ['Ce que la page doit avoir', 'Vérifier ma page', 'Ta page est juste.', 'Tu as écrit cette page toi-même.']
 const FICHIER = ['Ce que le fichier doit avoir', 'Vérifier mon fichier', 'Ton fichier est juste.', 'Tu as écrit ce fichier toi-même.']
 const ECRAN = ['Ce que l’écran doit faire', 'Vérifier mon écran', 'Ton écran est juste.', 'Tu as écrit cet écran toi-même.']
-const MOTS = { html: PAGE, page: PAGE, react: ECRAN, yaml: FICHIER, docker: FICHIER, term: ['Ce qui doit être fait', 'Vérifier mon travail', 'Tout est en place.', 'Tu as tapé ces commandes toi-même.'] }
+const MOTS = { html: PAGE, page: PAGE, react: ECRAN, yaml: FICHIER, json: FICHIER, docker: FICHIER, term: ['Ce qui doit être fait', 'Vérifier mon travail', 'Tout est en place.', 'Tu as tapé ces commandes toi-même.'] }
 const COULEUR = { page: 'html', node: 'js', api: 'js', term: 'sh' }
 const rejoue = async (start, hist) => { let v = await openTerm(start); for (const c of hist) v = await typeTerm(v, c); return v }
 
@@ -90,7 +90,7 @@ function Order({ id, close, go }) {
         : <Editor focus key={m.n} value={code} onChange={write} lang={teinte} rows={10} errLine={slip?.line || err?.line} onRun={check} />}
         {slip && <p className="typo" role="status"><strong>Ligne {slip.line}.</strong> <Say text={slip.msg} /></p>}
         {web && <Preview html={code} tall />}{lang === 'react' && (vide ? <p className="dim">Ton écran s’affichera ici.</p> : <ReactPreview code={code} tv={job.tv} tall />)}
-        {!web && !term && lang !== 'react' && (lang === 'yaml' || lang === 'docker' ? err && <Output res={res} /> : <Output res={res} busy={busy} />)}</div>
+        {!web && !term && lang !== 'react' && (mots === FICHIER ? err && <Output res={res} /> : <Output res={res} busy={busy} />)}</div>
     </div>
     <div className={`foot ${m.ok ? 'fok' : res ? 'fno' : ''}`}>
       {m.ok ? <><div className="fb" role="status"><Luci mood="win" size={64} /><div><strong>Le client est ravi</strong><p>{m.help > 1 ? mots[2] + ' Essaie le prochain sans la solution.' : mots[3]} {gain > 0 && <><Zap size={16} /> {gain} étincelles</>}</p></div></div>
