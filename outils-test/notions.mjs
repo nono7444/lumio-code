@@ -129,3 +129,40 @@ export function notionsPy(code, avec = '') {
   for (const t of textes) { if (/\\d/.test(t)) T.add('\\d'); if (/\.\+/.test(t)) T.add('.+'); if (/\|/.test(t)) T.add('(19|20)') }
   return T
 }
+// Terminal : la commande, ses options et les signes entre les commandes.
+export function notionsSh(code) {
+  const T = new Set(), add = (x) => T.add(x)
+  if (/^#!\/bin\/bash/m.test(code)) add('#!/bin/bash')
+  if (/\\\s*\n/.test(code)) add('\\ en fin de ligne')
+  for (const l of code.replace(/\\\s*\n/g, ' ').replace(/^#.*$/gm, '').split('\n')) {
+    // Le texte entre guillemets n'est pas une commande, sauf quand on écrit un script.
+    let t = l; const q = [...l.matchAll(/(["'])(.*?)\1/g)].map((m) => m[2])
+    if (/>\s*\S+\.sh\s*$/.test(l)) for (const x of q) notionsSh(x).forEach(add)
+    t = t.replace(/(["'])(.*?)\1/g, (m) => (/^.\*\./.test(m) ? (add('*.log'), '_') : '_'))
+    if (/>>/.test(t)) add('>>'); else if (/>/.test(t)) add('>'); if (/&&/.test(t)) add('&&'); if (/\|/.test(t)) add('|')
+    if (/\.gitignore/.test(t)) add('.gitignore'); if (/(^|\s)~/.test(t)) add('~'); if (/\.\.\//.test(t)) add('../..')
+    for (let c of t.split(/&&|\|/)) {
+      c = c.trim(); if (/^sudo /.test(c)) { add('sudo'); c = c.slice(5) }
+      const [cmd, a = '', b = ''] = c.split(/\s+/); if (!cmd) continue
+      if (cmd.startsWith('./')) add('./')
+      else if (cmd === 'git') add(a === 'switch' && b === '-c' ? 'git switch -c' : a === 'branch' && /^-d$/i.test(b) ? 'git branch -d' : a === 'commit' ? 'git commit -m' : a === 'add' && b === '.' ? 'git add .' : `git ${a}`)
+      else if (cmd === 'docker') add(a === 'compose' ? `docker compose ${b}` : `docker ${a}`)
+      else if (cmd === 'cd') add(a === '..' ? 'cd ..' : 'cd')
+      else if (/^(rm|cp)$/.test(cmd) && a === '-r') add(`${cmd} -r`)
+      else if (cmd === 'grep' && a === '-v') add('grep -v')
+      else if (cmd === 'wc') add('wc -l'); else if (cmd === 'df') add('df -h'); else if (cmd === 'chmod') add('chmod +x'); else if (cmd === 'bash') add('sh')
+      else if (/^[a-z]+$/.test(cmd)) add(cmd === 'npm' ? `npm ${a}` : cmd)
+    }
+  }
+  return T
+}
+// Réglages YAML : les clés connues (on:, image:…), les listes. Les autres clés sont des noms choisis par la personne.
+export function notionsYaml(code) {
+  const T = new Set()
+  for (const l of code.split('\n')) {
+    if (/^\s*-\s/.test(l)) T.add('la liste -')
+    const k = l.match(/^\s*(?:-\s+)?([\w.-]+):(?:\s|$)/); if (!k) continue
+    T.add('clé: valeur'); if (/^(on|jobs|runs-on|steps|run|uses|services|image|ports|volumes|restart|environment|env_file|depends_on|build|command|devices|networks|container_name)$/.test(k[1])) T.add(k[1] + ':')
+  }
+  return T
+}

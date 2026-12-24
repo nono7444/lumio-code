@@ -13,6 +13,12 @@ const root = path.join(__dirname, '..'), [course = 'html', shots, part = '1/1'] 
     bad.push(...await first.evaluate(async ([c, own]) => {
       const I = await import('/src/content/index.js'), H = await import('/src/content/html/outils.js'), { run } = await import('/src/run/index.js'), out = []
       if (!own) return out
+      // Terminal : les commandes d'une explication donnent-elles bien ce qui est montré ?
+      if (I.byId(c).lang === 'sh') {
+        const T = await import('/src/run/term.js')
+        const go = async (sur, code) => { let v = await T.openTerm(sur); for (const l of code.split('\n')) v = await T.typeTerm(v, l); return v.lines.filter((x) => x.kind !== 'cmd').map((x) => x.text).join('\n') }
+        for (const l of I.lessonsOf(I.byId(c))) for (const [n, s] of l.steps.entries()) if (s.sur) for (const [code, want] of [s.avant, [s.code, s.out]].filter(Boolean)) { const got = await go(s.sur, code); if (got !== want) out.push([l.id, n, 'on obtient', got, 'au lieu de', want]) }
+      }
       if (['js', 'ts', 'py'].includes(I.byId(c).lang)) {
         const go = async (code) => { const r = await run(I.byId(c).lang, code, {}); return r.error ? null : r.lines.filter((x) => x.kind === 'out').map((x) => x.text).join('\n') }
         for (const l of I.lessonsOf(I.byId(c))) for (const [n, s] of l.steps.entries()) {
@@ -54,6 +60,7 @@ const root = path.join(__dirname, '..'), [course = 'html', shots, part = '1/1'] 
           if (s.t === 'fill') for (const w of s.a) await p.evaluate((w) => [...document.querySelectorAll('.bank button')].find((b) => !b.disabled && b.textContent === w).click(), w)
           if (s.t === 'order') for (const l of s.lines) await p.evaluate((l) => [...document.querySelectorAll('.bag button')].find((b) => !b.disabled && b.textContent === l).click(), l)
           if (s.t === 'match') for (const [x, y] of s.pairs) await p.evaluate(async ([x, y]) => { const [l, r] = document.querySelectorAll('.match > div'); [...l.children].find((b) => b.textContent === x).click(); await new Promise((r) => setTimeout(r, 20)); [...r.children].find((b) => b.textContent === y && !b.disabled).click() }, [x, y])
+          if (s.t === 'term') for (const c of s.sol) { await p.locator('.lbody input').fill(c); await p.keyboard.press('Enter'); await p.waitForTimeout(80) }
           if (s.t === 'code') await p.locator('textarea').first().fill(s.sol)
           if (shots && shots !== '-') { await p.waitForTimeout(400); await p.screenshot({ path: `${shots}/${id}-${String(n).padStart(2, '0')}.png` }) }
           const wide = await p.evaluate(() => document.querySelector('.lbody').scrollWidth - document.querySelector('.lbody').clientWidth); if (wide > 1) bad.push([id, s.ref, 'déborde de', wide])

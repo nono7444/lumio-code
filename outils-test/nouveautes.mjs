@@ -4,7 +4,7 @@
 import { courses, lessonsOf } from '../src/content/index.js'
 import { pool, findStep, extras, more, AVANT } from '../src/content/drills.js'
 import { readFileSync, writeFileSync } from 'fs'
-import { notions, notionsPy } from './notions.mjs'
+import { notions, notionsPy, notionsSh, notionsYaml } from './notions.mjs'
 
 // Ce qu'une nouveauté annoncée recouvre, quand ce n'est pas le mot lui-même.
 const COUVRE = {
@@ -66,19 +66,20 @@ for (const c of courses.filter((c) => c.id === 'html' && (!process.argv[2] || c.
 const MEME = { __proto__: null,
   'la virgule': [], paramètre: [], 'class et new': ['class', 'new'], 'fonction rendue': [], 'compter avec .reduce': [], mémoriser: [], 'try … catch': ['try', 'catch'], 'throw new Error': ['throw', 'Error'], 'new Promise': ['Promise'], 'Map et .set': ['Map', '.set', '.size'],
   'Object.entries + [a, b]': ['Object.entries', '[a, b]'], '.replace': ['.replace', '/ /'], '.append': ['.append', 'document.createElement'], '.classList': ['.classList', '.add'], 'const { }': ['const { }'],
+  'un conflit': [], 'runs-on:': ['runs-on:', 'jobs:'], 'run:': ['run:', 'steps:'],
   'try … except': ['try'], '.endswith': ['.endswith', 'True'], 'for ligne in f': [], 'descendre d’un étage': [],
   ': string': ['string'], ': number': ['number'], ': boolean': ['boolean'], type: ['type', 'type { }'], '|': ['|', '"valeur" en type'], 'string[]': ['type[]'], Record: ['Record<>'], '| undefined': ['undefined en type'], 'switch … case': ['switch'], '[A, B]': ['[type, type]'],
   'K extends': ['extends en type'], Pick: ['Pick<>'], Omit: ['Omit<>'], Partial: ['Partial<>'], Readonly: ['Readonly<>'], '"case" in x': ['in'], 'Promise<T>': ['Promise<>'], 'réussi ou raté': ['.ok'], 'typeof LISTE': ['typeof en type', '[number]'], 'T extends ? :': ['extends ? :'], 'renommer avec as': ['renommer avec as', 'Capitalize<>', '&'], true: ['true'],
 }
 const texte = (s) => [s.code, Array.isArray(s.avant) ? s.avant[0] : s.avant, s.start, [].concat(s.sol ?? []).join('\n'), s.lines?.join('\n')].filter((x) => typeof x === 'string' && x)
 const plein = (s) => (s.t === 'fill' ? { ...s, code: s.a.reduce((c, a) => c.replace('___', () => a), s.code) } : s)
-const lire = (code, lang, s) => (lang === 'py' ? notionsPy(code, typeof s?.sol === 'string' ? s.sol : '') : lang === 'html' ? notions([...code.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).join('\n')) : notions(code, lang, typeof s?.sol === 'string' ? s.sol : ''))
+const lire = (code, lang, s) => (lang === 'sh' ? notionsSh(code) : lang === 'yaml' ? notionsYaml(code) : lang === 'py' ? notionsPy(code, typeof s?.sol === 'string' ? s.sol : '') : lang === 'html' ? notions([...code.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).join('\n')) : notions(code, lang, typeof s?.sol === 'string' ? s.sol : ''))
 // --nettoyer : retire de drills2.json les exercices fabriqués qui se servent d'un mot pas encore vu.
 const sus = {}, jeter = new Set()
 for (const c of courses.filter((c) => c.id !== 'html' && c.chapters[0].lessons[0].neuf)) {
   const seen = sus[c.id] = new Set(AVANT[c.id] ? sus[AVANT[c.id]] : []), only = !process.argv[2] || c.id === process.argv[2], from = bad
   for (const l of lessonsOf(c)) {
-    const couvre = (n) => (c.lang === 'py' && /^\.(append|replace)$/.test(n) ? [n] : MEME[n] || [n]), tell = (...x) => only && say(...x), fresh = new Set(l.neuf.flatMap(couvre)), shown = new Set()
+    const couvre = (n) => ((c.lang === 'py' && /^\.(append|replace)$/.test(n)) || (c.lang === 'sh' && n === '|') ? [n] : MEME[n] || [n]), tell = (...x) => only && say(...x), fresh = new Set(l.neuf.flatMap(couvre)), shown = new Set()
     if (l.neuf.length > 2) tell(l.id, 'plus de deux nouveautés')
     if (l.steps.filter((s) => s.t === 'info').length < l.neuf.length) tell(l.id, 'une nouveauté sans explication')
     let k = -1; const taught = new Set(seen)

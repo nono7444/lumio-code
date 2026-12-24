@@ -1,6 +1,6 @@
 // Entraînement : fabrique plein d'exercices autour d'une même leçon.
 import { courses, lessonsOf, findLesson, byId } from './index.js'
-import extra, { extraTerm } from './extra.js'
+import extra from './extra.js'
 import extraQuiz from './quiz.js'
 import encore from './encore/index.js'
 import buts from './encore/buts.js'
@@ -16,8 +16,7 @@ const shuffle = (a) => { const o = [...a]; for (let i = o.length - 1; i > 0; i--
 
 export function extras(id) {
   const lang = findLesson(id).course.lang
-  return [...(extra[id] || []).map((x, i) => ({ t: 'code', q: x[0], start: x[1], sol: x[2], hint: x[3], tests: x[4], lang: x[5] || lang, tv: x[6], key: 'x' + i })),
-    ...(extraTerm[id] || []).map((x, i) => ({ t: 'term', q: x[0], start: x[1], sol: x[2], hint: x[3], tests: x[4], lang: 'sh', key: 'x' + ((extra[id]?.length || 0) + i) }))]
+  return [...(extra[id] || []).map((x, i) => ({ t: 'code', q: x[0], start: x[1], sol: x[2], hint: x[3], tests: x[4], lang: x[5] || lang, tv: x[6], key: 'x' + i }))]
 }
 // Les exercices en plus, sur d'autres sujets : gardés pour les séries et les reprises.
 export const more = (id) => (findLesson(id).lesson.plus || encore[id] || []).map((x, i) => ({ t: 'code', lang: findLesson(id).course.lang, ...x, key: 'y' + i }))
