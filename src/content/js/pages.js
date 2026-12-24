@@ -1,11 +1,11 @@
 import { L, N, NA, Q, F, B, O, E, R, X, M } from './outils.js'
 // Chapitre « Agir sur une page ». Ici, le code est dans une vraie page : l'aperçu le montre.
-const page = (html, code) => `${html}\n<script>\n${code}\n</script>`
-const P = (title, simple, text, html, code, ...pas) => ({ t: 'info', title, simple, text, code: page(html, code), view: true, lang: 'html', pas })
-const V = (title, simple, text, html, code, ...pas) => ({ ...P(title, simple, text, html, code, ...pas), avant: html })
-const G = (q, plan, html, start, sol, hint, tests, o) => ({ t: 'code', lang: 'html', q, plan, start: page(html, start), sol: page(html, sol), hint, tests, ...o })
-const clic = (say, click, sel, want) => ({ say, live: { click, then: [sel, want] } })
-const dom = (say, x) => ({ say, dom: x })
+export const page = (html, code) => `${html}\n<script>\n${code}\n</script>`
+export const P = (title, simple, text, html, code, ...pas) => ({ t: 'info', title, simple, text, code: page(html, code), view: true, lang: 'html', pas })
+export const V = (title, simple, text, html, code, ...pas) => ({ ...P(title, simple, text, html, code, ...pas), avant: html })
+export const G = (q, plan, html, start, sol, hint, tests, o) => ({ t: 'code', lang: 'html', q, plan, start: page(html, start), sol: page(html, sol), hint, tests, ...o })
+export const clic = (say, click, sel, want) => ({ say, live: { click, then: [sel, want] } })
+export const dom = (say, x) => ({ say, dom: x })
 export default [
   L('js-8', '#id', 'Changer un texte de la page', ['document.querySelector', '.textContent'], [
     V('Attraper, puis changer', 'querySelector attrape un morceau de la page. textContent change son texte.', 'La page est une vitrine, et ton code est la main qui y entre. Pour attraper le bon objet, on lit son étiquette : `#mot` veut dire « celui dont l’id est mot ».\n\nLe code s’écrit entre `<script>` et `</script>`.', '<h1 id="mot">Bonjour</h1>', '  const mot = document.querySelector("#mot")\n  mot.textContent = "Bonsoir"', '`document.querySelector("#mot")` : attrape l’élément qui a l’id mot.', '`mot.textContent = "Bonsoir"` : remplace son texte.'),

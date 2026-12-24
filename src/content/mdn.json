@@ -1,5 +1,11 @@
 {
 "web": {
+"<html>": "Web/HTML/Reference/Elements/html",
+"<head>": "Web/HTML/Reference/Elements/head",
+"<body>": "Web/HTML/Reference/Elements/body",
+"<title>": "Web/HTML/Reference/Elements/title",
+"<meta>": "Web/HTML/Reference/Elements/meta",
+"<link>": "Web/HTML/Reference/Elements/link",
 "<h1>": "Web/HTML/Reference/Elements/Heading_Elements",
 "<h2>": "Web/HTML/Reference/Elements/Heading_Elements",
 "<p>": "Web/HTML/Reference/Elements/p",

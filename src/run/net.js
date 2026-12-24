@@ -11,7 +11,7 @@ export function makeNet() {
   const item = (f) => ({ Name: f.Name, Id: f.Id, Type: 'Movie', MediaType: 'Video', ProductionYear: f.ProductionYear, RunTimeTicks: f.s * 1e7, Container: f.Container, Genres: f.Genres, CommunityRating: f.n, ImageTags: { Primary: 'tag' + f.Id }, UserData: { PlaybackPositionTicks: (pos[f.Id] || 0) * 1e7, Played: false, IsFavorite: false } })
   const calls = [], radarr = [{ id: 1, title: 'Sintel', year: 2010, tmdbId: 45745, hasFile: true, monitored: true }], magnets = {}, swarm = {}
   const demandes = []
-  let down = false
+  let down = false, fatigue = 0
   const res = (status, body, type) => ({ ok: status >= 200 && status < 300, status, headers: { get: (k) => (k.toLowerCase() === 'content-type' ? type || 'application/json' : null) }, text: async () => (typeof body === 'string' ? body : body === undefined ? '' : JSON.stringify(body)), json: async () => { if (body === undefined) throw new SyntaxError('Unexpected end of JSON input'); return typeof body === 'string' ? JSON.parse(body) : JSON.parse(JSON.stringify(body)) } })
   const ad = (data) => res(200, { status: 'success', data }), adErr = (code, message) => res(200, { status: 'error', error: { code, message } })
   async function handle(url, o) {
@@ -149,6 +149,19 @@ export function makeNet() {
       if (p === '/v4/magnet/files' && m === 'POST') return ad({ magnets: [{ id: String(form ? form.get('id[]') : body['id[]']), files: [{ n: 'Sintel', e: [{ n: 'Sintel.mkv', s: 1398000000, l: 'https://alldebrid.com/f/abc' }, { n: 'lisezmoi.txt', s: 1200, l: 'https://alldebrid.com/f/def' }] }] }] })
       if (p === '/v4/link/unlock' && m === 'POST') return body.link ? ad({ link: 'https://exemple.debrid.it/dl/xyz/Sintel.mkv', filename: 'Sintel.mkv', filesize: 1398000000, host: 'alldebrid', id: 'xyz' }) : adErr('LINK_IS_MISSING', 'No link was sent')
       return adErr('404', 'Endpoint doesnt exist')
+    }
+    // Le petit serveur d'essai du cours JavaScript : ouvert à tous, sans clé.
+    if (u.host === 'api.test') {
+      const villes = [{ id: 1, nom: 'Brest', temps: 'Pluie', degres: 12 }, { id: 2, nom: 'Nice', temps: 'Soleil', degres: 19 }, { id: 3, nom: 'Lille', temps: 'Nuages', degres: 9 }]
+      if (p === '/villes') return res(200, villes)
+      const v = p.match(/^\/villes\/(\d+)$/)
+      if (v) { const x = villes.find((y) => y.id === +v[1]); return x ? res(200, x) : res(404, { erreur: 'Ville inconnue' }) }
+      if (p === '/messages' && m === 'POST') return body?.texte ? res(201, { id: 1, texte: body.texte }) : res(400, { erreur: 'Il manque le texte' })
+      if (p === '/livres') { const l = ['Momo', 'Dune', 'Candide', 'Ulysse', 'Germinal'], n = +(q.get('page') || 1); return n < 1 ? res(400, { erreur: 'La page commence à 1' }) : res(200, { livres: l.slice(n * 2 - 2, n * 2), page: n, total: l.length }) }
+      if (p === '/lent') { await new Promise((ok, non) => { setTimeout(ok, 1500); o.signal?.addEventListener('abort', () => non(o.signal.reason)) }); return res(200, { ok: true }) }
+      if (p === '/capricieux') return ++fatigue % 3 ? res(503, { erreur: 'Reviens plus tard' }) : res(200, { ok: true })
+      if (p === '/avis') { if (!H['x-cle']) return res(401, { erreur: 'Il manque la note X-Cle' }); if (m !== 'POST') return res(405, { erreur: 'Utilise POST' }); return !body?.film || !(body.note >= 0 && body.note <= 5) ? res(400, { erreur: 'film et note (0 à 5) sont obligatoires' }) : res(201, { id: 7, film: body.film, note: body.note }) }
+      return res(404, { erreur: 'Adresse inconnue' })
     }
     if (u.host === 'lumio:3456') {
       if (p === '/api/login' && m === 'POST') return body.nom === 'lumio' && body.motDePasse === 'demo' ? res(200, { jeton: 'jeton-lumio', nom: 'lumio' }) : res(401, { erreur: 'Nom ou mot de passe incorrect' })

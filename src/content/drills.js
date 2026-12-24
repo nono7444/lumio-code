@@ -19,7 +19,7 @@ export function sources(id) {
   const own = lesson.steps.flatMap((s, i) => {
     const lang = s.lang || course.lang
     if (s.t === 'code' || s.t === 'term') return [{ ...s, lang: s.t === 'term' ? 'sh' : lang, key: String(i) }]
-    if (s.t === 'info' && s.out && !s.demandes && ['js', 'ts', 'py'].includes(lang)) return [{ t: 'code', q: '', goal: s.out, sol: s.code, start: '', tests: [{ say: 'Le bon affichage', out: s.out }], lang, key: String(i) }]
+    if (s.t === 'info' && s.out && !s.libre && !s.demandes && ['js', 'ts', 'py'].includes(lang)) return [{ t: 'code', q: '', goal: s.out, sol: s.code, start: '', tests: [{ say: 'Le bon affichage', out: s.out }], ...(s.fichiers && { fichiers: s.fichiers }), lang, key: String(i) }]
     return []
   })
   return [...own, ...more(id).filter(code)]
@@ -62,13 +62,13 @@ export function findStep(ref) {
   if (!f) return null
   if (/^\d+$/.test(key)) { const s = f.lesson.steps[key]; return s ? { lang: f.course.lang, ...s, ref, neuf: s.t === 'info' ? tagOf(f.lesson, +key) : null, course: s.t === 'info' ? null : infoFor(id, null, +key) } : null }
   if (/^y\d/.test(key)) { const s = more(id)[key.slice(1)]; return s ? { ...s, ref, course: infoFor(id) } : null }
-  if (/^l:/.test(key)) { const s = sources(id).find((x) => x.key === key.slice(2)), o = s && said(s); return o ? { t: 'type', lang: s.lang, q: 'Qu’affiche ce code ? Écris le résultat.', code: s.sol, ans: o, why: `Il affiche ${o}.`, ref, course: infoFor(id) } : null }
+  if (/^l:/.test(key)) { const s = sources(id).find((x) => x.key === key.slice(2)), o = s && said(s); return o ? { t: 'type', lang: s.lang, q: 'Qu’affiche ce code ? Écris le résultat.', code: s.sol, ...(s.fichiers && { fichiers: s.fichiers }), ans: o, why: `Il affiche ${o}.`, ref, course: infoFor(id) } : null }
   if (/^[wre]:/.test(key)) { const w = lessonWords(id).find((x) => x.k === key.slice(2)); return w ? wordStep(id, key[0], w) : null }
-  if (key[0] === 'a') { const s = f.lesson.steps[key.slice(1)]; return s?.out ? { t: 'type', lang: s.lang || f.course.lang, q: 'Qu’affiche ce code ? Écris le résultat.', code: s.code, ans: s.out, why: `Il affiche ${s.out}.`, ref, course: { lang: f.course.lang, ...s } } : null }
+  if (key[0] === 'a') { const s = f.lesson.steps[key.slice(1)]; return s?.out && !s.libre ? { t: 'type', lang: s.lang || f.course.lang, q: 'Qu’affiche ce code ? Écris le résultat.', code: s.code, ...(s.fichiers && { fichiers: s.fichiers }), ans: s.out, why: `Il affiche ${s.out}.`, ref, course: { lang: f.course.lang, ...s } } : null }
   // c: réparer pour de vrai, dans l'éditeur, une ligne fausse.
   const fix = key.startsWith('c:'), m = (made[id] || []).find((x) => x.k === (fix ? key.slice(2) : key)), src = m && sources(id).find((x) => x.key === m.s)
   if (!src) return null
-  const code = solOf(src), base = { ref, lang: src.lang, course: infoFor(id, null, /^\d+$/.test(m.s) ? +m.s : 99) }
+  const code = solOf(src), base = { ref, lang: src.lang, ...(src.cadre && { cadre: src.cadre }), ...(src.fichiers && { fichiers: src.fichiers }), ...(src.nomf && { nomf: src.nomf }), course: infoFor(id, null, /^\d+$/.test(m.s) ? +m.s : 99) }
   if (m.t === 'fill') {
     let c = code; for (const [i, n] of [...m.at].reverse()) c = c.slice(0, i) + '___' + c.slice(i + n)
     const a = m.at.map(([i, n]) => code.slice(i, i + n)), ws = a.map((x) => domWords().find((w) => [x, '.' + x, `<${x}>`].includes(w.k) && (w.dom === src.lang || CODEISH[w.dom] === src.lang || ['js', 'web', 'conf'].includes(w.dom)))).filter(Boolean)

@@ -3,7 +3,7 @@ import { startFs, HOME } from './run/shell.js'
 const KEY = 'lumio-code-1'
 export const MAX = 5, REFILL = 20 * 60e3
 const day = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`
-const fresh = () => ({ v: 2, open: {}, name: 'Norman', course: 'html', done: {}, weak: [], seen: {}, recent: {}, series: {}, pauses: {}, diplomas: {}, sparks: 0, streak: 0, last: '', cells: MAX, cellAt: 0, sound: true, project: { step: 0, files: null, finished: false }, studio: {}, fs: startFs(), cwd: HOME })
+const fresh = () => ({ v: 2, open: {}, name: 'Norman', course: 'html', done: {}, weak: [], seen: {}, recent: {}, series: {}, pauses: {}, minis: {}, diplomas: {}, sparks: 0, streak: 0, last: '', cells: MAX, cellAt: 0, sound: true, project: { step: 0, files: null, finished: false }, studio: {}, fs: startFs(), cwd: HOME })
 let s = fresh()
 try { const v = JSON.parse(localStorage.getItem(KEY)); if (v) s = { ...s, v: 1, ...v } } catch { /* stockage indisponible */ }
 const IOS = import.meta.env.MODE === 'ios'
@@ -42,7 +42,7 @@ export function win(patch, sparks) {
 }
 // Passer sa progression d'un appareil à l'autre : un texte à copier, puis à coller.
 const PRE = 'LUMIO1.', days = (d) => { const [a, b, c] = String(d).split('-'); return a * 400 + b * 32 + +c || 0 }
-export const exportCode = () => { const { v, open, name, done, weak, series, diplomas, sparks, streak, last, project } = s; return PRE + btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify({ v, open, name, done, weak, series, diplomas, sparks, streak, last, project })))) }
+export const exportCode = () => { const { v, open, name, done, weak, series, minis, diplomas, sparks, streak, last, project } = s; return PRE + btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify({ v, open, name, done, weak, series, minis: Object.fromEntries(Object.entries(minis).map(([k, m]) => [k, { n: m.n, won: m.won }])), diplomas, sparks, streak, last, project })))) }
 export function importCode(text, known, adapt) {
   let v
   try { const t = text.replace(/\s/g, ''); if (!t.startsWith(PRE)) return null; v = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.slice(PRE.length)), (c) => c.charCodeAt(0)))) } catch { return null }
@@ -50,8 +50,11 @@ export function importCode(text, known, adapt) {
   v = adapt(v)
   // On garde toujours le meilleur des deux appareils : rien n'est perdu.
   const best = (a, b) => { const o = { ...a }; for (const [k, n] of Object.entries(b || {})) if (known(k) && Number.isFinite(n)) o[k] = Math.max(o[k] || 0, n); return o }
+  // Mini-projets : on repart du numéro le plus avancé, pour ne jamais en revoir un.
+  const minis = { ...s.minis }
+  for (const [k, m] of Object.entries(v.minis || {})) if (Number.isInteger(m?.n) && m.n > (minis[k]?.n ?? -1)) minis[k] = { n: m.n, won: Math.max(+m.won || 0, minis[k]?.won || 0) }
   const before = Object.keys(s.done).length, later = days(v.last) > days(s.last)
-  set((x) => ({ open: { ...v.open, ...x.open }, done: best(x.done, v.done), series: best(x.series, v.series), weak: [...new Set([...x.weak, ...(Array.isArray(v.weak) ? v.weak.filter(known) : [])])], diplomas: { ...v.diplomas, ...x.diplomas },
+  set((x) => ({ open: { ...v.open, ...x.open }, done: best(x.done, v.done), series: best(x.series, v.series), minis, weak: [...new Set([...x.weak, ...(Array.isArray(v.weak) ? v.weak.filter(known) : [])])], diplomas: { ...v.diplomas, ...x.diplomas },
     sparks: Math.max(x.sparks, +v.sparks || 0), streak: later ? +v.streak || 0 : v.last === x.last ? Math.max(x.streak, +v.streak || 0) : x.streak, last: later ? v.last : x.last, project: (v.project?.step || 0) > x.project.step ? { ...x.project, ...v.project } : x.project }))
   return Object.keys(s.done).length - before
 }

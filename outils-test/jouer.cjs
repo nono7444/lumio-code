@@ -17,30 +17,31 @@ const root = path.join(__dirname, '..'), [course = 'html', shots, part = '1/1'] 
       if (c === 'node' || c === 'api') {
         const O = await import('/src/content/node/outils.js')
         const go = async (s, code) => {
-          const say = (m, o) => '__t.push(' + JSON.stringify(m + (o?.body ? ' ' + JSON.stringify(o.body) : '') + (o?.headers ? ' (' + Object.entries(o.headers).map((x) => x.join(': ')).join(', ') + ')' : '')) + `); { const r = await __req("${m.split(' ')[0]}", "${m.split(' ')[1]}", ${JSON.stringify(o || {})}); __t.push([r.status === 200 ? '' : r.status, r.body === undefined || r.status === 204 ? '' : JSON.stringify(r.body)].filter(Boolean).join(' ')) }`
-          const r = await run('js', O.APP + code + O.FIN, { tests: [{ js: `await (async () => { const __t = []; ${s.demandes.map((d) => say(...d)).join('; ')}; console.log('@@' + __t.join('\\n')); return true })()` }] })
+          const say = (m, o) => '__t.push(' + JSON.stringify(m + (o?.body ? ' ' + JSON.stringify(o.body) : '') + (o?.files ? ' [' + Object.values(o.files).map((x) => x.originalname).join(', ') + ']' : '') + (o?.headers ? ' (' + Object.entries(o.headers).map((x) => x.join(': ')).join(', ') + ')' : '')) + `); { const r = await __req("${m.split(' ')[0]}", "${m.split(' ')[1]}", ${JSON.stringify(o || {})}); __t.push([r.status === 200 ? '' : r.status, r.body === undefined || r.status === 204 ? '' : JSON.stringify(r.body)].filter(Boolean).join(' ')) }`
+          const r = await run('js', O.APP + code + O.FIN, { tests: [{ js: `await (async () => { const __t = []; ${s.demandes.map((d) => say(...d)).join('; ')}; console.log('@@' + __t.join('\\n')); return true })()` }], fichiers: s.fichiers })
           return r.lines.map((x) => x.text).join('\n').split('@@')[1] ?? JSON.stringify(r)
         }
         for (const l of I.lessonsOf(I.byId(c))) for (const [n, s] of l.steps.entries()) if (s.demandes?.length) for (const [code, want] of [s.avant, [s.code, s.out]].filter(Boolean)) { const got = await go(s, code); if (got !== want) out.push([l.id, n, 'le serveur répond', got, 'au lieu de', want]) }
       }
       // Terminal : les commandes d'une explication donnent-elles bien ce qui est montré ?
-      if (['sh', 'sql'].includes(I.byId(c).lang)) {
+      if (['sh', 'sql', 'py'].includes(I.byId(c).lang)) {
         const T = await import('/src/run/term.js')
         const go = async (sur, code) => { let v = await T.openTerm(sur); for (const l of code.split('\n')) v = await T.typeTerm(v, l); return v.lines.filter((x) => x.kind !== 'cmd').map((x) => x.text).join('\n') }
-        for (const l of I.lessonsOf(I.byId(c))) for (const [n, s] of l.steps.entries()) if (s.sur) for (const [code, want] of [s.avant, [s.code, s.out]].filter(Boolean)) { const got = await go(s.sur, code); if (got !== want) out.push([l.id, n, 'on obtient', got, 'au lieu de', want]) }
+        for (const l of I.lessonsOf(I.byId(c))) for (const [n, s] of l.steps.entries()) if (s.t === 'info' && s.out && s.fichiers && I.byId(c).lang === 'sh') { const r = await run('sh', s.code, { fichiers: s.fichiers }), got = r.lines.map((x) => x.text).join('\n'); if (got !== s.out) out.push([l.id, n, 'on obtient', got]) } else if (s.sur) for (const [code, want] of [s.avant, [s.code, s.out]].filter((x) => x && x[1] !== undefined)) { const got = await go(s.sur, code); if (got !== want) out.push([l.id, n, 'on obtient', got, 'au lieu de', want]) }
       }
       if (['js', 'ts', 'py', 'sql'].includes(I.byId(c).lang)) {
-        const go = async (code) => { const r = await run(I.byId(c).lang, code, {}); return r.error ? null : r.lines.filter((x) => x.kind === 'out').map((x) => x.text.trimEnd()).join('\n') }
+        const go = async (code, fichiers) => { const r = await run(I.byId(c).lang, code, { fichiers }); return r.error ? null : r.lines.filter((x) => x.kind === 'out' || (I.byId(c).id === 'node' && x.kind === 'err')).map((x) => x.text.trimEnd()).join('\n') }
         for (const l of I.lessonsOf(I.byId(c))) for (const [n, s] of l.steps.entries()) {
-          if (s.lang && s.lang !== I.byId(c).lang) continue
-          if (I.byId(c).lang === 'sql' && s.t === 'info') { const got = await go(s.code); if (/^Refusé/.test(s.out) ? got !== null : got !== s.out) out.push([l.id, n, 'on obtient', got]) }
-          if (Array.isArray(s.avant)) { const got = await go(s.avant[0]); if (/^Refusé/.test(s.avant[1]) ? got !== null : got?.trim() !== s.avant[1]) out.push([l.id, n, 'avant : on obtient', got]) }
-          if (s.t === 'bug') { const got = await go(s.code), want = s.was; if (!want && got && !/affiche|obtien/.test(s.q)) out.push([l.id, n, 'ligne fausse : le code marche et affiche', got, s.q]) }
-          if (s.t === 'order' && s.src && (await go(s.lines.join('\n'))) !== s.src.tests[0].out) out.push([l.id, n, 'ordre : autre affichage'])
+          if ((s.lang && s.lang !== I.byId(c).lang) || s.demandes?.length) continue
+          if (I.byId(c).lang === 'sql' && s.t === 'info') { const got = await go(s.code, s.fichiers); if (/^Refusé/.test(s.out) ? got !== null : got !== s.out) out.push([l.id, n, 'on obtient', got]) }
+          if (I.byId(c).lang !== 'sql' && s.t === 'info' && s.out && !s.libre) { const got = await go(s.code, s.fichiers); if (got !== s.out) out.push([l.id, n, 'on obtient', got]) }
+          if (Array.isArray(s.avant)) { const got = await go(s.avant[0], s.fichiers); if (/^Refusé/.test(s.avant[1]) ? got !== null : got?.trim() !== s.avant[1]) out.push([l.id, n, 'avant : on obtient', got]) }
+          if (s.t === 'bug') { const got = await go(s.code, s.fichiers), want = s.was; if (!want && got && !/affiche|obtien/.test(s.q)) out.push([l.id, n, 'ligne fausse : le code marche et affiche', got, s.q]) }
+          if (s.t === 'order' && s.src && (await go(s.lines.join('\n'), s.fichiers)) !== s.src.tests[0].out) out.push([l.id, n, 'ordre : autre affichage'])
           if (s.t !== 'fill') continue
-          const fill = (a) => a.reduce((x, w) => x.replace('___', () => w), s.code), good = await go(fill(s.a))
+          const fill = (a) => a.reduce((x, w) => x.replace('___', () => w), s.code), good = await go(fill(s.a), s.fichiers)
           if (!good) continue
-          for (const x of new Set(s.bank)) for (const y of s.a.length > 1 ? new Set(s.bank) : [null]) { const a = y === null ? [x] : [x, y]; if (a.join() !== s.a.join() && (await go(fill(a))) === good) out.push([l.id, n, 'autre réponse possible', a]) }
+          for (const x of new Set(s.bank)) for (const y of s.a.length > 1 ? new Set(s.bank) : [null]) { const a = y === null ? [x] : [x, y]; if (a.join() !== s.a.join() && (await go(fill(a), s.fichiers)) === good) out.push([l.id, n, 'autre réponse possible', a]) }
         }
       }
       if (c !== 'html') return out

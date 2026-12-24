@@ -11,3 +11,5 @@ export const SA = (title, simple, text, avant, code, demandes, out, ...pas) => (
 export const E = (q, plan, donne, sol, hint, t, o) => R(q, plan, `${APP}${donne}\n\n${FIN}`, `${APP}${donne}\n${sol}${FIN}`, hint, t, o)
 // Dans une vérification : la réponse du serveur à une demande.
 export const rep = (m, url, o) => `(await __req("${m}", "${url}"${o ? ', ' + JSON.stringify(o) : ''}))`
+// Exercice qui part de quelques lignes données, sans serveur autour.
+export const P = (q, plan, debut, sol, hint, t, o) => R(q, plan, debut, debut + sol, hint, t, o)

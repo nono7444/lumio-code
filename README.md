@@ -27,3 +27,6 @@ npm run dev
 - `src/run/` : ce qui fait tourner le code (JS, TypeScript, Python, SQL, React, terminal)
 
 Les serveurs des exercices (Jellyfin, Radarr, AllDebrid…) sont imités dans `src/run/net.js`. Les clés qu'on y voit sont fausses.
+
+## Tester
+`outils-test/` contient les robots qui rejouent les cours (Python et Playwright). Les chemins `/home/claude/` sont à adapter.

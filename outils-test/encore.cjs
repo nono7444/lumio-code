@@ -6,7 +6,7 @@ const { chromium } = require('playwright'), { spawn } = require('child_process')
 const root = path.join(__dirname, '..'), [mode, ...only] = process.argv.slice(2), PORT = 5199
 const check = async (keys) => {
   const D = await import('/src/content/drills.js'), { run } = await import('/src/run/index.js'), T = await import('/src/run/term.js'), bad = []
-  const go = async (s, c) => { if (s.t !== 'term') return run(s.lang, c, { tests: s.tests, tv: s.tv }); let v = await T.openTerm(s.start); for (const l of c || []) v = await T.typeTerm(v, l); return { ...T.gradeTerm(s.tests, v), lines: v.lines } }
+  const go = async (s, c) => { if (s.t !== 'term') return run(s.lang, c, { tests: s.tests, tv: s.tv, fichiers: s.fichiers, nomf: s.nomf }); let v = await T.openTerm(s.start); for (const l of c || []) v = await T.typeTerm(v, l); return { ...T.gradeTerm(s.tests, v), lines: v.lines } }
   await Promise.all([0, 1, 2, 3].map(async () => { while (keys.length) {
     const [id, key] = keys.shift(), s = key[1] === ':' ? D.findStep(`${id}#${key}`) : D.sources(id).find((x) => x.key === key), a = await go(s, s.sol)
     if (!a.ok) bad.push([id, key, 'la solution échoue', a.tests, a.error])

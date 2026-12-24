@@ -2,8 +2,8 @@
 import tsc from 'typescript'
 const K = tsc.SyntaxKind
 // Les infos toutes faites de JavaScript. Les autres (film.titre) sont celles que Norman écrit lui-même : « le point ».
-const PROPS = new Set('length textContent classList message status ok script_ body params query headers env value target size innerHTML'.split(' '))
-const GLOBAUX = new Set('Object Math Array JSON Promise Date document console crypto process app express router res req db Number String'.split(' '))
+const PROPS = new Set('length textContent classList message status ok script_ body params query headers env value target size innerHTML dataset key'.split(' '))
+const GLOBAUX = new Set('Object Math Array JSON Promise Date document console crypto process app express router res req db Number String localStorage assert'.split(' '))
 const mot = { [K.StringKeyword]: 'string', [K.NumberKeyword]: 'number', [K.BooleanKeyword]: 'boolean', [K.AnyKeyword]: 'any', [K.UnknownKeyword]: 'unknown', [K.NeverKeyword]: 'never', [K.VoidKeyword]: 'void' }
 export function notions(code, lang = 'js', avec = '') {
   const T = new Set(), src = tsc.createSourceFile('a.tsx', code, tsc.ScriptTarget.Latest, true, lang === 'ts' ? tsc.ScriptKind.TS : tsc.ScriptKind.TSX), add = (x) => T.add(x)
@@ -29,7 +29,7 @@ export function notions(code, lang = 'js', avec = '') {
         const e = n.expression
         if (tsc.isPropertyAccessExpression(e)) { const o = e.expression.getText(), voie = /^(get|post|patch|delete|use)$/.test(e.name.text) && /^['"]\//.test(n.arguments[0]?.getText() || ''); if (voie) add('app.' + e.name.text); else if (e.name.text === 'json' && /^res\b/.test(o)) add('res.json'); else if (!miens.has(e.name.text)) add(GLOBAUX.has(o) ? `${o}.${e.name.text}` : '.' + e.name.text) }
         if (tsc.isPropertyAccessExpression(e) && /^(status|sendStatus)$/.test(e.name.text) && n.arguments[0]?.kind === K.NumericLiteral) add('code ' + n.arguments[0].text)
-        if (tsc.isPropertyAccessExpression(e)) {} else if (tsc.isIdentifier(e)) { if (/^(fetch|setTimeout|clearTimeout|setInterval|clearInterval|String|Number|encodeURIComponent|express|useState|useEffect|useRef|useMemo|useContext|createContext|useReducer|useCallback|structuredClone)$/.test(e.text)) add(e.text) }
+        if (tsc.isPropertyAccessExpression(e)) {} else if (tsc.isIdentifier(e)) { if (/^(fetch|setTimeout|clearTimeout|setInterval|clearInterval|String|Number|encodeURIComponent|express|useState|useEffect|useRef|useMemo|useContext|createContext|useReducer|useCallback|structuredClone|requestAnimationFrame|test)$/.test(e.text)) add(e.text) }
         else if (e.kind === K.SuperKeyword) add('super')
         break
       }
@@ -62,7 +62,7 @@ export function notions(code, lang = 'js', avec = '') {
       case K.ThisKeyword: add('this'); break
       case K.RegularExpressionLiteral: add('/ /'); break
       case K.TypeOfExpression: add('typeof'); break
-      case K.ImportDeclaration: add('import'); break
+      case K.ImportDeclaration: add(n.importClause?.isTypeOnly || n.importClause?.namedBindings?.elements?.some((e) => e.isTypeOnly) ? 'import type' : 'import'); break
       case K.ExportAssignment: case K.ExportKeyword: add('export'); break
       case K.DeleteExpression: add('delete'); break
       case K.StringKeyword: case K.NumberKeyword: case K.BooleanKeyword: case K.AnyKeyword: case K.UnknownKeyword: case K.NeverKeyword: case K.VoidKeyword: add(mot[n.kind]); break
@@ -70,7 +70,7 @@ export function notions(code, lang = 'js', avec = '') {
       case K.FunctionType: add('(x: T) => …'); break
       case K.UndefinedKeyword: add('undefined en type'); break
       case K.TemplateLiteralType: add('renommer avec as'); break
-      case K.InterfaceDeclaration: add('interface'); break
+      case K.InterfaceDeclaration: add('interface'); if (n.heritageClauses) add('interface extends'); break
       case K.PropertySignature: if (n.questionToken) add('?:'); break
       case K.TypeLiteral: add('type { }'); break
       case K.ArrayType: add('type[]'); break
@@ -79,7 +79,7 @@ export function notions(code, lang = 'js', avec = '') {
       case K.IntersectionType: add('&'); break
       case K.LiteralType: add(n.literal.kind === K.NullKeyword ? 'null' : '"valeur" en type'); break
       case K.TypeParameter: add('<T>'); if (n.constraint && n.parent.kind !== K.MappedType) add('extends en type'); break
-      case K.TypeReference: { const t = n.typeName.getText(); if (/^(Record|Partial|Pick|Omit|Promise|Readonly|Required|ReturnType|Capitalize|Awaited|Map|Set|Error|Parameters|Exclude|Extract|NonNullable)$/.test(t)) add(t + '<>'); break }
+      case K.TypeReference: { const t = n.typeName.getText(); if (/^HTML\w+$/.test(t)) add('HTMLInputElement'); if (/^(Keyboard)?Event$/.test(t)) add('Event'); if (t === 'z.infer') add('z.infer'); if (/^(Record|Partial|Pick|Omit|Promise|Readonly|Required|ReturnType|Capitalize|Awaited|Map|Set|Error|Parameters|Exclude|Extract|NonNullable)$/.test(t)) add(t + '<>'); break }
       case K.TypePredicate: add('is'); break
       case K.AsExpression: add(n.type.getText() === 'const' ? 'as const' : 'as'); break
       case K.SatisfiesExpression: add('satisfies'); break
@@ -94,6 +94,7 @@ export function notions(code, lang = 'js', avec = '') {
     if (lang === 'ts' && n.type && [K.FunctionDeclaration, K.ArrowFunction, K.MethodDeclaration].includes(n.kind)) add('type du résultat')
     if (n.modifiers?.some((m) => m.kind === K.AsyncKeyword)) add('async')
     if (n.modifiers?.some((m) => m.kind === K.StaticKeyword)) add('static')
+    if (n.modifiers?.some((m) => m.kind === K.DeclareKeyword)) add('declare')
     if (n.modifiers?.some((m) => m.kind === K.ReadonlyKeyword)) add('readonly')
     tsc.forEachChild(n, visit)
   }
@@ -109,7 +110,12 @@ const PY = [
   ['import', /\bimport\b/], ['json.loads', /json\.loads/], ['json.dumps', /json\.dumps/], ['os.listdir', /os\.listdir/], ['os.rename', /os\.rename/], ['with open', /\bopen\(/], ['int', /\bint\(/], ['str', /\bstr\(/], ['try', /\btry:/], ['le nom de l’erreur', /\bexcept (?!ValueError)\w+/], ['pass', /\bpass\b/],
   ['raise', /\braise \w/], ['raise tout seul', /\braise\s*(?:\n|$)/], ['as e', /\bas e\b/], ['finally', /\bfinally\b/], ['[… for …]', /\[[^\]\n]*\bfor\b/], ['{… for …}', /\{[^}\n]*\bfor\b/], ['[… if …]', /\bfor\b[^\]\n]*\bif\b[^\]\n]*[\]}]/], ['x if … else y', /\S[^\n]*\bif\b[^\n]*\belse\b/],
   ['(a, b)', /(?:(?<![\w)\]])\([^()\n]+,[^()\n]*\))|(?:\n|^)\s*\w+\s*,\s*\w+[^\n]*[^=]=[^=]/], ['enumerate', /\benumerate\(/], ['sorted', /\bsorted\(/], ['reverse=True', /\breverse=/], ['key=', /\bkey=/], ['lambda', /\blambda\b/], ['while', /\bwhile\b/], ['yield', /\byield\b/], ['list', /\blist\(/],
-  ['*nombres', /[(,]\s*\*\w/], ['**infos', /[(,]\s*\*\*\w/], ['sum', /\bsum\(/], ['class', /\bclass\b/], ['class B(A)', /\bclass \w+\(/], ['self', /\bself\b/], ['__init__', /__init__/], ['__str__', /__str__/], ['@property', /@property/], ['@journal', /@(?!property)\w/], ['@essais(3)', /@\w+\(/], ['une machine qui rend une machine', /def [^\n]+\n(\s+)def /], ['global', /\bglobal\b/], ['__enter__', /__enter__/], ['__exit__', /__exit__/], ['re.search', /re\.search/], ['re.match', /re\.match/],
+  ['*nombres', /[(,]\s*\*\w/], ['**infos', /[(,]\s*\*\*\w/], ['sum', /\bsum\(/], ['class', /\bclass\b/], ['class B(A)', /\bclass \w+\(/], ['self', /\bself\b/], ['__init__', /__init__/], ['__str__', /__str__/], ['@property', /@property/], ['@journal', /@(?!property|dataclass|app)\w/], ['@essais(3)', /@(?!app)\w+\(/], ['une machine qui rend une machine', /def [^\n]+\n(\s+)def /], ['global', /\bglobal\b/], ['__enter__', /__enter__/], ['__exit__', /__exit__/], ['re.search', /re\.search/], ['re.match', /re\.match/],
+  ['set', /\bset\(/], ['&', /&/], ['zip', /\bzip\(/], ['max et min', /\b(?:max|min)\(/], ['any', /\bany\(/], ['all', /\ball\(/], ['Counter', /\bCounter\b/], ['random', /\brandom\./],
+  ['date', /\bdate\(/], ['date.today', /date\.today/], ['timedelta', /\btimedelta\b/], ['Path', /\bPath\b/], ['csv.DictReader', /DictReader/], ['csv.writer', /csv\.writer/],
+  ['nom: str', /def \w+\([^)\n]*\w: \w/], ['-> str', /\) ->/], ['list[str]', /\b(?:list|dict)\[/], ['| None', /\| None/], ['@dataclass', /@dataclass/], ['from … import', /\bfrom \w+(?:\.\w+)? import/], ['__name__', /__name__/],
+  ['def test_…', /def test_/], ['assert', /\bassert\b/], ['pytest.raises', /pytest\.raises/], ['requests.get', /requests\.get/], ['requests.post', /requests\.post/], ['timeout=', /timeout=/], ['os.environ', /os\.environ/],
+  ['FastAPI', /\bFastAPI\b/], ['@app.get', /@app\.get/], ['@app.post', /@app\.post/], ['HTTPException', /HTTPException/], ['BaseModel', /BaseModel/], ['async def', /\basync def/], ['await', /\bawait\b/], ['asyncio.gather', /asyncio\.gather/],
   ['la liste partagée', /def \w+\([^)]*=\[/],
 ]
 export function notionsPy(code, avec = '') {
@@ -126,7 +132,7 @@ export function notionsPy(code, avec = '') {
   for (const [n, re] of PY) if (re.test(c)) T.add(n)
   if (/\{[^}]*:|\{\}/.test(c)) T.add('{ }')
   if (/\bin\b/.test(c.replace(/\bfor\b[^\n]*?\bin\b/g, ''))) T.add('in')
-  for (const m of c.matchAll(/\.([a-z_]\w*)\(/g)) if (!miens.has(m[1]) && !/^(loads|listdir|rename|dumps|search|match|sqrt)$/.test(m[1])) T.add('.' + m[1])
+  for (const m of c.matchAll(/\.([a-z_]\w*)\(/g)) if (!miens.has(m[1]) && !/^(loads|listdir|rename|dumps|search|match|sqrt|writer|DictReader|gather|run|today|choice|randint|raises|post)$/.test(m[1])) T.add('.' + m[1])
   for (const t of textes) { if (/\\d/.test(t)) T.add('\\d'); if (/\.\+/.test(t)) T.add('.+'); if (/\|/.test(t)) T.add('(19|20)') }
   return T
 }
@@ -139,12 +145,20 @@ export function notionsSh(code) {
     // Le texte entre guillemets n'est pas une commande, sauf quand on écrit un script.
     let t = l; const q = [...l.matchAll(/(["'])(.*?)\1/g)].map((m) => m[2])
     if (/>\s*\S+\.sh\s*$/.test(l)) for (const x of q) notionsSh(x).forEach(add)
-    t = t.replace(/(["'])(.*?)\1/g, (m) => (/^.\*\./.test(m) ? (add('*.log'), '_') : '_'))
+    t = t.replace(/(["'])(.*?)\1/g, (m) => (/^.\*\./.test(m) && !/\bfind /.test(l) ? (add('*.log'), '_') : '_'))
     if (/>>/.test(t)) add('>>'); else if (/>/.test(t)) add('>'); if (/&&/.test(t)) add('&&'); if (/\|/.test(t)) add('|')
+    for (const m of l.matchAll(/\$([A-Za-z]\w*)/g)) add(/^[A-Z]/.test(m[1]) ? '$NOM' : '"$f"')
     if (/\.gitignore/.test(t)) add('.gitignore'); if (/(^|\s)~/.test(t)) add('~'); if (/\.\.\//.test(t)) add('../..')
     for (let c of t.split(/&&|\|/)) {
       c = c.trim(); if (/^sudo /.test(c)) { add('sudo'); c = c.slice(5) }
       const [cmd, a = '', b = ''] = c.split(/\s+/); if (!cmd) continue
+      if (/^(then|do|fi|done|else|exit)$/.test(cmd) && cmd !== 'exit') { if (cmd === 'else') add('else … fi'); continue }
+      if (cmd === 'if') { add('if [ … ]'); if (a !== '[' && a !== '!') add(a); continue }
+      if (cmd === 'for') { add('for … in'); continue }
+      if (cmd === 'find') { add('find'); if (/-name/.test(c)) add('-name'); continue }
+      if (cmd === 'ps') { add('ps aux'); continue }
+      if (cmd === 'tar') { add(`tar ${a}`); continue }
+      if (cmd === 'git' && a === 'stash') { add(b === 'pop' ? 'git stash pop' : 'git stash'); continue }
       if (cmd.startsWith('./')) add('./')
       else if (cmd === 'git') add(a === 'switch' && b === '-c' ? 'git switch -c' : a === 'branch' && /^-d$/i.test(b) ? 'git branch -d' : a === 'commit' ? 'git commit -m' : a === 'add' && b === '.' ? 'git add .' : `git ${a}`)
       else if (cmd === 'docker') add(a === 'compose' ? `docker compose ${b}` : `docker ${a}`)
@@ -163,7 +177,7 @@ export function notionsYaml(code) {
   for (const l of code.split('\n')) {
     if (/^\s*-\s/.test(l)) T.add('la liste -')
     const k = l.match(/^\s*(?:-\s+)?([\w.-]+):(?:\s|$)/); if (!k) continue
-    T.add('clé: valeur'); if (/^(on|jobs|runs-on|steps|run|uses|services|image|ports|volumes|restart|environment|env_file|depends_on|build|command|devices|networks|container_name)$/.test(k[1])) T.add(k[1] + ':')
+    T.add('clé: valeur'); if (/^(on|jobs|runs-on|steps|run|uses|services|image|ports|volumes|restart|environment|env_file|depends_on|build|command|healthcheck|test|interval|retries|devices|networks|container_name)$/.test(k[1])) T.add(k[1] + ':')
   }
   return T
 }
@@ -171,9 +185,11 @@ export function notionsYaml(code) {
 export function notionsSql(code) {
   const T = new Set(), c = code.replace(/'[^'\n]*'/g, () => (T.add("'texte'"), '_t_')), has = (re, n) => re.test(c) && T.add(n)
   for (const w of ['SELECT', 'FROM', 'WHERE', 'ORDER BY', 'DESC', 'LIMIT', 'AND', 'OR', 'BETWEEN', 'LIKE', 'INSERT INTO', 'VALUES', 'UPDATE', 'SET', 'DELETE FROM', 'AS', 'GROUP BY', 'HAVING', 'DISTINCT', 'ON', 'LEFT JOIN', 'IS NULL', 'CREATE TABLE', 'NOT NULL', 'DEFAULT', 'PRIMARY KEY', 'UNIQUE', 'REFERENCES', 'CHECK', 'IN', 'ALTER TABLE', 'BEGIN', 'COMMIT', 'CREATE INDEX']) has(new RegExp(`\\b${w}\\b`), w)
+  for (const [w, re] of [['WITH', /\bWITH\b/], ['CASE WHEN', /\bCASE\b/], ['EXPLAIN QUERY PLAN', /EXPLAIN/], ['PARTITION BY', /PARTITION BY/], ['rank( ) OVER', /\brank\(\)/], ['date( )', /\bdate\(/], ['strftime( )', /strftime/], ['ON DELETE CASCADE', /CASCADE/], ['VACUUM INTO', /VACUUM/], ['ATTACH', /ATTACH/], ['PRAGMA', /PRAGMA/], ['IF NOT EXISTS', /IF NOT EXISTS/]]) has(re, w)
+  if (/\bIN\s*\(\s*SELECT/.test(c)) T.add('IN ( SELECT … )'); else if (/\(\s*SELECT/.test(c.replace(/AS\s*\(\s*SELECT/g, ''))) T.add('( SELECT … )')
   has(/(?<!LEFT )\bJOIN\b/, 'JOIN'); has(/SELECT\s+\*/, 'SELECT *'); has(/[<>]/, '> et <'); has(/(?<![<>])=/, '='); has(/\b(TEXT|INTEGER|REAL)\b/, 'TEXT, INTEGER')
   for (const m of c.matchAll(/\b(count|sum|avg|round|max|min)\s*\(/g)) T.add(m[1] === 'min' ? 'max( )' : m[1] + '( )')
-  has(/count\((?!\*|DISTINCT)/, 'count(d.id)'); has(/\b[a-z]\w*\.[a-z]/, 'tableau.colonne'); has(/\b(FROM|JOIN)\s+\w+\s+[a-z]\b/, 'un petit nom'); has(/(UNIQUE|PRIMARY KEY)\s*\([^)]*,/, 'UNIQUE (a, b)')
+  has(/count\((?!\*|DISTINCT)/, 'count(d.id)'); has(/\b[a-z]\w*\.[a-z]/, 'tableau.colonne'); has(/\b(FROM|JOIN)\s+\w+\s+[a-z]\b/, 'un petit nom'); has(/UNIQUE\s*\([^)]*,/, 'UNIQUE (a, b)'); has(/PRIMARY KEY\s*\([^)]*,/, 'PRIMARY KEY (a, b)')
   return T
 }
 export function notionsDocker(code) {
@@ -183,7 +199,7 @@ export function notionsDocker(code) {
 }
 // React : ce que JavaScript ne connaît pas (briques, réglages, crochets de useEffect…), en plus des mots de JavaScript.
 // `import` et `export` sont donnés dans chaque exercice : ils ne comptent pas.
-const HTML = /^(main|section|article|header|footer|div|h1|h2|h3|p|b|strong|ul|li|button|input|form|a|img|label)$/
+const HTML = /^(main|nav|section|article|header|footer|div|h1|h2|h3|p|b|strong|ul|li|button|input|form|a|img|label)$/
 export function notionsReact(code) {
   const T = notions(code), src = tsc.createSourceFile('a.tsx', code, tsc.ScriptTarget.Latest, true, tsc.ScriptKind.TSX), add = (x) => T.add(x)
   for (const x of ['import', 'export', '']) T.delete(x)
@@ -200,7 +216,7 @@ export function notionsReact(code) {
         if (tsc.isJsxSpreadAttribute(a)) { add('{...fiche}'); continue }
         const k = a.name.getText(), v = a.initializer
         if (mienne(n) && k !== 'key') { add('réglages'); if (v && tsc.isJsxExpression(v) && v.expression && /^(NumericLiteral|TrueKeyword|FalseKeyword)$/.test(K[v.expression.kind].replace('FirstLiteralToken', 'NumericLiteral'))) add('{5}') }
-        else if (n.tagName.getText().endsWith('.Provider')) {} else if (!/^(type|placeholder|href|alt|id)$/.test(k)) add(k)
+        else if (n.tagName.getText().endsWith('.Provider')) {} else if (!/^(type|placeholder|href|alt|id|aria-label)$/.test(k)) add(k)
         if (k === 'style') { const s = (e) => { if (tsc.isObjectLiteralExpression(e)) style(e); else tsc.forEachChild(e, s) }; if (v) s(v) }
       }
     }
