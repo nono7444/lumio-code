@@ -72,6 +72,9 @@ for (const c of courses.filter((c) => c.id === 'html' && (!process.argv[2] || c.
 }
 // Les cours de code : les notions sont lues dans la structure du code.
 const MEME = { __proto__: null,
+  // Node, chapitres ajoutés
+  'décrire avec z.object': ['.object', '.string', '.number', '.boolean', 'import'], 'comparer avec .safeParse': ['.safeParse'], '.min et .max': ['.min', '.max'], 'result.data': [], 'une fonction qui fabrique un contrôle': [], 'req.body remplacé': [], 'le Router dans son fichier': [], 'séparer les données des routes': [], 'express.static': ['express.static'], cors: ['res.get'],
+  'request(app)': [], 'comparer la réponse': ['express.json'], '.send': ['.send'], scryptSync: ['.toString'], 'le sel': [], 'req.cookies': [], 'text/event-stream': ['res.set'], WebSocketServer: ['new', '.on', '.send'], '"message"': [], 'wss.clients': [], '"close"': ['.close'], multer: ['.single'], 'req.file': [], '"scripts"': [], 'process.env.PORT': [], helmet: ['res.get'], 'le journal': [], 'une adresse de santé': [], '"SIGTERM"': ['process.on', 'process.emit'],
   // Terminal, chapitres ajoutés
   'les cinq repères': [], 'envoyer une branche': [], 'la demande de fusion': [], '<<<<<<< et >>>>>>>': [], 'terminer la fusion': [],
   // Python, chapitres ajoutés
