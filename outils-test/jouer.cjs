@@ -24,15 +24,16 @@ const root = path.join(__dirname, '..'), [course = 'html', shots, part = '1/1'] 
         for (const l of I.lessonsOf(I.byId(c))) for (const [n, s] of l.steps.entries()) if (s.demandes?.length) for (const [code, want] of [s.avant, [s.code, s.out]].filter(Boolean)) { const got = await go(s, code); if (got !== want) out.push([l.id, n, 'le serveur répond', got, 'au lieu de', want]) }
       }
       // Terminal : les commandes d'une explication donnent-elles bien ce qui est montré ?
-      if (I.byId(c).lang === 'sh') {
+      if (['sh', 'sql'].includes(I.byId(c).lang)) {
         const T = await import('/src/run/term.js')
         const go = async (sur, code) => { let v = await T.openTerm(sur); for (const l of code.split('\n')) v = await T.typeTerm(v, l); return v.lines.filter((x) => x.kind !== 'cmd').map((x) => x.text).join('\n') }
         for (const l of I.lessonsOf(I.byId(c))) for (const [n, s] of l.steps.entries()) if (s.sur) for (const [code, want] of [s.avant, [s.code, s.out]].filter(Boolean)) { const got = await go(s.sur, code); if (got !== want) out.push([l.id, n, 'on obtient', got, 'au lieu de', want]) }
       }
-      if (['js', 'ts', 'py'].includes(I.byId(c).lang)) {
-        const go = async (code) => { const r = await run(I.byId(c).lang, code, {}); return r.error ? null : r.lines.filter((x) => x.kind === 'out').map((x) => x.text).join('\n') }
+      if (['js', 'ts', 'py', 'sql'].includes(I.byId(c).lang)) {
+        const go = async (code) => { const r = await run(I.byId(c).lang, code, {}); return r.error ? null : r.lines.filter((x) => x.kind === 'out').map((x) => x.text.trimEnd()).join('\n') }
         for (const l of I.lessonsOf(I.byId(c))) for (const [n, s] of l.steps.entries()) {
           if (s.lang && s.lang !== I.byId(c).lang) continue
+          if (I.byId(c).lang === 'sql' && s.t === 'info') { const got = await go(s.code); if (/^Refusé/.test(s.out) ? got !== null : got !== s.out) out.push([l.id, n, 'on obtient', got]) }
           if (Array.isArray(s.avant)) { const got = await go(s.avant[0]); if (/^Refusé/.test(s.avant[1]) ? got !== null : got?.trim() !== s.avant[1]) out.push([l.id, n, 'avant : on obtient', got]) }
           if (s.t === 'bug') { const got = await go(s.code), want = s.was; if (!want && got && !/affiche|obtien/.test(s.q)) out.push([l.id, n, 'ligne fausse : le code marche et affiche', got, s.q]) }
           if (s.t === 'order' && s.src && (await go(s.lines.join('\n'))) !== s.src.tests[0].out) out.push([l.id, n, 'ordre : autre affichage'])

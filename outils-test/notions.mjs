@@ -167,3 +167,17 @@ export function notionsYaml(code) {
   }
   return T
 }
+// SQL : les mots de la demande, sans se tromper avec ce qui est entre apostrophes.
+export function notionsSql(code) {
+  const T = new Set(), c = code.replace(/'[^'\n]*'/g, () => (T.add("'texte'"), '_t_')), has = (re, n) => re.test(c) && T.add(n)
+  for (const w of ['SELECT', 'FROM', 'WHERE', 'ORDER BY', 'DESC', 'LIMIT', 'AND', 'OR', 'BETWEEN', 'LIKE', 'INSERT INTO', 'VALUES', 'UPDATE', 'SET', 'DELETE FROM', 'AS', 'GROUP BY', 'HAVING', 'DISTINCT', 'ON', 'LEFT JOIN', 'IS NULL', 'CREATE TABLE', 'NOT NULL', 'DEFAULT', 'PRIMARY KEY', 'UNIQUE', 'REFERENCES', 'CHECK', 'IN', 'ALTER TABLE', 'BEGIN', 'COMMIT', 'CREATE INDEX']) has(new RegExp(`\\b${w}\\b`), w)
+  has(/(?<!LEFT )\bJOIN\b/, 'JOIN'); has(/SELECT\s+\*/, 'SELECT *'); has(/[<>]/, '> et <'); has(/(?<![<>])=/, '='); has(/\b(TEXT|INTEGER|REAL)\b/, 'TEXT, INTEGER')
+  for (const m of c.matchAll(/\b(count|sum|avg|round|max|min)\s*\(/g)) T.add(m[1] === 'min' ? 'max( )' : m[1] + '( )')
+  has(/count\((?!\*|DISTINCT)/, 'count(d.id)'); has(/\b[a-z]\w*\.[a-z]/, 'tableau.colonne'); has(/\b(FROM|JOIN)\s+\w+\s+[a-z]\b/, 'un petit nom'); has(/(UNIQUE|PRIMARY KEY)\s*\([^)]*,/, 'UNIQUE (a, b)')
+  return T
+}
+export function notionsDocker(code) {
+  const T = new Set()
+  for (const l of code.split('\n')) { const w = l.match(/^\s*([A-Z]+)\b/)?.[1]; if (w) T.add(w === 'FROM' ? 'FROM (Docker)' : w); if (/package\*/.test(l)) T.add('package*.json'); if (/--omit/.test(l)) T.add('--omit=dev') }
+  return T
+}

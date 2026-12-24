@@ -4,7 +4,7 @@
 import { courses, lessonsOf } from '../src/content/index.js'
 import { pool, findStep, extras, more, AVANT } from '../src/content/drills.js'
 import { readFileSync, writeFileSync } from 'fs'
-import { notions, notionsPy, notionsSh, notionsYaml } from './notions.mjs'
+import { notions, notionsPy, notionsSh, notionsYaml, notionsSql, notionsDocker } from './notions.mjs'
 
 // Ce qu'une nouveauté annoncée recouvre, quand ce n'est pas le mot lui-même.
 const COUVRE = {
@@ -69,6 +69,7 @@ const MEME = { __proto__: null,
   '{ nom }': ['{ titre }'], 'express( )': ['express', 'import'], ':id': [], 'req.params': ['.params'], 'req.query': ['.query'], 'res.status': ['res.status', 'code 200', 'code 500'], 'code 503': ['code 503'], 'req.body': ['.body'], 'res.sendStatus': ['res.sendStatus', 'code 204'],
   'next( )': [], 'app.use("/api", …)': [], 'un contrôle dans une route': [], 'req.headers': ['.headers'], 'process.env': ['.env'], 'le fichier .env': [], fetch: ['fetch', '.ok'], '.json( )': ['.json'], 'les notes d’un fetch': [], '(err, req, res, next)': [], 'le dernier app.use': [],
   'le jeton': [], Bearer: [], 'le carnet des badges': [], 'le mot de passe transformé': [], 'le rôle': [], 'brancher un Router': [],
+  "WHERE … =": ['='], 'services:': ['services:', 'clé: valeur'], ':ro': [], 'le nom de la boîte': [], 'db.prepare': ['db.prepare', '.all'], '?': [],
   'un conflit': [], 'runs-on:': ['runs-on:', 'jobs:'], 'run:': ['run:', 'steps:'],
   'try … except': ['try'], '.endswith': ['.endswith', 'True'], 'for ligne in f': [], 'descendre d’un étage': [],
   ': string': ['string'], ': number': ['number'], ': boolean': ['boolean'], type: ['type', 'type { }'], '|': ['|', '"valeur" en type'], 'string[]': ['type[]'], Record: ['Record<>'], '| undefined': ['undefined en type'], 'switch … case': ['switch'], '[A, B]': ['[type, type]'],
@@ -77,11 +78,11 @@ const MEME = { __proto__: null,
 const texte = (s) => [s.code, Array.isArray(s.avant) ? s.avant[0] : s.avant, s.start, [].concat(s.sol ?? []).join('\n'), s.lines?.join('\n')].filter((x) => typeof x === 'string' && x)
 const plein = (s) => (s.t === 'fill' ? { ...s, code: s.a.reduce((c, a) => c.replace('___', () => a), s.code) } : s)
 // Les lignes qui préparent le serveur sont données partout : elles ne comptent pas dans les exercices.
-const lire = (code, lang, s) => (s?.t !== 'info' && code.includes('app.use(express.json())\n') ? lire(code.replace('app.use(express.json())\n', ''), lang, s) : lang === 'sh' ? notionsSh(code) : lang === 'yaml' ? notionsYaml(code) : lang === 'py' ? notionsPy(code, typeof s?.sol === 'string' ? s.sol : '') : lang === 'html' ? notions([...code.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).join('\n')) : notions(code, lang, typeof s?.sol === 'string' ? s.sol : ''))
+const lire = (code, lang, s) => (s?.t !== 'info' && code.includes('app.use(express.json())\n') ? lire(code.replace('app.use(express.json())\n', ''), lang, s) : lang === 'sh' ? notionsSh(code) : lang === 'yaml' ? notionsYaml(code) : lang === 'sql' ? notionsSql(code) : lang === 'docker' ? notionsDocker(code) : lang === 'py' ? notionsPy(code, typeof s?.sol === 'string' ? s.sol : '') : lang === 'html' ? notions([...code.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).join('\n')) : notions(code, lang, typeof s?.sol === 'string' ? s.sol : ''))
 // --nettoyer : retire de drills2.json les exercices fabriqués qui se servent d'un mot pas encore vu.
 const sus = {}, jeter = new Set()
 for (const c of courses.filter((c) => c.id !== 'html' && c.chapters[0].lessons[0].neuf)) {
-  const seen = sus[c.id] = new Set(AVANT[c.id] ? sus[AVANT[c.id]] : []), only = !process.argv[2] || c.id === process.argv[2], from = bad
+  const seen = sus[c.id] = new Set(c.id === 'data' ? [...sus.node, ...sus.term].filter((x) => !/^docker/.test(x)) : AVANT[c.id] ? sus[AVANT[c.id]] : []), only = !process.argv[2] || c.id === process.argv[2], from = bad
   for (const l of lessonsOf(c)) {
     const couvre = (n) => ((c.lang === 'py' && /^\.(append|replace)$/.test(n)) || (c.lang === 'sh' && n === '|') ? [n] : MEME[n] || [n]), tell = (...x) => only && say(...x), fresh = new Set(l.neuf.flatMap(couvre)), shown = new Set()
     if (l.neuf.length > 2) tell(l.id, 'plus de deux nouveautés')
@@ -92,7 +93,7 @@ for (const c of courses.filter((c) => c.id !== 'html' && c.chapters[0].lessons[0
       for (const t of fresh) if (s.t === 'info' && s.out?.includes(t)) shown.add(t)
       for (const code of texte(plein(s))) for (const t of lire(code, s.lang || c.lang, s)) { shown.add(t); if (s.t === 'info' && fresh.has(t)) taught.add(t); if (!taught.has(t)) tell(`${l.id}#${i}`, s.t, s.was || '', 'pas encore vu :', t) }
     }
-    for (const t of fresh) { if (!shown.has(t)) tell(l.id, 'annoncé mais jamais montré :', t); if (seen.has(t) && !AVANT[c.id]) tell(l.id, 'annoncé deux fois :', t); seen.add(t) }
+    for (const t of fresh) { if (!shown.has(t)) tell(l.id, 'annoncé mais jamais montré :', t); if (seen.has(t) && !AVANT[c.id] && c.id !== 'data') tell(l.id, 'annoncé deux fois :', t); seen.add(t) }
     for (const s of more(l.id)) for (const code of texte(plein(s))) for (const t of lire(code, s.lang, s)) if (!seen.has(t)) tell(`${l.id}#${s.key}`, s.was || '', 'pas encore vu :', t)
     const P = pool(l.id)
     for (const r of P.made) { const s = findStep(r); if (!s) { tell(r, 'introuvable'); continue } for (const code of texte(plein(s))) for (const t of lire(code, s.lang, s)) if (!seen.has(t)) { if (process.argv.includes('--nettoyer')) jeter.add(r); else tell(r, 'pas encore vu :', t) } }
