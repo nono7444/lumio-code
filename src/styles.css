@@ -109,6 +109,12 @@ nav button{flex:1;min-height:52px;display:flex;flex-direction:column;align-items
 .plan{display:grid;gap:10px}.plan h2{font-size:17px}.plan ol{list-style:none;counter-reset:e;display:grid;gap:10px;padding:0;margin:0}.plan li{counter-increment:e;display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;line-height:1.45}.plan li::before{content:counter(e);width:26px;height:26px;border-radius:8px;background:var(--key);color:var(--c);font-weight:700;font-size:15px;display:grid;place-items:center}.plan code{background:#33353b;border-radius:6px;padding:1px 6px;overflow-wrap:anywhere}
 .talk{list-style:none;padding:0;margin:0;display:grid;gap:10px}.talk li{justify-self:start;max-width:86%;background:var(--panel);border-radius:16px 16px 16px 4px;padding:10px 14px;line-height:1.4}.talk li.moi{justify-self:end;background:var(--key);border-radius:16px 16px 4px 16px}.talk strong{display:block;color:var(--c);font-size:14px}
 .url{font:17px/1.9 var(--mono);background:var(--well);border-radius:14px;padding:12px 16px;overflow-wrap:anywhere}.url span:nth-child(odd){color:var(--c)}.parts{list-style:none;padding:0;margin:0;display:grid;gap:12px}.parts li{display:grid;gap:3px;line-height:1.4}.parts code{color:var(--c);font-size:17px}
+/* L'aperçu d'une page entière : l'onglet, puis ce que le navigateur a compris. */
+.navi{background:var(--panel);border-radius:14px;overflow:hidden}.navi .preview{border-radius:0;height:150px}.ong{padding:8px 10px 0}.ong span{display:block;width:max-content;max-width:78%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#fff;color:#1b1c1f;font-size:15px;font-weight:600;padding:6px 16px;border-radius:10px 10px 0 0}
+.navi dl{display:grid;gap:4px;padding:10px 14px}.navi dl div{display:flex;justify-content:space-between;gap:12px;font-size:15px}.navi dt{color:var(--dim)}.navi dd{font-weight:700;color:var(--no);text-align:right}.navi .ok dd{color:var(--ok)}
+.navi.tel{width:236px;justify-self:center;margin:0 auto;padding:12px 8px;border-radius:26px;background:#0a0a0b;border:1px solid var(--line)}.navi.tel .preview{height:270px;border-radius:16px}.avap .navi.tel .preview{height:230px}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px}.modes p{font-size:15px;text-align:center;color:var(--dim);margin-top:4px}
+.fichier{display:grid;gap:6px}.nomf{font:600 15px var(--mono);color:var(--c)}
 .avap{display:grid;gap:8px}.avap .preview{height:150px;min-height:0}.avap h2{font-size:17px}.avap h2:nth-of-type(2){margin-top:8px}
 .inst{display:none!important}
 
