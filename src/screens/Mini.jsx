@@ -77,7 +77,7 @@ function Order({ id, close, go }) {
     <div className="lbody split" ref={body}>
       <div className="side"><p className="tag">{place}</p><h1>{job.title}</h1><p><Say text={job.ask} /></p>
         {job.asks && <ol className="asks">{job.asks.map((x, i) => <li key={i}><Say text={x} /></li>)}</ol>}
-        {job.table?.map((t) => <div className="tab" key={t.nom}><table><caption>La table {t.nom}, au départ</caption><thead><tr>{Object.keys(t.l[0]).map((k) => <th key={k} scope="col">{k}</th>)}</tr></thead><tbody>{t.l.map((l, i) => <tr key={i}>{Object.values(l).map((x, j) => <td key={j}>{x === null ? 'NULL' : String(x)}</td>)}</tr>)}</tbody></table></div>)}
+        {job.table?.map((t) => <div className="tab" key={t.nom}><table><caption>Le tableau {t.nom}, au départ</caption><thead><tr>{Object.keys(t.l[0]).map((k) => <th key={k} scope="col">{k}</th>)}</tr></thead><tbody>{t.l.map((l, i) => <tr key={i}>{Object.values(l).map((x, j) => <td key={j}>{x === null ? 'NULL' : String(x)}</td>)}</tr>)}</tbody></table></div>)}
         {want?.out?.length > 0 && <section className="goals"><h2>Ce qui doit s’afficher</h2><div className="console">{want.out.map((x, i) => <pre key={i}>{x || ' '}</pre>)}</div>{job.melange && <p className="dim">L’ordre des lignes peut changer.</p>}</section>}
         <section className="goals"><h2>{mots[0]}</h2><ul className="tests">{buts.map(but)}</ul></section>
         {!m.ok && <div className="row">{m.help < 2 && <button type="button" className="quiet" onClick={() => save({ help: m.help + 1 })}><Lightbulb size={18} />{m.help ? 'Voir la solution' : 'Je bloque, montre-moi les étapes'}</button>}
