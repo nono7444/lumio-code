@@ -1,0 +1,91 @@
+// Pour écrire les leçons HTML et CSS. Règle du cours : deux nouveautés au plus par leçon (`neuf`), une explication par nouveauté,
+// et un exercice ne se sert que de mots déjà vus. `node outils-test/nouveautes.mjs` le contrôle.
+// Un code s'écrit soit en HTML (un texte), soit en [css, html]. Les vérifications sont tirées de la solution.
+const pad = (n) => '  '.repeat(n)
+// Range du CSS écrit court : 'h1{color:gold}' devient un bloc lisible.
+export function tree(css) {
+  const root = { kids: [] }, open = [root]; let buf = ''
+  for (const ch of css) {
+    const top = open.at(-1)
+    if (ch === '{') { const r = { sel: buf.trim(), kids: [] }; top.kids.push(r); open.push(r); buf = '' }
+    else if (ch === ';' || ch === '}') { if (buf.trim()) { const i = buf.indexOf(':'); top.kids.push({ p: buf.slice(0, i).trim(), v: buf.slice(i + 1).trim() }) } buf = ''; if (ch === '}') open.pop() }
+    else buf += ch
+  }
+  return root.kids
+}
+const show = (kids, n) => kids.map((k) => (k.p ? `${pad(n)}${k.p}: ${k.v};` : `${pad(n)}${k.sel} {\n${k.kids.length ? show(k.kids, n + 1) : pad(n + 1)}\n${pad(n)}}`)).join('\n')
+export const page = (x) => (typeof x === 'string' ? x : `<style>\n${show(tree(x[0]), 1) || '  '}\n</style>\n${x[1]}`)
+
+const NOM = { color: 'Couleur du texte', background: 'Couleur du fond', 'font-size': 'Taille du texte', padding: 'Vide à l’intérieur', margin: 'Vide autour', 'border-radius': 'Coins arrondis', border: 'Trait autour', display: 'Rangement', gap: 'Place entre les choses', 'justify-content': 'Place sur la ligne', 'align-items': 'Place en hauteur', 'flex-direction': 'Sens du rangement', 'grid-template-columns': 'Colonnes', 'aspect-ratio': 'Forme', 'min-height': 'Hauteur minimum', opacity: 'Transparence', transform: 'Mouvement', transition: 'Douceur', animation: 'Animation', 'container-type': 'Boîte mesurée' }
+const flat = (s) => s.toLowerCase().replace(/[’‘`]/g, "'").replace(/[\s\u00a0]+/g, ' ').replace(/[.!… ]+$/, '').trim()
+const tight = (s) => s.replace(/\s+/g, '').replace(/;}/g, '}')
+// Même valeur, même si elle est écrite autrement : white et #fff, repeat(2, 1fr) et 1fr 1fr.
+function value(p, v) {
+  const el = document.createElement('i').style
+  el.setProperty(p, v); v = (el.getPropertyValue(p) || v).replace(/repeat\((\d+), ?([^()]+)\)/g, (_, n, x) => Array(+n).fill(x).join(' ')).replace(/^1 \/ 1$/, '1').replace(/^flex-(start|end)$/, '$1')
+  if (/^(color|background)$/.test(p) && !v.includes('(--')) { const c = document.createElement('canvas').getContext('2d'); c.fillStyle = '#010203'; c.fillStyle = v; if (c.fillStyle !== '#010203') v = c.fillStyle }
+  return tight(v)
+}
+const rules = (kids, at) => kids.flatMap((k) => (k.p ? [] : /^@(media|container)/.test(k.sel) ? rules(k.kids, k.sel) : k.sel[0] === '@' ? [{ frames: k }] : [...k.kids.filter((d) => d.p).map((d) => ({ at, sel: k.sel, ...d })), ...k.kids.filter((d) => d.sel).map((d) => ({ inner: d, sel: k.sel }))]))
+const id = (r) => JSON.stringify(r)
+function cssTests(start, sol, free) {
+  const had = new Set(rules(tree(start)).map(id)), todo = rules(tree(sol)).filter((r) => !had.has(id(r))), many = new Set(todo.map((r) => r.sel)).size > 1, ats = [...new Set(todo.map((r) => r.at).filter(Boolean))]
+  return [...ats.map((at) => ({ say: `La condition \`${at}\``, dom: (c) => tight(c.css).includes(tight(at)) })), ...todo.flatMap((r) => {
+    if (r.frames) return [{ say: `Les étapes de \`${r.frames.sel}\``, dom: (c) => { const t = tight(c.css), i = t.indexOf(tight(r.frames.sel) + '{'); return i >= 0 && r.frames.kids.every((k) => k.kids.every((d) => t.slice(i).split('}}')[0].concat('}').replace(/0%\{/, 'from{').replace(/100%\{/, 'to{').includes(tight(`${k.sel}{${d.p}:${d.v}}`)))) } }]
+    if (r.inner) return r.inner.kids.map((d) => ({ say: `Rangé dans \`${r.sel}\` : \`${r.inner.sel}\` avec \`${d.p}: ${d.v}\``, dom: (c) => { const t = tight(c.css), i = t.indexOf(tight(r.sel) + '{'); return i >= 0 && t.slice(i).replace(/background-color/g, 'background').includes(tight(`${r.inner.sel}{${d.p}:${d.v}}`)) } }))
+    const any = free.includes(r.p), name = r.p.startsWith('--') ? `Le nom \`${r.p}\`` : NOM[r.p] || `\`${r.p}\``
+    return [{ say: `${name} : ${any ? 'à toi de choisir' : r.v}${many || r.at ? `, pour \`${r.sel}\`` : ''}${r.at ? ', dans la condition' : ''}`, dom: (c) => {
+      const get = (p) => (r.at ? c.media(new RegExp(r.at.match(/\d+px/)?.[0] ? '\\b' + r.at.match(/\d+px/)[0] : 'reduce'), r.sel, p) : c.top(r.sel, p)), v = get(r.p) || (r.p === 'background' ? get('background-color') : '')
+      return any ? !!v : !!v && value(r.p, v) === value(r.p, r.v)
+    } }]
+  })]
+}
+const VOID = new Set(['img', 'input', 'br'])
+export function nodes(html) {
+  const all = [], open = []
+  for (const m of html.matchAll(/<(\/?)([a-z]\w*)([^>]*)>|([^<]+)/g)) {
+    if (m[4]) { if (open.length) open.at(-1).text += m[4]; continue }
+    if (m[1]) { open.pop(); continue }
+    const n = { tag: m[2], attrs: Object.fromEntries([...m[3].matchAll(/([\w-]+)(?:="([^"]*)")?/g)].map((a) => [a[1], a[2] ?? ''])), text: '', up: open.at(-1), kids: 0 }
+    if (n.up) n.up.kids++
+    all.push(n); if (!VOID.has(n.tag)) open.push(n)
+  }
+  return all
+}
+const attrOk = (k, want, got) => (got == null ? false : k === 'alt' ? got.trim().length > 3 : k === 'class' ? want.split(' ').every((x) => got.split(/\s+/).includes(x)) : flat(got).replace(/\/$/, '') === flat(want).replace(/\/$/, ''))
+function htmlTests(sol, free) {
+  const all = nodes(sol), done = new Set(), out = []
+  for (const n of all) {
+    const sel = n.up ? `${n.up.tag} > ${n.tag}` : n.tag
+    if (done.has(sel)) continue
+    done.add(sel)
+    const l = all.filter((x) => x.tag === n.tag && (!n.up || x.up?.tag === n.up.tag)), leaf = l.every((x) => !x.kids && !VOID.has(x.tag)), at = l.length === 1 ? Object.entries(n.attrs).map(([k, v]) => (k === 'alt' ? 'une description dans `alt`' : `\`${k}${v ? `="${v}"` : ''}\``)).join(' et ') : ''
+    out.push({ say: `${l.length > 1 ? l.length + ' × ' : ''}\`<${n.tag}>\`${n.up ? ` dans \`<${n.up.tag}>\`` : ''}${at ? `, avec ${at}` : ''}${leaf ? ` : ${free ? 'ton texte' : l.map((x) => x.text.trim()).join(', ')}` : ''}`, dom: (c) => {
+      const got = c.all(sel)
+      return got.length === l.length && l.every((x, i) => (!leaf || (free ? got[i].textContent.trim() : flat(got[i].textContent) === flat(x.text))) && Object.entries(x.attrs).every(([k, v]) => attrOk(k, v, got[i].getAttribute(k))))
+    } })
+  }
+  if (all.length > 1) out.push({ say: 'Tout est dans le bon ordre', dom: (c) => { let i = 0; for (const e of c.all('body *')) if (e.localName === all[i]?.tag) i++; return i === all.length } })
+  if (all.some((n) => !VOID.has(n.tag))) out.push({ say: 'Chaque marque ouverte est fermée', dom: (c) => { const t = c.html.replace(/<style[\s\S]*?<\/style>/g, ''); return [...new Set(all.map((n) => n.tag))].filter((x) => !VOID.has(x)).every((x) => (t.match(new RegExp(`<${x}(?![\\w])`, 'g')) || []).length === (t.match(new RegExp(`</${x}>`, 'g')) || []).length) } })
+  return out
+}
+// Exercice de code. o : libre (réglages au choix), texte (textes au choix), tests (en plus), seuls (à la place), but, was.
+export const W = (q, plan, start, sol, hint, o = {}) => {
+  const [c0, h0] = typeof start === 'string' ? ['', start] : start, [c1, h1] = typeof sol === 'string' ? ['', sol] : sol, { libre = [], texte, tests = [], seuls, ...more } = o
+  return { t: 'code', q, plan, start: page(start), sol: page(sol), hint, tests: seuls || [...cssTests(c0, c1, libre), ...(h0 !== h1 ? htmlTests(h1, texte) : []), ...tests], ...more }
+}
+// Une explication sans « avant ».
+export const I2 = (title, simple, text, code, ...pas) => ({ t: 'info', title, simple, text, code: page(code), view: true, pas })
+// La même page, seul le CSS change.
+export const S = (q, plan, html, start, sol, hint, o) => W(q, plan, [start, html], [sol, html], hint, o)
+// Une explication : la page sans la nouveauté, puis avec.
+export const N = (title, simple, text, avant, code, ...pas) => ({ t: 'info', title, simple, text, avant: page(avant), code: page(code), view: true, pas })
+export const Q = (q, opts, a, why, code, o) => ({ t: 'choice', q, opts, a, why, code: code && page(code), ...o })
+export const M = (q, ...pairs) => ({ t: 'match', q, pairs })
+// Trous : dans `code`, les réponses sont entre [[ ]]. `faux` : les autres étiquettes.
+export const F = (q, code, faux, why, o) => { const c = page(code), a = [...c.matchAll(/\[\[(.+?)\]\]/g)].map((m) => m[1]), bank = [...a, ...faux].sort((x, y) => (x < y ? -1 : 1)); return { t: 'fill', q, code: c.replace(/\[\[.+?\]\]/g, '___'), bank, a, why, ...o } }
+// Ligne fausse : le code juste, la bonne ligne, et ce qui est écrit à la place.
+export const B = (q, code, good, bad, why, o) => { const l = page(code).split('\n'), i = l.findIndex((x) => x.trim() === good); if (i < 0) throw Error(`Ligne introuvable : ${good}`); l[i] = l[i].replace(good, bad); return { t: 'bug', q, code: l.join('\n'), line: i + 1, why, ...o } }
+export const O = (q, code, why, o) => { const s = W(q, [], typeof code === 'string' ? '' : ['', ''], code, ''); return { t: 'order', q, lines: s.sol.split('\n').filter((x) => x.trim()), src: { t: 'code', tests: s.tests }, why, ...o } }
+export const L = (id, key, title, neuf, steps, plus = []) => ({ id, key, title, neuf, steps, plus })
+export const dom = (say, x) => ({ say, dom: x })

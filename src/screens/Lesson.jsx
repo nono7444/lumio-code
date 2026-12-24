@@ -8,10 +8,13 @@ import { Cap, Luci, Battery, Editor, Output, Preview, ReactPreview, TermBox, She
 import { Say, SayRich, Helpers, Asker, LineCode, Course } from '../ui/words.jsx'
 import { run } from '../run/index.js'
 import { openTerm, typeTerm, gradeTerm } from '../run/term.js'
-import { hasMini } from '../content/mini.js'
+import { hasMini, chapterKey } from '../content/mini.js'
 
 const mix = (a, seed) => { const o = a.map((v, i) => [v, i]); let h = seed * 9301 + 49297; for (let i = o.length - 1; i > 0; i--) { h = (h * 9301 + 49297) % 233280; const j = Math.floor(h / 233280 * (i + 1));[o[i], o[j]] = [o[j], o[i]] } return o }
 const notSame = (a, seed) => { let r = mix(a, seed), k = 1; while (r.every(([, i], n) => i === n) && k < 9) r = mix(a, seed + k++); return r }
+
+// Un code HTML complet se montre. Un bout de CSS tout seul n'aurait rien à montrer.
+const shows = (code) => (/^\s*</.test(code) && code.replace(/<style>[\s\S]*<\/style>/, '').trim() ? code : null)
 
 const HOW = {
   choice: 'Touche la bonne réponse, puis Vérifier.',
@@ -182,21 +185,24 @@ export default function Lesson({ id, close, again }) {
     if (diploma) set((x) => ({ diplomas: { ...x.diplomas, [course.id]: new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) } }))
     sound('win'); finish({ sparks, miss, diploma })
   }
-  if (end?.diploma) return <div className="lesson end"><div className="lbody"><Luci mood="win" size={120} /><h1>Cursus {course.name} terminé</h1><Diploma c={course} name={st.name} date={st.diplomas[course.id]} /><p>Ton diplôme est rangé dans ton profil.</p></div><div className="foot">{hasMini(`${course.id}/${course.chapters.length - 1}`) && <Cap className="wide" onClick={() => again(`mini:${course.id}/${course.chapters.length - 1}`, true)}>Le grand projet à coder</Cap>}<Cap tone="course" className="wide" onClick={close}>Revenir au parcours</Cap></div></div>
+  if (end?.diploma) return <div className="lesson end"><div className="lbody"><Luci mood="win" size={120} /><h1>Cursus {course.name} terminé</h1><Diploma c={course} name={st.name} date={st.diplomas[course.id]} /><p>Ton diplôme est rangé dans ton profil.</p></div><div className="foot">{hasMini(chapterKey(course, course.chapters.length - 1)) && <Cap className="wide" onClick={() => again('mini:' + chapterKey(course, course.chapters.length - 1), true)}>Le grand projet à coder</Cap>}<Cap tone="course" className="wide" onClick={close}>Revenir au parcours</Cap></div></div>
   if (end) return <div className="lesson end"><div className="lbody"><Luci mood="win" size={150} /><h1>{review ? 'Révision finie' : drill ? 'Série terminée' : 'Leçon réussie'}</h1><p>{review ? '' : `${lesson.title}. `}{end.miss === 0 ? 'Aucune erreur.' : `${end.miss} erreur${end.miss > 1 ? 's' : ''}, toutes corrigées.`}</p><p className="gain"><Zap size={22} />{end.sparks} étincelles</p></div><div className="foot">{!review && hasMini(drill || id) && <Cap tone="course" className="wide" onClick={() => again('mini:' + (drill || id), true)}>Mon mini-projet à coder</Cap>}{!review && lesson.key !== 'projet' && <Cap className="wide" onClick={() => again(drill || id)}>{fresh(drill || id, st.seen) >= 10 ? '10 nouveaux exercices' : 'Encore 10 exercices'}</Cap>}<Cap tone={!review && hasMini(drill || id) ? 'bone' : 'course'} className="wide" onClick={close}>Revenir au parcours</Cap></div></div>
+  // Trou, ordre, ligne fausse : la page terminée s'affiche dès que c'est juste.
+  const page = s.t === 'fill' ? shows(s.a.reduce((c, x) => c.replace('___', () => x), s.code)) : s.t === 'order' ? shows(s.lines.join('\n')) : null
   const label = busy ? 'Vérification…' : s.t === 'info' ? 'Continuer' : fb ? (fb.ok ? 'Continuer' : s.t === 'code' ? 'Corriger mon code' : 'Corriger') : s.t === 'code' && s.lang !== 'yaml' && s.lang !== 'docker' ? 'Lancer et vérifier' : 'Vérifier'
   return <Asker><div className="lesson">
     <header className="ltop"><button type="button" className="icon" aria-label="Mettre en pause" onClick={() => setLeave(true)}><Pause fill="currentColor" /></button>
       <div className="prog" role="progressbar" aria-label="Avancement" aria-valuemin={0} aria-valuemax={queue.length} aria-valuenow={at}>{queue.map((_, i) => <i key={i} className={i < at ? 'on' : i === at ? 'cur' : ''} />)}</div><Battery n={st.cells} /></header>
     <div className={`lbody ${s.t === 'code' || s.t === 'term' ? 'split' : ''}`} ref={body} key={at}>
-      {s.t === 'info' ? <><h1>{s.title}</h1><Course s={s} vue={s.view && (s.lang === 'react' ? <ReactPreview code={s.code} tv={s.tv} /> : s.avant ? <div className="avap"><h2>Avant</h2><Preview html={s.avant} /><h2>Après</h2><Preview html={s.code} /></div> : <Preview html={s.code} />)} /><Helpers key={at} s={s} /></>
+      {s.t === 'info' ? <>{s.neuf && <p className="tag">{s.neuf}</p>}<h1>{s.title}</h1><Course s={s} vue={s.view && (s.lang === 'react' ? <ReactPreview code={s.code} tv={s.tv} /> : s.avant ? <div className="avap"><h2>Avant</h2><Preview html={s.avant} /><h2>Après</h2><Preview html={s.code} /></div> : <Preview html={s.code} />)} /><Helpers key={at} s={s} /></>
         : <><div className="side">{s.warm && <p className="tag">Rappel de la leçon d’avant</p>}{s.missed && <p className="tag">Tu l’avais raté, on le refait</p>}<h1 className={`q ${s.q.length > 95 ? 'long' : ''}`}><Say text={s.q} /></h1><p className="how">{DESK ? HOW[s.t].replace(/Touche/g, 'Clique sur').replace(/touche/g, 'clique sur') : HOW[s.t]}</p>
           {s.plan && <section className="plan"><h2>Les étapes</h2><ol>{s.plan.map((x) => <li key={x}><span><Say text={x} /></span></li>)}</ol></section>}<Helpers key={at} s={s} course={recall} />{(s.t === 'code' || s.t === 'term') && <Goals s={s} res={res} />}</div><div className="work">
           {s.t === 'choice' && <Choice {...{ s, val, setVal, shown, out }} ok={fb?.ok} />}{s.t === 'fill' && <Fill {...{ s, val, setVal, shown }} />}
           {s.t === 'order' && <Order {...{ s, val, setVal, shown }} seed={s.n + 3} />}{s.t === 'type' && <Type {...{ s, val, setVal, shown }} ok={fb?.ok} enter={() => ready && !fb && go()} />}{s.t === 'bug' && <Bug {...{ s, val, setVal, shown, out }} ok={fb?.ok} />}
           {s.t === 'match' && <Match {...{ s, val, setVal }} seed={s.n + 5} miss={() => { sound('no'); setMiss((m) => m + 1) }} />}
           {s.t === 'term' && <Shell {...{ s, val, res }} setVal={(v) => { setVal(v); setRes(null); if (fb && !fb.ok) setFb(null) }} hint={hint > 0} sol={hint > 1} onHint={() => setHint((h) => Math.min(2, h + 1))} />}
-          {s.t === 'code' && <Write {...{ s, val, res, busy }} setVal={(v) => { setVal(v); if (fb && !fb.ok) setFb(null) }} hint={hint > 0} sol={hint > 1} onHint={() => setHint((h) => Math.min(2, h + 1))} />}</div></>}
+          {s.t === 'code' && <Write {...{ s, val, res, busy }} setVal={(v) => { setVal(v); if (fb && !fb.ok) setFb(null) }} hint={hint > 0} sol={hint > 1} onHint={() => setHint((h) => Math.min(2, h + 1))} />}
+          {fb?.ok && s.lang === 'html' && page && <div className="avap"><h2>Voilà ce que ça donne</h2><Preview html={page} /></div>}</div></>}
     </div>
     <div className={`foot ${fb ? (fb.ok ? 'fok' : 'fno') : ''}`}>
       {fb && <div className="fb" role="status"><Luci mood={fb.ok ? 'win' : 'sad'} size={64} /><div><strong>{fb.ok ? (fails ? 'Corrigé' : 'Bien vu') : fails > 1 ? 'Pas encore' : 'Presque'}</strong><p><Say text={fb.why} /></p></div></div>}

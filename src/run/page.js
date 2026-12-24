@@ -47,12 +47,15 @@ const frame = (html) => new Promise((ok, no) => {
 })
 export async function checkPage(code, goals) {
   const f = await frame(code), d = f.contentDocument, w = f.contentWindow
+  // La page peut avoir été calculée avant que le cadre ait sa taille : on le redimensionne pour que vh et vw soient justes.
+  for (const h of [700, 800]) { f.style.height = h + 'px'; void f.offsetHeight; void d.documentElement.offsetHeight; w.getComputedStyle(d.body).height }
   const css = [...code.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]).join('\n').replace(/\/\*[\s\S]*?\*\//g, '')
   const all = (s) => [...d.querySelectorAll(s)], cs = (el, p) => w.getComputedStyle(el).getPropertyValue(p).trim()
   const probe = d.createElement('i'); d.body.append(probe)
   const color = (v) => { probe.style.color = ''; probe.style.color = v; return cs(probe, 'color') }
-  const rules = []
-  const walk = (list, cond) => { for (const r of list) { if (r.selectorText) { rules.push({ sel: r.selectorText, style: r.style, cond }); if (r.cssRules?.length) walk([...r.cssRules].map((x) => (x.selectorText ? { selectorText: x.selectorText.replaceAll('&', r.selectorText), style: x.style, cssRules: x.cssRules } : x)), cond) } else if (r.cssRules && r.type !== 7) walk(r.cssRules, cond + ' ' + r.cssText.split('{')[0]) } }
+  const shape = (v) => { probe.style.cssText = 'display:inline-block;transform:' + v; return cs(probe, 'transform') }
+  const rules = [], keys = []
+  const walk = (list, cond) => { for (const r of list) { if (r.selectorText) { rules.push({ sel: r.selectorText, style: r.style, cond }); if (r.cssRules?.length) walk([...r.cssRules].map((x) => (x.selectorText ? { selectorText: x.selectorText.replaceAll('&', r.selectorText), style: x.style, cssRules: x.cssRules } : x)), cond) } else if (r.type === 7) keys.push(r); else if (r.cssRules) walk(r.cssRules, cond + ' ' + r.cssText.split('{')[0]) } }
   for (const s of [...d.styleSheets].slice(1)) walk(s.cssRules, '')
   const c = {
     code, css, d, all, q: (s) => d.querySelector(s), cs, color, rules,
@@ -61,8 +64,13 @@ export async function checkPage(code, goals) {
     is: (s, p, v) => c.every(s, (e) => cs(e, p) === v),
     cols: (s) => { const e = d.querySelector(s); return !e || cs(e, 'display') !== 'grid' ? 0 : cs(e, 'grid-template-columns').split(' ').filter((x) => parseFloat(x) > 0).length },
     at: (px, fn) => { f.style.width = px + 'px'; void f.offsetWidth; void d.documentElement.offsetWidth; try { return fn() } finally { f.style.width = '390px'; void f.offsetWidth; void d.documentElement.offsetWidth } },
-    // Un réglage écrit sous une condition ou un état, impossible à lire dans la page au repos.
-    rule: (re, fn) => rules.some((r) => re.test(r.sel) && fn(r.style, r.cond)),
+    // Même forme : on compare le résultat calculé par le navigateur, à un cheveu près.
+    sameShape: (got, want) => { probe.style.cssText = 'display:inline-block;transform:' + want; const n = (x) => (x === 'none' ? 'matrix(1, 0, 0, 1, 0, 0)' : x).match(/-?[\d.]+(?:e-?\d+)?/g).map(Number), a = n(got), b = n(cs(probe, 'transform')); return a.length === b.length && a.every((x, i) => Math.abs(x - b[i]) < 0.002) },
+    // Un état (:hover, :active) ne se voit pas dans une page au repos : on lit la règle qui vise ces éléments.
+    state: (s, etat, p, v) => all(s).length > 0 && all(s).every((e) => rules.some((r) => !r.cond.trim() && r.sel.split(',').some((x) => x.includes(':' + etat) && e.matches(x.replaceAll(':' + etat, '').trim() || '*')) && (p === 'background' ? color(r.style.backgroundColor) === color(v) && r.style.backgroundColor : p === 'transform' ? r.style.transform && c.sameShape(r.style.transform.startsWith('matrix') ? r.style.transform : shape(r.style.transform), v) : +r.style.getPropertyValue(p) === +v && r.style.getPropertyValue(p) !== ''))),
+    frames: (name, p, from, to) => { const k = keys.filter((x) => x.name === name).at(-1); const at = (t) => [...(k?.cssRules || [])].filter((x) => x.keyText.split(',').some((y) => y.trim() === t)).map((x) => x.style.getPropertyValue(p)).filter(Boolean).pop(); return !!k && +(at('0%') ?? 1) === +from && +(at('100%') ?? 1) === +to && (at('0%') ?? at('100%')) !== undefined },
+    usesVar: (s, p, name) => all(s).some((e) => rules.some((r) => { try { return e.matches(r.sel) && new RegExp(`var\\(\\s*--${name}\\b`).test(r.style.cssText) } catch { return false } })),
+    nests: (s, inner) => { const want = inner.replace(/\s/g, ''), find = (l) => [...l].some((r) => r.selectorText && ((r.selectorText.split(',').some((x) => x.trim() === s) && [...r.cssRules].some((k) => k.selectorText && [want, want.replace('&', '')].includes(k.selectorText.replace(/\s/g, '')))) || find(r.cssRules))); return [...d.styleSheets].slice(1).some((x) => find(x.cssRules)) },
     // Sans les transitions, pour lire tout de suite la couleur d'arrivée.
     still: (fn) => { const s = d.createElement('style'); s.textContent = '*{transition:none!important}'; d.body.append(s); try { return fn() } finally { s.remove() } },
   }

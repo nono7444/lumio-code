@@ -12,14 +12,16 @@ export function checkHTML({ html = '', css = '', js = '' }, tests) {
   const allCss = css + '\n' + split(html).css
   const rs = rules(allCss)
   const flat = (list) => list.flatMap((r) => (r.cssRules && !r.selectorText ? flat([...r.cssRules]) : [r]))
-  const prop = (sel, p) => flat(rs).filter((r) => r.selectorText?.split(',').map((x) => x.trim()).includes(sel)).map((r) => r.style?.getPropertyValue(p).trim()).filter(Boolean).pop() || ''
+  const read = (list, sel, p) => list.filter((r) => r.selectorText?.split(',').map((x) => x.trim()).includes(sel)).map((r) => r.style?.getPropertyValue(p).trim()).filter(Boolean).pop() || ''
+  // prop lit partout, top seulement hors des blocs @media et @container.
+  const prop = (sel, p) => read(flat(rs), sel, p), top = (sel, p) => read(rs, sel, p)
   // Valeur d'un réglage dans un bloc @media / @container dont la condition correspond à re.
   const media = (re, sel, p) => {
     const inside = (list) => list.flatMap((r) => (r.cssRules && !r.selectorText ? (re.test(r.conditionText || r.containerQuery || r.cssText.split('{')[0]) ? flat([...r.cssRules]) : inside([...r.cssRules])) : r.cssRules?.length ? [...r.cssRules].filter((n) => n.cssRules && re.test(n.conditionText || n.cssText.split('{')[0])).flatMap((n) => [...n.cssRules].map((d) => ({ selectorText: d.selectorText || r.selectorText, style: d.style }))) : []))
     return inside(rs).filter((r) => r.selectorText?.split(',').map((x) => x.trim()).includes(sel)).map((r) => r.style?.getPropertyValue(p).trim()).filter(Boolean).pop() || ''
   }
   const script = [...doc.querySelectorAll('script')].map((x) => x.textContent).join('\n')
-  const ctx = { media, script, doc, q: (s) => doc.querySelector(s), all: (s) => [...doc.querySelectorAll(s)], text: (s) => doc.querySelector(s)?.textContent.trim() || '', prop, html, css: allCss, js }
+  const ctx = { media, script, doc, q: (s) => doc.querySelector(s), all: (s) => [...doc.querySelectorAll(s)], text: (s) => doc.querySelector(s)?.textContent.trim() || '', prop, top, html, css: allCss, js }
   const res = tests.map((t) => { try { return !!(t.dom ? t.dom(ctx) : true) } catch { return false } })
   return { lines: [], error: null, tests: res, ok: res.every(Boolean) }
 }
@@ -36,7 +38,8 @@ export function liveCheck(html, { click, then: [sel, want] }) {
     addEventListener('message', h); document.body.append(f)
   })
 }
+// Les images des exercices sont inventées (chat.jpg) : un petit dessin les remplace, sauf « absente… » qui montre le texte de alt.
 export function pageOf({ html = '', css = '', js = '', base = BLANK }) {
-  const hook = `<script>(()=>{const s=(t,a)=>parent.postMessage({lumio:1,t,x:a.map(v=>typeof v==='object'?JSON.stringify(v):String(v)).join(' ')},'*');for(const k of['log','error'])console[k]=(...a)=>s(k==='log'?'out':'err',a);addEventListener('error',e=>s('err',[e.message]));document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a');if(a)e.preventDefault()});document.addEventListener('submit',e=>e.preventDefault())})()<\/script>`
+  const hook = `<script>(()=>{const s=(t,a)=>parent.postMessage({lumio:1,t,x:a.map(v=>typeof v==='object'?JSON.stringify(v):String(v)).join(' ')},'*');for(const k of['log','error'])console[k]=(...a)=>s(k==='log'?'out':'err',a);addEventListener('error',e=>s('err',[e.message]));addEventListener('error',e=>{const i=e.target;if(i.tagName!=='IMG')return;const n=i.getAttribute('src')||'';if(!/^[\\w-]+\\.(jpg|png)$/.test(n)||/^absente/.test(n))return;const h=[...n].reduce((a,c)=>(a*31+c.charCodeAt(0))%360,7);i.src='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="90"><rect width="120" height="90" fill="hsl('+h+' 55% 72%)"/><circle cx="92" cy="24" r="11" fill="hsl('+(h+40)+' 90% 88%)"/><path d="M0 90V66l34-26 26 22 22-14 38 30v12z" fill="hsl('+h+' 40% 42%)"/><text x="60" y="84" font-family="sans-serif" font-size="11" text-anchor="middle" fill="white">'+n+'</text></svg>')},true);document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a');if(a)e.preventDefault()});document.addEventListener('submit',e=>e.preventDefault())})()<\/script>`
   return `<!DOCTYPE html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${base}\n${css}</style>${hook}${html}${js ? `<script>${js.replace(/<\/script/gi, '<\\/script')}<\/script>` : ''}</html>`
 }

@@ -2,18 +2,19 @@ import { useState, useRef } from 'react'
 import { ChevronDown, Check, Lock, Award, RotateCcw, Play, Pause, Code2 } from 'lucide-react'
 import { useStore, set } from '../store.js'
 import { courses, upcoming, byId, lessonsOf, findLesson } from '../content/index.js'
-import { hasMini } from '../content/mini.js'
+import { hasMini, chapterKey } from '../content/mini.js'
 import { fresh } from '../content/drills.js'
+import { isOpen as opened } from '../content/migrer.js'
 import { Cap, Luci, Stats, Sheet } from '../ui/kit.jsx'
 
 const left = (id, seen) => { const n = fresh(id, seen); return n >= 10 ? `Il reste ${n} exercices que tu n’as jamais vus. Ils passent en premier.` : n > 0 ? `Il te reste ${n} exercice${n > 1 ? 's' : ''} jamais vu${n > 1 ? 's' : ''}. Ensuite, on reprend les plus anciens.` : 'Tu as tout vu sur cette leçon, bravo ! On reprend les plus anciens.' }
-const GHOST = [['A', 'Z', 'E'], ['Q', 'S', 'D'], ['W', 'X', 'C'], ['Ctrl', 'Alt']]
+const GHOST = [['A', 'Z', 'E'], ['Q', 'S', 'D'], ['W', 'X', 'C']]
 export default function Learn({ open }) {
   const s = useStore(), c = byId(s.course), all = lessonsOf(c)
   const [pick, setPick] = useState(false), [seen, setSeen] = useState(null), [ask, setAsk] = useState(null)
   const now = c.chapters.findIndex((x) => x.lessons.some((l) => !s.done[l.id])), here = seen ?? (now < 0 ? c.chapters.length - 1 : now)
-  const big = `${c.id}/${here}`, ch = c.chapters[here], ls = ch.lessons, top = useRef(null)
-  const isOpen = (l) => { const i = all.indexOf(l); return i === 0 || !!s.done[all[i - 1].id] }
+  const big = chapterKey(c, here), ch = c.chapters[here], ls = ch.lessons, top = useRef(null)
+  const isOpen = (l) => opened(all, l, s), next = ls.find((l) => !s.done[l.id] && isOpen(l))
   const n = ls.filter((l) => s.done[l.id]).length
   const last = Object.entries(s.pauses).sort((a, b) => b[1].when - a[1].when)[0], held = last && findLesson(last[0].replace('drill:', ''))
   const resume = () => { if (held && held.course.id !== c.id) set({ course: held.course.id }); open(last[0]) }
@@ -32,18 +33,18 @@ export default function Learn({ open }) {
     </div>
     <div className="board">
       {ls.map((l, i) => {
-        const done = !!s.done[l.id], cur = !done && isOpen(l), lock = !done && !cur
-        return <div className={`krow r${i}`} key={l.id}>
-          <i className="ghost" aria-hidden="true">{GHOST[i][0]}</i>
+        const done = !!s.done[l.id], cur = !done && isOpen(l), lock = !done && !cur, k = i % 3
+        return <div className={`krow r${k}`} key={l.id}>
+          <i className="ghost" aria-hidden="true">{GHOST[k][0]}</i>
           <div className="spot">
-            {cur && <span className="perch"><Luci size={72} /></span>}
-            <Cap tone={done ? 'lit' : cur ? 'bone' : 'dark'} className={`big ${cur ? 'now' : ''}`} disabled={lock} onClick={() => (done ? setAsk(l) : open(l.id))}
+            {l === next && <span className="perch"><Luci size={72} /></span>}
+            <Cap tone={done ? 'lit' : cur ? 'bone' : 'dark'} className={`big ${l === next ? 'now' : ''}`} disabled={lock} onClick={() => (done ? setAsk(l) : open(l.id))}
               aria-label={`${l.title}, ${done ? 'terminée' : cur ? 'à faire' : 'verrouillée'}`}>
               <span className="legend">{l.key}</span>
               <span className="sub">{s.pauses[l.id] ? <Pause size={14} fill="currentColor" /> : done ? <Check size={16} /> : lock ? <Lock size={14} /> : null}{l.title}</span>
             </Cap>
           </div>
-          <i className="ghost" aria-hidden="true">{GHOST[i][1]}</i><i className="ghost" aria-hidden="true">{GHOST[i][2] || '?'}</i>{[...['RTYUIO', 'FGHJKL', 'VBN,;:'][i % 3]].map((x) => <i key={x} className="ghost" aria-hidden="true">{x}</i>)}
+          <i className="ghost" aria-hidden="true">{GHOST[k][1]}</i><i className="ghost" aria-hidden="true">{GHOST[k][2]}</i>{[...['RTYUIO', 'FGHJKL', 'VBN,;:'][k]].map((x) => <i key={x} className="ghost" aria-hidden="true">{x}</i>)}
         </div>
       })}
       <div className="krow r3"><i className="ghost" aria-hidden="true">Ctrl</i>{hasMini(big) ? <Cap tone={n < ls.length ? 'dark' : s.minis[big]?.won ? 'lit' : 'bone'} className="bar-key" disabled={n < ls.length} onClick={() => open('mini:' + big)} aria-label={`Projet du chapitre${n < ls.length ? ', à ouvrir en finissant les leçons' : ''}`}>{n < ls.length ? <Lock size={16} /> : <Code2 size={20} />}Projet du chapitre</Cap> : <i className="space" aria-hidden="true" />}<i className="ghost" aria-hidden="true">Fn</i></div>

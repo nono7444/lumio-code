@@ -1,18 +1,16 @@
 import tracker from './tracker.js'
 import base from './apibase.js'
 import clair from './clair.js'
-import sHtml from './simple/html.js'
 import sJs from './simple/js.js'
 import sTs from './simple/ts.js'
 import sPy from './simple/py.js'
 import sServeur from './simple/serveur.js'
 import sEcrans from './simple/ecrans.js'
 import sApi from './simple/api.js'
-import html from './html.js'
+import html from './html/index.js'
 import js from './js.js'
 import ts from './ts.js'
 import py from './py.js'
-import html2 from './html2.js'
 import js2 from './js2.js'
 import ts2 from './ts2.js'
 import py2 from './py2.js'
@@ -25,9 +23,9 @@ import app from './app.js'
 
 const D = 'Débutant', N = 'Intermédiaire', A = 'Avancé', X = 'Expert', P = 'Projet final'
 const build = (parts, titles) => titles.map(([title, level], i) => ({ title, level, lessons: parts[i] }))
-const simple = [sHtml, sJs, sTs, sPy, sServeur, sEcrans, sApi]
+const simple = [sJs, sTs, sPy, sServeur, sEcrans, sApi]
 export const courses = [
-  { id: 'html', name: 'HTML et CSS', short: 'HTML', color: '#ff8a5c', use: 'Tout ce qui s’affiche dans tes pages', lang: 'html', chapters: build([html, ...html2], [['Premières pages', D], ['Mise en page', N], ['Formulaires et structure', N], ['Tous les écrans', A], ['Animations et CSS moderne', X], ['Page de cinéma', P]]) },
+  { id: 'html', name: 'HTML et CSS', short: 'HTML', color: '#ff8a5c', use: 'Tout ce qui s’affiche dans tes pages', lang: 'html', chapters: html },
   { id: 'js', name: 'JavaScript', short: 'JS', color: '#ffd95a', use: 'La base du serveur et des applis Lumio', lang: 'js', chapters: build([js, ...js2], [['Les bases', D], ['Tableaux', N], ['Fonctions et objets', N], ['Pages et API', A], ['Sous le capot', X], ['Moteur de recherche', P]]) },
   { id: 'ts', name: 'TypeScript', short: 'TS', color: '#6cb4ff', use: 'Du code Lumio qui prévient avant de casser', lang: 'ts', chapters: build([ts, ...ts2], [['Les types', D], ['Listes et unions', N], ['Génériques', N], ['Typer une API', A], ['Types experts', X], ['Client Radarr', P]]) },
   { id: 'py', name: 'Python', short: 'PY', color: '#62d6a4', use: 'Scripts pour ranger et surveiller ton serveur', lang: 'py', chapters: build([py, ...py2], [['Premiers scripts', D], ['Données et JSON', N], ['Fichiers et erreurs', N], ['Code efficace', A], ['Classes et décorateurs', X], ['Range-vidéos', P]]) },

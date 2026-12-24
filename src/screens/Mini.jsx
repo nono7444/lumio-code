@@ -2,7 +2,7 @@ import { useState, useEffect, useLayoutEffect, useRef } from 'react'
 import { ArrowLeft, Check, Lightbulb, Play, Shuffle, Zap } from 'lucide-react'
 import { useStore, set, get, win, sound } from '../store.js'
 import { byId, findLesson } from '../content/index.js'
-import { mini, hasMini } from '../content/mini.js'
+import { mini, hasMini, chapterKey } from '../content/mini.js'
 import { checkPage, typo } from '../run/page.js'
 import { Cap, Luci, Editor, Preview, Sheet, DESK, MOD } from '../ui/kit.jsx'
 import { Say, Asker, LineCode } from '../ui/words.jsx'
@@ -19,10 +19,10 @@ export default function Mini(p) {
   return ready ? <Order {...p} /> : null
 }
 function Order({ id, close, go }) {
-  const s = useStore(), big = id.includes('/'), [cid, ci] = id.split('/')
+  const s = useStore(), big = id.includes('/')
   const m = s.minis[id], job = useState(() => ({}))[0]
   if (job.n !== m.n) Object.assign(job, mini(id, m.n), { n: m.n })
-  const found = big ? null : findLesson(id), place = big ? byId(cid).chapters[ci].title : found.lesson.title
+  const found = big ? null : findLesson(id), place = big ? byId(id.split('/')[0]).chapters.find((_, i, l) => chapterKey({ id: id.split('/')[0], chapters: l }, i) === id).title : found.lesson.title
   const [res, setRes] = useState(null), [slip, setSlip] = useState(null), [busy, setBusy] = useState(false), [skip, setSkip] = useState(false), [gain, setGain] = useState(0), body = useRef(null), alive = useRef(true)
   useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
   const save = (p) => set((x) => ({ minis: { ...x.minis, [id]: { ...x.minis[id], ...p } } }))
@@ -41,7 +41,7 @@ function Order({ id, close, go }) {
     win((x) => ({ minis: { ...x.minis, [id]: { ...x.minis[id], ok: true, won: (x.minis[id].won || 0) + 1 } } }), got)
     sound('win'); setGain(got)
   }
-  const chap = found && found.course.chapters.findIndex((c) => c.lessons.includes(found.lesson)), next = found && `${found.course.id}/${chap}`
+  const chap = found && found.course.chapters.findIndex((c) => c.lessons.includes(found.lesson)), next = found && chapterKey(found.course, chap)
   const chapter = found && hasMini(next) && found.course.chapters[chap].lessons.every((l) => s.done[l.id])
   const left = res?.tests.filter((x) => !x).length
   return <Asker><div className="lesson mini">
