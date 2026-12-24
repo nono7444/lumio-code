@@ -3,7 +3,7 @@ import { startFs, HOME } from './run/shell.js'
 const KEY = 'lumio-code-1'
 export const MAX = 5, REFILL = 20 * 60e3
 const day = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`
-const fresh = () => ({ name: 'Norman', course: 'html', done: {}, weak: [], seen: {}, series: {}, pauses: {}, diplomas: {}, sparks: 0, streak: 0, last: '', cells: MAX, cellAt: 0, sound: true, project: { step: 0, files: null, finished: false }, studio: {}, fs: startFs(), cwd: HOME })
+const fresh = () => ({ name: 'Norman', course: 'html', done: {}, weak: [], seen: {}, recent: {}, series: {}, pauses: {}, diplomas: {}, sparks: 0, streak: 0, last: '', cells: MAX, cellAt: 0, sound: true, project: { step: 0, files: null, finished: false }, studio: {}, fs: startFs(), cwd: HOME })
 let s = fresh()
 try { const v = JSON.parse(localStorage.getItem(KEY)); if (v) s = { ...s, ...v } } catch { /* stockage indisponible */ }
 const IOS = import.meta.env.MODE === 'ios'
