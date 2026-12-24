@@ -24,7 +24,7 @@ export function LineCode({ code, lang }) {
 // Une explication : la phrase simple, l'image, le détail, le code, puis ce que fait le code.
 const Console = ({ out }) => <div className="console">{out.split('\n').map((l, i) => <pre key={i}>{l}</pre>)}</div>
 // Les autres fichiers du dossier, à lire seulement, et le nom de celui que l'on écrit.
-const LANGF = { js: 'js', mjs: 'js', ts: 'ts', tsx: 'react', jsx: 'react', py: 'py', css: 'css', json: 'js', sql: 'sql', sh: 'sh' }, MAIN = { js: 'main.js', ts: 'main.ts', py: 'main.py', react: 'App.jsx' }
+const LANGF = { js: 'js', mjs: 'js', ts: 'ts', tsx: 'react', jsx: 'react', py: 'py', css: 'css', json: 'json', html: 'html', sql: 'sql', sh: 'sh' }, MAIN = { js: 'main.js', ts: 'main.ts', py: 'main.py', react: 'App.jsx', json: 'tsconfig.json' }
 export const principal = (s) => s.nomf || MAIN[s.lang] || 'page.html'
 export const Fichiers = ({ l }) => Object.entries(l).map(([n, c]) => <div className="fichier" key={n}><p className="nomf">{n}</p><LineCode code={c} lang={LANGF[n.split('.').pop()] || 'css'} /></div>)
 export const Course = ({ s, vue }) => <>

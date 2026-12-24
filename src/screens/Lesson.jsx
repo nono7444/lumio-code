@@ -202,7 +202,7 @@ export default function Lesson({ id, close, again }) {
   // Trou, ordre, ligne fausse : la page terminée s'affiche dès que c'est juste.
   const plein = s.t === 'fill' ? s.a.reduce((c, x) => c.replace('___', () => x), s.code) : s.t === 'order' ? s.lines.join('\n') : '', ecran = /export default/.test(plein) && (/from 'react'/.test(plein) || !/\buse[A-Z]/.test(plein)) ? plein : null
   const page = plein && shows(plein)
-  const label = busy ? 'Vérification…' : s.t === 'info' ? 'Continuer' : fb ? (fb.ok ? 'Continuer' : s.t === 'code' ? 'Corriger mon code' : 'Corriger') : s.t === 'code' && s.lang !== 'yaml' && s.lang !== 'docker' ? 'Lancer et vérifier' : 'Vérifier'
+  const label = busy ? 'Vérification…' : s.t === 'info' ? 'Continuer' : fb ? (fb.ok ? 'Continuer' : s.t === 'code' ? 'Corriger mon code' : 'Corriger') : s.t === 'code' && !['yaml', 'docker', 'json'].includes(s.lang) ? 'Lancer et vérifier' : 'Vérifier'
   return <Asker><div className="lesson">
     <header className="ltop"><button type="button" className="icon" aria-label="Mettre en pause" onClick={() => setLeave(true)}><Pause fill="currentColor" /></button>
       <div className="prog" role="progressbar" aria-label="Avancement" aria-valuemin={0} aria-valuemax={queue.length} aria-valuenow={at}>{queue.map((_, i) => <i key={i} className={i < at ? 'on' : i === at ? 'cur' : ''} />)}</div><Battery n={st.cells} /></header>

@@ -46,6 +46,7 @@ const sh = {
   'docker compose': 'Gère tous les services décrits dans compose.yaml.', 'docker ps': 'Liste les conteneurs qui tournent.', 'docker logs': 'Affiche le journal d’un conteneur.', 'up -d': 'Démarre tout, en arrière-plan.', restart: 'Redémarre.', npm: 'L’outil qui installe les paquets JavaScript.',
 }
 const conf = {
+  '"compilerOptions"': 'Les réglages du contrôleur TypeScript.', '"strict"': 'Le contrôle le plus sévère : il attrape le plus d’oublis.', '"include"': 'Les dossiers à vérifier.', '"noEmit"': 'Vérifie seulement, sans fabriquer de fichier.', '"noUncheckedIndexedAccess"': 'Rappelle qu’une case de liste peut être vide.',
   'services:': 'La liste des programmes à faire tourner.', 'image:': 'La recette toute prête à utiliser.', 'build:': 'Le dossier où fabriquer sa propre image.', 'ports:': 'Relie un port de ta machine à un port du conteneur.', 'volumes:': 'Garde des dossiers hors du conteneur, sur ton disque.', 'restart:': 'Quand redémarrer le conteneur tout seul.', 'unless-stopped': 'Redémarre toujours, sauf si tu l’as arrêté toi-même.', 'environment:': 'Des réglages donnés au programme.', 'env_file:': 'Le fichier qui contient les réglages secrets.', 'depends_on:': 'Les services à démarrer avant celui-ci.', 'on:': 'Ce qui déclenche le travail, comme push.', 'jobs:': 'Les travaux à faire.', 'steps:': 'Les étapes d’un travail, dans l’ordre.', 'runs-on:': 'La machine utilisée.', 'run:': 'Une commande à lancer.', 'uses:': 'Une étape toute prête, écrite par quelqu’un d’autre.', 'npm ci': 'Installe exactement les paquets prévus.', 'npm test': 'Lance les vérifications du projet.',
   FROM: 'L’image de départ.', WORKDIR: 'Le dossier de travail dans le conteneur.', COPY: 'Copie des fichiers dans l’image.', RUN: 'Une commande lancée pendant la fabrication.', CMD: 'La commande lancée au démarrage.', USER: 'L’utilisateur qui fait tourner le programme.',
 }
@@ -153,7 +154,7 @@ export function spans(code, lang) {
   return SETS[lang].flatMap((set) => [...hid.matchAll(find(set))].map((m) => ({ i: m.index, w: m[0], dom: domOf.get(set) })))
 }
 const tags = Object.fromEntries(Object.entries(web).filter(([k]) => k[0] === '<')); domOf.set(tags, 'web')
-const SETS = { html: [web, js], css: [web], js: [js], ts: [ts, js], react: [react, js, tags], py: [py], sql: [sql], sh: [sh], yaml: [conf], docker: [conf] }
+const SETS = { html: [web, js], css: [web], js: [js], ts: [ts, js], react: [react, js, tags], py: [py], sql: [sql], sh: [sh], yaml: [conf], docker: [conf], json: [conf] }
 const SECTION = [['HTML et CSS', web], ['JavaScript et serveur', js], ['TypeScript', ts], ['Python', py], ['SQL', sql], ['Terminal et git', sh], ['Docker et réglages', conf], ['React et mobile', react]]
 const esc = (x) => x.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')
 const finder = (set) => {

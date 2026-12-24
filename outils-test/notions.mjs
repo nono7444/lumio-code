@@ -62,7 +62,7 @@ export function notions(code, lang = 'js', avec = '') {
       case K.ThisKeyword: add('this'); break
       case K.RegularExpressionLiteral: add('/ /'); break
       case K.TypeOfExpression: add('typeof'); break
-      case K.ImportDeclaration: add('import'); break
+      case K.ImportDeclaration: add(n.importClause?.isTypeOnly || n.importClause?.namedBindings?.elements?.some((e) => e.isTypeOnly) ? 'import type' : 'import'); break
       case K.ExportAssignment: case K.ExportKeyword: add('export'); break
       case K.DeleteExpression: add('delete'); break
       case K.StringKeyword: case K.NumberKeyword: case K.BooleanKeyword: case K.AnyKeyword: case K.UnknownKeyword: case K.NeverKeyword: case K.VoidKeyword: add(mot[n.kind]); break
@@ -70,7 +70,7 @@ export function notions(code, lang = 'js', avec = '') {
       case K.FunctionType: add('(x: T) => …'); break
       case K.UndefinedKeyword: add('undefined en type'); break
       case K.TemplateLiteralType: add('renommer avec as'); break
-      case K.InterfaceDeclaration: add('interface'); break
+      case K.InterfaceDeclaration: add('interface'); if (n.heritageClauses) add('interface extends'); break
       case K.PropertySignature: if (n.questionToken) add('?:'); break
       case K.TypeLiteral: add('type { }'); break
       case K.ArrayType: add('type[]'); break
@@ -79,7 +79,7 @@ export function notions(code, lang = 'js', avec = '') {
       case K.IntersectionType: add('&'); break
       case K.LiteralType: add(n.literal.kind === K.NullKeyword ? 'null' : '"valeur" en type'); break
       case K.TypeParameter: add('<T>'); if (n.constraint && n.parent.kind !== K.MappedType) add('extends en type'); break
-      case K.TypeReference: { const t = n.typeName.getText(); if (/^(Record|Partial|Pick|Omit|Promise|Readonly|Required|ReturnType|Capitalize|Awaited|Map|Set|Error|Parameters|Exclude|Extract|NonNullable)$/.test(t)) add(t + '<>'); break }
+      case K.TypeReference: { const t = n.typeName.getText(); if (/^HTML\w+$/.test(t)) add('HTMLInputElement'); if (/^(Keyboard)?Event$/.test(t)) add('Event'); if (t === 'z.infer') add('z.infer'); if (/^(Record|Partial|Pick|Omit|Promise|Readonly|Required|ReturnType|Capitalize|Awaited|Map|Set|Error|Parameters|Exclude|Extract|NonNullable)$/.test(t)) add(t + '<>'); break }
       case K.TypePredicate: add('is'); break
       case K.AsExpression: add(n.type.getText() === 'const' ? 'as const' : 'as'); break
       case K.SatisfiesExpression: add('satisfies'); break
@@ -94,6 +94,7 @@ export function notions(code, lang = 'js', avec = '') {
     if (lang === 'ts' && n.type && [K.FunctionDeclaration, K.ArrowFunction, K.MethodDeclaration].includes(n.kind)) add('type du résultat')
     if (n.modifiers?.some((m) => m.kind === K.AsyncKeyword)) add('async')
     if (n.modifiers?.some((m) => m.kind === K.StaticKeyword)) add('static')
+    if (n.modifiers?.some((m) => m.kind === K.DeclareKeyword)) add('declare')
     if (n.modifiers?.some((m) => m.kind === K.ReadonlyKeyword)) add('readonly')
     tsc.forEachChild(n, visit)
   }

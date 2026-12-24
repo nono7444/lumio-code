@@ -8,7 +8,11 @@ const NODE = () => `const __net=(${makeNet.toString()})();self.fetch=__net.fetch
 // Les outils de test de Node, en plus petit : chaque test affiche s'il passe. Le stockage du navigateur n'existe pas dans un Worker.
 const TEST = `const __pareil=(a,b)=>JSON.stringify(a)===JSON.stringify(b)&&typeof a===typeof b;const __rate=(m)=>{throw Object.assign(new Error(m),{name:'AssertionError'})};const __assert=Object.assign((v,m)=>{v||__rate(m||'attendu : vrai')},{ok:(v,m)=>{v||__rate(m||'attendu : vrai')},equal:(a,b,m)=>{Object.is(a,b)||__rate(m||'reçu '+__f(a)+', attendu '+__f(b))},deepEqual:(a,b,m)=>{__pareil(a,b)||__rate(m||'reçu '+__f(a)+', attendu '+__f(b))},throws:(f)=>{let e;try{f()}catch(x){e=x}e||__rate('aucune erreur')}});const __test=(n,f)=>{const ok=()=>console.log('✔ '+n),non=(e)=>console.log('✖ '+n+' : '+e.message);try{const r=f();return r?.then?r.then(ok,non):ok()}catch(e){non(e)}};`
 const GARDE = `self.localStorage=(()=>{const m=new Map();return{setItem:(k,v)=>{m.set(String(k),String(v))},getItem:(k)=>m.has(String(k))?m.get(String(k)):null,removeItem:(k)=>{m.delete(String(k))},clear:()=>m.clear()}})();`
-const LOCAL = { express: '{default:__ex.express,Router:__ex.express.Router}', 'node:test': '{default:__test,test:__test}', 'node:assert': '{default:__assert}', 'node:assert/strict': '{default:__assert}' }
+// zod en plus petit : mêmes noms, mêmes réponses pour ce que les leçons utilisent.
+const ZOD = `const __z=(()=>{const S=(voir)=>{const s={__voir:voir,safeParse(x){const issues=[],data=voir(x,[],issues);return issues.length?{success:false,error:{issues}}:{success:true,data}},parse(x){const r=s.safeParse(x);if(r.success)return r.data;throw Object.assign(new Error(r.error.issues.map(i=>(i.path.join('.')||'valeur')+' : '+i.message).join(', ')),{name:'ZodError',issues:r.error.issues})},optional:()=>S((x,p,i)=>x===undefined?x:voir(x,p,i)),nullable:()=>S((x,p,i)=>x===null?x:voir(x,p,i))};return s};const sorte=(t,nom)=>(x,p,i)=>{typeof x===t&&!Number.isNaN(x)||i.push({path:p,message:nom+' attendu'});return x};const plus=(voir,taille)=>{const s=S(voir),aj=(bon,m)=>plus((x,p,i)=>{const n=i.length,v=voir(x,p,i);if(i.length===n&&!bon(x))i.push({path:p,message:m});return v},taille);s.min=(n,m)=>aj(x=>taille(x)>=n,m||'minimum '+n);s.max=(n,m)=>aj(x=>taille(x)<=n,m||'maximum '+n);s.int=()=>aj(Number.isInteger,'nombre entier attendu');return s};return{string:()=>plus(sorte('string','texte'),x=>x.length),number:()=>plus(sorte('number','nombre'),x=>x),boolean:()=>S(sorte('boolean','vrai ou faux')),enum:(l)=>S((x,p,i)=>{l.includes(x)||i.push({path:p,message:'choix attendu : '+l.join(', ')});return x}),array:(s)=>S((x,p,i)=>{if(!Array.isArray(x)){i.push({path:p,message:'liste attendue'});return x}return x.map((v,k)=>s.__voir(v,[...p,k],i))}),object:(o)=>S((x,p,i)=>{if(typeof x!=='object'||!x||Array.isArray(x)){i.push({path:p,message:'fiche attendue'});return x}const r={};for(const k in o){const v=o[k].__voir(x[k],[...p,k],i);if(k in x)r[k]=v}return r})}})();`
+// Une petite page pour TypeScript, qui n'a pas d'aperçu : les éléments de index.html, retrouvés par leur nom.
+const PAGE = (html) => { const l = [...new DOMParser().parseFromString(html, 'text/html').querySelectorAll('[id]')].map((e) => ({ id: e.id, tag: e.localName, value: e.value ?? '', checked: !!e.checked, disabled: !!e.disabled, textContent: e.textContent })); return `self.HTMLElement=class extends EventTarget{click(){this.dispatchEvent(new Event('click'))}};self.HTMLInputElement=class extends HTMLElement{};self.HTMLButtonElement=class extends HTMLElement{};self.document=(()=>{const l=${JSON.stringify(l)}.map(({tag,...x})=>Object.assign(new({input:HTMLInputElement,button:HTMLButtonElement}[tag]||HTMLElement)(),x,{tag}));return{querySelector:s=>l.find(e=>'#'+e.id===s||e.tag===s)||null}})();` }
+const LOCAL = { zod: '{z:__z}', express: '{default:__ex.express,Router:__ex.express.Router}', 'node:test': '{default:__test,test:__test}', 'node:assert': '{default:__assert}', 'node:assert/strict': '{default:__assert}' }
 const NEEDS = /['"]express['"]|jellyfin|radarr|sonarr|prowlarr|alldebrid|lumio:3456|api\.test|tracker[:.]|archive\.org|process\.env|__req|__calls/i
 const CDN = 'https://cdn.jsdelivr.net/npm/'
 
@@ -57,7 +61,8 @@ export function rewriteImports(code) {
 
 // fichiers : les autres fichiers du dossier ({ 'prix.js': '…' }). Chacun devient une adresse que l'import peut charger.
 function relier(code, fichiers, urls) {
-  return code.replace(/(\bfrom\s*|\bimport\s*)(['"])\.\/([\w.-]+)\2/g, (all, mot, _q, n) => {
+  return code.replace(/(\bfrom\s*|\bimport\s*)(['"])\.\/([\w.-]+)\2/g, (all, mot, _q, nom) => {
+    const n = fichiers?.[nom] == null ? `${nom}.js` : nom
     if (fichiers?.[n] == null) return all
     urls[n] ||= URL.createObjectURL(new Blob([relier(fichiers[n], fichiers, urls)], { type: 'text/javascript' }))
     return `${mot}"${urls[n]}"`
@@ -71,7 +76,7 @@ export function runJS(source, { tests = [], timeout = 4000, fichiers } = {}) {
     const wait = /__req|express|setTimeout|fetch|Promise|async|await/.test(source + tests.map((t) => t.js).join())
     const checks = tests.map((t, i) => `try{postMessage({t:'test',i:${i},ok:!!(${wait ? 'await ' : ''}(${t.js}))})}catch(e){postMessage({t:'test',i:${i},ok:false})}`).join('\n')
     // Tout sur la 1re ligne avant le code : les numéros de ligne des erreurs restent justes.
-    const node = (NEEDS.test(source + tests.map((t) => t.js).join()) ? NODE() : '') + (/localStorage/.test(source) ? GARDE : '') + (/['"]node:(test|assert)/.test(source) ? TEST : '')
+    const node = (NEEDS.test(source + tests.map((t) => t.js).join()) ? NODE() : '') + (/localStorage/.test(source) ? GARDE : '') + (/['"]zod['"]/.test(source) ? ZOD : '') + (fichiers?.['index.html'] ? PAGE(fichiers['index.html']) : '') + (/['"]node:(test|assert)/.test(source) ? TEST : '')
     const shift = node.split('\n').length - 1
     const src = `${PRELUDE}${node}${code}\n;${wait ? `setTimeout(async()=>{${checks}\npostMessage({t:'end'})},${tests.length ? 400 : 1500});` : `${checks}\n;postMessage({t:'end'});`}`
     const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))
