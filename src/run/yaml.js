@@ -5,4 +5,10 @@ export async function runYAML(code, { tests = [] } = {}) {
   const r = tests.map((t) => { try { return (!t.src || t.src.test(code)) && (t.yml ? !!t.yml(d) : true) } catch { return false } })
   return { lines: [{ kind: 'out', text: Object.keys(d.services || d).join(', ') ? `Lu sans erreur : ${Object.keys(d.services || d).join(', ')}` : 'Fichier vide' }], error: null, tests: r, ok: r.every(Boolean) }
 }
+export async function runJSON(code, { tests = [] } = {}) {
+  let d
+  try { d = JSON.parse(code) } catch { return { lines: [], tests: tests.map(() => false), ok: false, error: { msg: 'Ce JSON n’est pas lisible.', help: 'Chaque nom est entre guillemets, avec une virgule entre deux lignes, et jamais après la dernière.' } } }
+  const r = tests.map((t) => { try { return (!t.src || t.src.test(code)) && (t.yml ? !!t.yml(d) : true) } catch { return false } })
+  return { lines: [{ kind: 'out', text: `Lu sans erreur : ${Object.keys(d).join(', ')}` }], error: null, tests: r, ok: r.every(Boolean) }
+}
 export function runText(code, { tests = [] } = {}) { const r = tests.map((t) => !t.src || t.src.test(code)); return { lines: [{ kind: 'out', text: `${code.trim().split('\n').length} lignes lues` }], error: null, tests: r, ok: r.every(Boolean) } }

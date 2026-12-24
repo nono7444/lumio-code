@@ -1,0 +1,17 @@
+import { L, N, S, SA, Q, F, B, O, E, R, X, M, rep, APP } from './outils.js'
+// Chapitre « Répondre à une appli ».
+export default [
+  L('node-1', 'listen', 'Allumer un serveur', ['express( )', 'app.listen'], [
+    N('Ton programme qui attend', 'Un serveur est un programme qui attend des questions.', 'Un standard téléphonique : il est là, il attend que ça sonne.\n\nexpress est une boîte à outils toute prête pour en fabriquer un.', "import express from 'express'\nconst app = express()\nconsole.log('Serveur fabriqué')", 'Serveur fabriqué', '`import express` : sors la boîte à outils.', '`express()` : fabrique un serveur, rangé dans app.', 'Il est fabriqué, mais pas encore allumé.'),
+    F('Complète pour fabriquer un serveur.', "[[import]] express from 'express'\nconst app = [[express]]()\nconsole.log('Fabriqué')", ['const', 'app'], 'On sort la boîte à outils, puis on fabrique.'),
+    N('Commencer à écouter', 'app.listen allume le serveur.', 'Tu décroches le téléphone du standard. Le numéro 3456 est sa porte, qu’on appelle un port. Sur un même ordinateur, chaque serveur a sa porte.', "import express from 'express'\nconst app = express()\napp.listen(3456, () => console.log('Serveur prêt'))", 'Serveur prêt', '`3456` : la porte où il écoute.', 'La flèche est lancée une fois le serveur allumé.'),
+    Q('À quoi sert le nombre dans app.listen(3456) ?', ['Au nombre de visiteurs', 'À la porte où le serveur écoute', 'À la vitesse'], 1, 'Chaque serveur a sa porte, son numéro.'),
+    R('Allume un serveur sur la porte 8080, et affiche « Allumé » quand il est prêt.', ['Appelle `app.listen` avec 8080.', 'Donne-lui une flèche qui affiche Allumé.'], "import express from 'express'\nconst app = express()\n\n", "import express from 'express'\nconst app = express()\n\napp.listen(8080, () => console.log('Allumé'))", "app.listen(8080, () => …)", ['Allumé', ['Sur la porte 8080', /listen\(\s*8080/]]),
+  ]),
+  L('node-1b', 'app.get', 'Ta première réponse', ['app.get', 'res.json'], [
+    S('Si on te demande…', 'app.get("/salut", …) dit quoi faire quand on demande /salut.', '« Si on appelle le poste /salut, voilà ce qu’il faut faire. » Cette adresse s’appelle une route.\n\n`req` est la question reçue. `res` est ta réponse.\n\nPour ne pas tout répéter, je montre seulement la route. Les lignes qui préparent le serveur sont toujours autour.', 'app.get("/salut", (req, res) => {\n  res.json("Bonjour")\n})', ['GET /salut'], 'GET /salut\n"Bonjour"', 'On demande `/salut` : la flèche est lancée.', 'Le serveur répond Bonjour.'),
+    'node-1#2',
+    S('Envoyer la réponse', 'res.json( ) envoie ta réponse.', 'Tu poses l’assiette sur le comptoir. Si tu ne le fais pas, le client attend pour toujours.\n\nTu peux envoyer un texte, un nombre, une liste ou une fiche.', 'app.get("/film", (req, res) => {\n  res.json({ titre: "Sintel", note: 8 })\n})', ['GET /film'], 'GET /film\n{"titre":"Sintel","note":8}', '`res.json({ … })` : envoie cette fiche.', 'L’appli la reçoit telle quelle.'),
+    'node-1#3', 'node-1#y0', 'node-1#4',
+  ], ['node-1#x0', 'node-1#y1', X('node-1#y2', { sol: APP + 'let n = 0\n\napp.get("/visites", (req, res) => {\n  n++\n  res.json({ n: n })\n})\n\napp.listen(3456)' }), X('node-1#y3', { sol: "import express from 'express'\nconst app = express()\napp.use(express.json())\nconst joueurs = [{ nom: \"Léa\", pts: 12 }, { nom: \"Max\", pts: 30 }, { nom: \"Zoé\", pts: 21 }]\n\napp.get(\"/api/meilleur\", (req, res) => {\n  const tries = [...joueurs].sort((a, b) => b.pts - a.pts)\n  res.json(tries[0])\n})\n\napp.listen(3456)" })]),
+]

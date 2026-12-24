@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react'
+import { migrate } from '../content/migrer.js'
 import { useStore, set, reset, streakNow, exportCode, importCode } from '../store.js'
 import { courses, lessonsOf, findLesson } from '../content/index.js'
 import { findStep } from '../content/drills.js'
@@ -26,7 +27,7 @@ const known = (k) => !!(findLesson(k) || findStep(k))
 function Transfer({ onClose }) {
   const [code] = useState(exportCode), [txt, setTxt] = useState(''), [msg, setMsg] = useState(''), [cp, setCp] = useState(false), box = useRef(null)
   const copy = async () => { try { await navigator.clipboard.writeText(code) } catch { box.current.select(); if (!document.execCommand('copy')) return } setCp(true) }
-  const add = () => { const n = importCode(txt, known); setMsg(n == null ? 'Ce code n’est pas complet. Recopie-le en entier sur l’autre appareil.' : n ? `Progression ajoutée : ${n} leçon${n > 1 ? 's' : ''} de plus ici.` : 'Progression ajoutée. Tu avais déjà toutes ces leçons ici.') }
+  const add = () => { const n = importCode(txt, known, migrate); setMsg(n == null ? 'Ce code n’est pas complet. Recopie-le en entier sur l’autre appareil.' : n ? `Progression ajoutée : ${n} leçon${n > 1 ? 's' : ''} de plus ici.` : 'Progression ajoutée. Tu avais déjà toutes ces leçons ici.') }
   return <Sheet title="Changer d’appareil" onClose={onClose}>
     <p>Ton iPhone et ton Mac gardent chacun leur progression. Copie ce code ici, puis colle-le sur l’autre appareil, au même endroit.</p>
     <textarea className="tcode" ref={box} readOnly rows={3} aria-label="Code de ma progression" value={code} onFocus={(e) => e.target.select()} /><Cap tone="course" className="wide" onClick={copy}>{cp ? 'Code copié' : 'Copier mon code'}</Cap>
