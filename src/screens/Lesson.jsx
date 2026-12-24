@@ -1,6 +1,6 @@
 import { useMemo, useState, useRef, useEffect } from 'react'
 import { Play, Lightbulb, Check, Zap, Pause, RotateCcw } from 'lucide-react'
-import { useStore, set, get, loseCell, win, refill, sound, MAX, keepPause, dropPause } from '../store.js'
+import { useStore, set, get, loseCell, win, refill, sound, MAX, keepPause, dropPause, place } from '../store.js'
 import { lessonsOf, findLesson } from '../content/index.js'
 import { findStep, lessonPlan, series, fresh } from '../content/drills.js'
 import { otherOrder } from '../content/ordre.js'
@@ -114,7 +114,10 @@ export default function Lesson({ id, close, again }) {
   useEffect(() => { body.current?.scrollTo(0, 0) }, [at, end])
   const s = queue[at]
   // La place est gardée toute seule : bouton pause, appli fermée ou téléphone éteint.
-  const snap = useRef(null), save = useRef(() => { if (snap.current) keepPause(id, { ...snap.current, when: Date.now() }) })
+  const snap = useRef(null), mark = useRef(get().pauses[id]?.when || 0), save = useRef(() => {
+    // La place a changé sur un autre appareil : on n'écrit pas par-dessus.
+    if (snap.current && (get().pauses[id]?.when || 0) === mark.current) mark.current = keepPause(id, { ...snap.current, when: Date.now() })
+  })
   const passed = fb?.ok && at + 1 < queue.length
   snap.current = end || !(at || val != null || miss) ? null : { refs: queue.map((x) => x.ref), warm: queue.filter((x) => x.warm).length, miss, free, ...(passed ? { at: at + 1, val: null, sign: sign(queue[at + 1]) } : { at, val, fails, hint, out: fb && !fb.ok && (s.t === 'choice' || s.t === 'bug') ? [...out, val] : out, sign: sign(s) }) }
   if (snap.current && fb && !fb.ok && (s.t === 'choice' || s.t === 'bug')) snap.current.val = null
@@ -124,7 +127,7 @@ export default function Lesson({ id, close, again }) {
     addEventListener('pagehide', now); document.addEventListener('visibilitychange', hide)
     return () => { now(); removeEventListener('pagehide', now); document.removeEventListener('visibilitychange', hide) }
   }, [])
-  const finish = (e) => { snap.current = null; dropPause(id); setEnd(e) }
+  const finish = (e) => { snap.current = null; dropPause(id); place(null); setEnd(e) }
   const restart = () => { snap.current = null; save.current = () => {}; dropPause(id); again(id, true) }
   // Le cours à revoir : la dernière explication avant cet exercice.
   const recall = s && s.t !== 'info' ? s.course : null
