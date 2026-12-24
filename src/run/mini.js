@@ -11,8 +11,8 @@ const sonde = (l) => `\n;(async()=>{for(const [m,u,o] of ${JSON.stringify(l)}){c
 const UUID = /[0-9a-f]{8}-[0-9a-f-]{27}/g
 // Ce qui est donné sans être montré se glisse au bout de la première ligne : les numéros des lignes restent justes.
 const glisse = (avant, code) => (avant ? code.replace(/^import .*$/m, (l) => l + ';' + avant) : code)
-async function serveur(code, l, avant) {
-  const r = await run('js', glisse(avant, code) + sonde(l), { tests: [{ js: 'true' }] })
+async function serveur(code, l, avant, fichiers) {
+  const r = await run('js', glisse(avant, code) + sonde(l), { tests: [{ js: 'true' }], fichiers })
   return { r, got: said(r).filter((x) => x[0] === '§').map((x) => JSON.parse(x.slice(1).replace(UUID, 'un-badge'))), lines: r.lines.filter((x) => x.text[0] !== '§') }
 }
 const joli = (v) => (typeof v === 'string' ? v : JSON.stringify(v).replace(/([,:])(?=\S)/g, '$1 '))
@@ -31,8 +31,8 @@ function touche(html, tests) {
     const done = (ok) => { clearTimeout(w); removeEventListener('message', h); f.remove(); resolve(ok) }
     const h = (e) => { if (e.source === f.contentWindow && e.data?.key === key) done(e.data.ok) }
     const w = setTimeout(() => done(false), 2500)
-    f.sandbox = 'allow-scripts'; f.style.cssText = 'position:fixed;width:300px;height:300px;left:-999px;top:0;border:0'; f.tabIndex = -1; f.setAttribute('aria-hidden', 'true')
-    f.srcdoc = `<!DOCTYPE html><meta charset="utf-8">${html}<script>{const q=(s)=>document.querySelector(s),all=(s)=>[...document.querySelectorAll(s)],txt=(s)=>q(s)?.textContent.trim();setTimeout(async()=>{let ok=false;try{for(const s of ${JSON.stringify(t.clics || [])})q(s).click();await new Promise(r=>setTimeout(r,${t.apres || 30}));ok=!!(${t.vu})}catch{}parent.postMessage({key:'${key}',ok},'*')},40)}<\/script>`
+    f.sandbox = 'allow-scripts allow-forms'; f.style.cssText = 'position:fixed;width:300px;height:300px;left:-999px;top:0;border:0'; f.tabIndex = -1; f.setAttribute('aria-hidden', 'true')
+    f.srcdoc = `<!DOCTYPE html><meta charset="utf-8"><script>window.requestAnimationFrame=(f)=>setTimeout(()=>f(performance.now()),16);window.cancelAnimationFrame=clearTimeout<\/script>${html}<script>{const q=(s)=>document.querySelector(s),all=(s)=>[...document.querySelectorAll(s)],txt=(s)=>q(s)?.textContent.trim();setTimeout(async()=>{let ok=false;try{for(const s of ${JSON.stringify(t.clics || [])})q(s).click();await new Promise(r=>setTimeout(r,${t.apres || 30}));ok=!!(${t.vu})}catch{}parent.postMessage({key:'${key}',ok},'*')},40)}<\/script>`
     addEventListener('message', h); document.body.append(f)
   })))
 }
@@ -56,14 +56,14 @@ export async function prepare(job) {
   if (lang === 'yaml') { const y = await import('js-yaml'); return { goals: job.goals, doc: (y.load || y.default.load)(sol) } }
   if (lang === 'docker' || lang === 'react' || lang === 'page') return { goals: job.goals }
   if (lang === 'node') {
-    const { got, r } = await serveur(sol, job.demandes, job.avant)
+    const { got, r } = await serveur(sol, job.demandes, job.avant, job.fichiers)
     return { got, err: r.error, goals: [...job.goals, ...job.demandes.map((d, i) => ({ p: job.parts?.[i], d: i, say: `${envoi(d)} répond \`${got[i]?.[0]}\`${got[i]?.[1] === undefined || muet.test(got[i]?.[1]) || got[i]?.[0] >= 500 && typeof got[i][1] === 'string' ? '' : ` avec \`${joli(got[i][1])}\``}` }))] }
   }
   if (lang === 'sql') {
     const { sorti, fin, error } = await base(job, sol)
     return { err: error, out: sorti, fin, goals: [...job.goals, ...(sorti.length ? [{ say: 'Les lignes affichées sont les bonnes', out: true }] : []), ...(fin.length ? [{ say: 'La base, à la fin, est comme demandé', fin: true }] : [])] }
   }
-  const r = await run(real(lang), sol, { tests: [{ js: 'true' }] })
+  const r = await run(real(lang), sol, { tests: [{ js: 'true' }], fichiers: job.fichiers })
   const goals = [...job.goals, ...(said(r).length && !job.muet ? [{ say: 'Tout s’affiche comme demandé', out: true }] : [])]
   return { goals, out: said(r), err: r.error }
 }
@@ -89,9 +89,9 @@ export async function grade(job, code, want) {
   }
   if (lang === 'react') return run('react', code, { tests: goals, tv: job.tv })
   if (lang === 'node') {
-    const { r, got, lines } = await serveur(code, job.demandes, job.avant)
+    const { r, got, lines } = await serveur(code, job.demandes, job.avant, job.fichiers)
     if (r.error) return end(goals.map(() => false), { lines, error: r.error })
-    const js = goals.filter((g) => g.js), more = js.length ? (await run('js', glisse(job.avant, code), { tests: js })).tests : []
+    const js = goals.filter((g) => g.js), more = js.length ? (await run('js', glisse(job.avant, code), { tests: js, fichiers: job.fichiers })).tests : []
     return { ...end(goals.map((g) => (g.d !== undefined ? same(got[g.d], want.got[g.d]) : g.js ? more[js.indexOf(g)] : g.src.test(code))), { lines }), got }
   }
   if (lang === 'sql') {
@@ -99,9 +99,9 @@ export async function grade(job, code, want) {
     if (error) return end(goals.map(() => false), { lines, error })
     return end(goals.map((g, i) => (g.out ? same(sorti.map(net), want.out.map(net)) : g.fin ? same(fin, want.fin) : tests[i])), { lines })
   }
-  const r = await run(real(lang), code, { tests: goals.map((g) => (g.out ? { js: 'true' } : { js: g.js, py: g.py, ts: g.ts, tsErr: g.tsErr, src: g.src })) })
+  const r = await run(real(lang), code, { tests: goals.map((g) => (g.out ? { js: 'true' } : { js: g.js, py: g.py, ts: g.ts, tsErr: g.tsErr, src: g.src })), fichiers: job.fichiers })
   // Un point vérifié en lançant une fonction peut afficher des lignes en plus : on relance le code seul pour ce qu'il affiche.
-  if (!r.error && goals.some((g) => g.js || g.py)) r.lines = (await run(real(lang), code, { tests: [{ js: 'true' }] })).lines
+  if (!r.error && goals.some((g) => g.js || g.py)) r.lines = (await run(real(lang), code, { tests: [{ js: 'true' }], fichiers: job.fichiers })).lines
   let a = said(r).map(net), b = want.out.map(net)
   if (job.melange) { a = [...a].sort(); b = [...b].sort() }
   // La première ligne qui n'est pas la bonne, pour dire où regarder.

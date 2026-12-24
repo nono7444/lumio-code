@@ -7,7 +7,7 @@ import { checkPage, typo } from '../run/page.js'
 import { prepare, grade, openTerm } from '../run/mini.js'
 import { typeTerm } from '../run/term.js'
 import { Cap, Luci, Editor, Preview, Output, ReactPreview, TermBox, Sheet, DESK, MOD } from '../ui/kit.jsx'
-import { Say, Asker, LineCode } from '../ui/words.jsx'
+import { Say, Asker, LineCode, Fichiers, principal } from '../ui/words.jsx'
 
 // Les mots de chaque sorte de projet : le titre de la liste, le bouton, puis ce qu'on a réussi.
 const CODE = ['Ce que ton code doit faire', 'Lancer et vérifier', 'Ton code est juste.', 'Tu as écrit ce code toi-même.']
@@ -78,6 +78,7 @@ function Order({ id, close, go }) {
       <div className="side"><p className="tag">{place}</p><h1>{job.title}</h1><p><Say text={job.ask} /></p>
         {job.asks && <ol className="asks">{job.asks.map((x, i) => <li key={i}><Say text={x} /></li>)}</ol>}
         {job.table?.map((t) => <div className="tab" key={t.nom}><table><caption>Le tableau {t.nom}, au départ</caption><thead><tr>{Object.keys(t.l[0]).map((k) => <th key={k} scope="col">{k}</th>)}</tr></thead><tbody>{t.l.map((l, i) => <tr key={i}>{Object.values(l).map((x, j) => <td key={j}>{x === null ? 'NULL' : String(x)}</td>)}</tr>)}</tbody></table></div>)}
+        {job.fichiers && <Fichiers l={job.fichiers} />}
         {want?.out?.length > 0 && <section className="goals"><h2>Ce qui doit s’afficher</h2><div className="console">{want.out.map((x, i) => <pre key={i}>{x || ' '}</pre>)}</div>{job.melange && <p className="dim">L’ordre des lignes peut changer.</p>}</section>}
         <section className="goals"><h2>{mots[0]}</h2><ul className="tests">{buts.map(but)}</ul></section>
         {!m.ok && <div className="row">{m.help < 2 && <button type="button" className="quiet" onClick={() => save({ help: m.help + 1 })}><Lightbulb size={18} />{m.help ? 'Voir la solution' : 'Je bloque, montre-moi les étapes'}</button>}
@@ -85,7 +86,7 @@ function Order({ id, close, go }) {
         {m.help > 0 && <section className="plan"><h2>Les étapes</h2><ol>{job.steps.map((x) => <li key={x}><span><Say text={x} /></span></li>)}</ol></section>}
         {m.help > 1 && <section className="goals"><h2>Une solution possible</h2><LineCode code={term ? job.sol.join('\n') : job.sol} lang={teinte} /></section>}
       </div>
-      <div className="work">{term ? <><TermBox v={v} onChange={tape} />{!m.ok && v?.hist.length > 0 && <div className="row"><button type="button" className="quiet" onClick={zero}><RotateCcw size={18} />Recommencer le terminal</button></div>}</>
+      <div className="work">{job.fichiers && <p className="nomf">{principal({ lang: teinte })}</p>}{term ? <><TermBox v={v} onChange={tape} />{!m.ok && v?.hist.length > 0 && <div className="row"><button type="button" className="quiet" onClick={zero}><RotateCcw size={18} />Recommencer le terminal</button></div>}</>
         : <Editor focus key={m.n} value={code} onChange={write} lang={teinte} rows={10} errLine={slip?.line || err?.line} onRun={check} />}
         {slip && <p className="typo" role="status"><strong>Ligne {slip.line}.</strong> <Say text={slip.msg} /></p>}
         {web && <Preview html={code} tall />}{lang === 'react' && (vide ? <p className="dim">Ton écran s’affichera ici.</p> : <ReactPreview code={code} tv={job.tv} tall />)}
